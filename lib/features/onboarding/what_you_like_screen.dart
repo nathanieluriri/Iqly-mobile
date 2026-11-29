@@ -10,7 +10,6 @@ import '../../ui/field.dart';
 import '../../ui/toast.dart';
 import 'done_screen.dart';
 import 'onboarding_draft.dart';
-import 'onboarding_flow.dart';
 import 'onboarding_layout.dart';
 
 /// Figma chip labels are shorter than the shipped option labels; the stored
