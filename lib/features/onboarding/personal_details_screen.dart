@@ -40,7 +40,7 @@ class _PersonalDetailsScreenState extends ConsumerState<PersonalDetailsScreen> {
     final tooYoung = born != null && !isAdult(born, today);
     final draft = ref.read(onboardingDraftProvider.notifier);
     return OnboardingStepScaffold(
-      step: OnboardingStep.personalDetails.mark,
+      step: OnboardingStep.personalDetails,
       title: 'Personal details',
       banner: tooYoung || onboarding.underAge ? AboutYouScreen.underAge : null,
       onBack: () =>

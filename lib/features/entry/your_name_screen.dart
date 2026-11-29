@@ -88,7 +88,7 @@ class _YourNameScreenState extends ConsumerState<YourNameScreen> {
             ),
             const SizedBox(height: IqSpace.s4),
           ],
-          const StepMarkChrome(step: IqStepMarkStep.twoOfThree),
+          const StepMarkChrome(step: IqStepMarkStep.oneOfTwo),
           const SizedBox(height: IqSpace.s4),
           const StaggerItem(index: 0, child: EntryTitle('What’s your name?')),
           const SizedBox(height: IqSpace.s4),

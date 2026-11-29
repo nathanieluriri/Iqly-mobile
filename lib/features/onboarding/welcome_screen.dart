@@ -22,7 +22,7 @@ class WelcomeScreen extends ConsumerWidget {
   static const _rows = [
     (label: 'About you', icon: IqIcons.profile),
     (label: 'Where you live and study', icon: IqIcons.pin),
-    (label: 'What you’re into', icon: IqIcons.polls),
+    (label: 'Skills & interests', icon: IqIcons.polls),
   ];
 
   @override

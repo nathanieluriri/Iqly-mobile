@@ -34,7 +34,7 @@ class _CityScreenState extends ConsumerState<CityScreen> {
     final city = profile.city.trim();
     final nigerian = profile.country == 'NG';
     return OnboardingStepScaffold(
-      step: OnboardingStep.city.mark,
+      step: OnboardingStep.city,
       title: 'Where do you live?',
       onBack: () => leaveToPrevious(context, ref, OnboardingStep.city),
       onSkip: () => finishOnboarding(context, ref, skipped: true),

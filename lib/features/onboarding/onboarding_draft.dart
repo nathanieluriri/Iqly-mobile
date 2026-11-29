@@ -13,7 +13,6 @@ import '../../data/onboarding_service.dart';
 import '../../data/reference_data.dart';
 import '../../data/repository.dart';
 import '../../router.dart';
-import '../../ui/step_mark.dart';
 import 'onboarding_flow.dart';
 
 String? listedCity(String? state, String city) {
@@ -110,83 +109,50 @@ List<({String key, String label})> missingProfileQuestions(
 }
 
 enum OnboardingStep {
-  gender('Your gender', Routes.onboardingGender, IqStepMarkStep.oneOfThree),
-  aboutYou('Occupation', Routes.onboardingAboutYou, IqStepMarkStep.oneOfThree),
-  personalDetails(
-    'Personal details',
-    Routes.onboardingPersonalDetails,
-    IqStepMarkStep.oneOfThree,
-  ),
-  education('Education', Routes.onboardingEducation, IqStepMarkStep.oneOfThree),
-  whereYouStudied(
-    'Where you study',
-    Routes.onboardingWhereYouStudied,
-    IqStepMarkStep.twoOfThree,
-  ),
-  yourWork('Your work', Routes.onboardingYourWork, IqStepMarkStep.twoOfThree),
-  workIndustry(
-    'Industry of work',
-    Routes.onboardingWorkIndustry,
-    IqStepMarkStep.twoOfThree,
-  ),
-  companyLevel(
-    'Level in company',
-    Routes.onboardingCompanyLevel,
-    IqStepMarkStep.twoOfThree,
-  ),
-  roleInCompany(
-    'Role in company',
-    Routes.onboardingRole,
-    IqStepMarkStep.twoOfThree,
-  ),
-  incomeBand(
-    'Monthly income band',
-    Routes.onboardingIncome,
-    IqStepMarkStep.twoOfThree,
-  ),
-  jobHistory(
-    'Work history',
-    Routes.onboardingJobHistory,
-    IqStepMarkStep.twoOfThree,
-  ),
-  pastWork(
-    'Past industry of work',
-    Routes.onboardingPastWork,
-    IqStepMarkStep.twoOfThree,
-  ),
-  lookingForWork(
-    'Looking for work',
-    Routes.onboardingLookingForWork,
-    IqStepMarkStep.twoOfThree,
-  ),
-  country('Country', Routes.onboardingCountry, IqStepMarkStep.twoOfThree),
-  whereYouLive(
-    'Where you live',
-    Routes.onboardingWhereYouLive,
-    IqStepMarkStep.twoOfThree,
-  ),
-  city('City', Routes.onboardingCity, IqStepMarkStep.twoOfThree),
-  whatYouLike(
-    'Skills & interests',
-    Routes.onboardingWhatYouLike,
-    IqStepMarkStep.threeOfThree,
-  ),
-  heardAbout(
-    'How you heard about iQLY',
-    Routes.onboardingHeardAbout,
-    IqStepMarkStep.threeOfThree,
-  ),
-  declaration(
-    'Declaration',
-    Routes.onboardingDeclaration,
-    IqStepMarkStep.threeOfThree,
-  );
+  gender('Your gender', Routes.onboardingGender),
+  aboutYou('Occupation', Routes.onboardingAboutYou),
+  personalDetails('Personal details', Routes.onboardingPersonalDetails),
+  education('Education', Routes.onboardingEducation),
+  whereYouStudied('Where you study', Routes.onboardingWhereYouStudied),
+  yourWork('Your work', Routes.onboardingYourWork),
+  workIndustry('Industry of work', Routes.onboardingWorkIndustry),
+  companyLevel('Level in company', Routes.onboardingCompanyLevel),
+  roleInCompany('Role in company', Routes.onboardingRole),
+  incomeBand('Monthly income band', Routes.onboardingIncome),
+  jobHistory('Work history', Routes.onboardingJobHistory),
+  pastWork('Past industry of work', Routes.onboardingPastWork),
+  lookingForWork('Looking for work', Routes.onboardingLookingForWork),
+  country('Country', Routes.onboardingCountry),
+  whereYouLive('Where you live', Routes.onboardingWhereYouLive),
+  city('City', Routes.onboardingCity),
+  whatYouLike('Skills & interests', Routes.onboardingWhatYouLike),
+  heardAbout('How you heard about iQLY', Routes.onboardingHeardAbout),
+  declaration('Declaration', Routes.onboardingDeclaration);
 
-  const OnboardingStep(this.label, this.route, this.mark);
+  const OnboardingStep(this.label, this.route);
 
   final String label;
   final String route;
-  final IqStepMarkStep mark;
+
+  int get phase => switch (this) {
+    OnboardingStep.gender ||
+    OnboardingStep.aboutYou ||
+    OnboardingStep.personalDetails ||
+    OnboardingStep.education => 0,
+    OnboardingStep.whereYouStudied ||
+    OnboardingStep.yourWork ||
+    OnboardingStep.workIndustry ||
+    OnboardingStep.companyLevel ||
+    OnboardingStep.roleInCompany ||
+    OnboardingStep.incomeBand ||
+    OnboardingStep.jobHistory ||
+    OnboardingStep.pastWork ||
+    OnboardingStep.lookingForWork ||
+    OnboardingStep.country ||
+    OnboardingStep.whereYouLive ||
+    OnboardingStep.city => 1,
+    _ => 2,
+  };
 }
 
 class OnboardingDraft {

@@ -29,10 +29,9 @@ import 'line_art_loop.dart';
 /// B0 Landing (227:10756) and its email focused state (231:11204): the
 /// providers and "or" step aside, the drawing shrinks and Continue appears
 /// under the box while it has focus or holds text. Continue with a bad
-/// address (480:20014) or one that already has an account (480:19948, with
-/// Sign in) drops an Error banner in under the headline until the email
-/// changes; a failed Apple or Google try uses the same banner until the box
-/// takes focus.
+/// address (480:20014) drops an Error banner in under the headline until the
+/// email changes; an existing account goes to Sign in with that message. A
+/// failed Apple or Google try uses the same banner until the box takes focus.
 ///
 /// Motion (MOTION-SPEC 4.2, 6.2): one controller moves the whole column,
 /// 300 ms ease-out into the focused layout as the box takes focus (not when
@@ -249,7 +248,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen>
     // Any other lookup failure goes on to sign up, which sends a taken email
     // to Sign in anyway.
     if (result.ok && !result.newAccount) {
-      _setBanner(const _Banner(EntryCopy.emailRegistered, signIn: true));
+      context.open(Routes.signIn, extra: EntryCopy.emailRegistered);
       return;
     }
     context.open(Routes.yourName);

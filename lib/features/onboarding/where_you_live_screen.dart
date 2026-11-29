@@ -61,7 +61,7 @@ class _WhereYouLiveScreenState extends ConsumerState<WhereYouLiveScreen> {
     }
     final draft = ref.read(onboardingDraftProvider.notifier);
     return OnboardingStepScaffold(
-      step: OnboardingStep.whereYouLive.mark,
+      step: OnboardingStep.whereYouLive,
       title: 'Where do you live?',
       onBack: () => leaveToPrevious(context, ref, OnboardingStep.whereYouLive),
       onSkip: () => finishOnboarding(context, ref, skipped: true),

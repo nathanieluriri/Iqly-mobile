@@ -63,7 +63,7 @@ void leaveStep(BuildContext context, String fallback) {
 /// step mark and the foot buttons stay, the step mark crossing to the
 /// arriving step's bars. Tapping Continue while it is off shakes the
 /// [caption] that says what is missing ("Pick at least 2"); no haptic.
-class OnboardingStepScaffold extends StatefulWidget {
+class OnboardingStepScaffold extends ConsumerStatefulWidget {
   const OnboardingStepScaffold({
     super.key,
     required this.step,
@@ -78,7 +78,7 @@ class OnboardingStepScaffold extends StatefulWidget {
     this.nextLabel = 'Continue',
   });
 
-  final IqStepMarkStep step;
+  final OnboardingStep step;
   final String title;
   final String? caption;
   final String? banner;
@@ -92,10 +92,12 @@ class OnboardingStepScaffold extends StatefulWidget {
   final String nextLabel;
 
   @override
-  State<OnboardingStepScaffold> createState() => _OnboardingStepScaffoldState();
+  ConsumerState<OnboardingStepScaffold> createState() =>
+      _OnboardingStepScaffoldState();
 }
 
-class _OnboardingStepScaffoldState extends State<OnboardingStepScaffold> {
+class _OnboardingStepScaffoldState
+    extends ConsumerState<OnboardingStepScaffold> {
   int _missing = 0;
 
   /// The last banner shown, kept while it folds away.
@@ -103,6 +105,10 @@ class _OnboardingStepScaffoldState extends State<OnboardingStepScaffold> {
 
   @override
   Widget build(BuildContext context) {
+    final profile = ref.watch(
+      onboardingDraftProvider.select((draft) => draft.profile),
+    );
+    final progress = OnboardingFlow.current.progressFor(widget.step, profile);
     final caption = widget.caption;
     final banner = widget.banner;
     if (banner != null) _banner = banner;
@@ -129,7 +135,7 @@ class _OnboardingStepScaffoldState extends State<OnboardingStepScaffold> {
                     IqSpace.s4,
                     21,
                   ),
-                  child: StepMarkChrome(step: widget.step),
+                  child: StepMarkChrome(step: progress),
                 ),
                 Expanded(
                   // The phone keypad has no return key and covers the foot,

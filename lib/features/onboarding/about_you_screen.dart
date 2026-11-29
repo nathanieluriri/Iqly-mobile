@@ -23,7 +23,7 @@ class AboutYouScreen extends ConsumerWidget {
     );
     final draft = ref.read(onboardingDraftProvider.notifier);
     return OnboardingStepScaffold(
-      step: OnboardingStep.aboutYou.mark,
+      step: OnboardingStep.aboutYou,
       title: 'Occupation',
       caption: 'Select all that apply.',
       onBack: () => leaveToPrevious(context, ref, OnboardingStep.aboutYou),

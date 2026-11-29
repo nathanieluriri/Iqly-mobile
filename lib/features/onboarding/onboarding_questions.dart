@@ -45,7 +45,7 @@ class OnboardingOptionScreen extends ConsumerWidget {
         value ??
         '';
     return OnboardingStepScaffold(
-      step: step.mark,
+      step: step,
       title: title,
       onBack: () => leaveToPrevious(context, ref, step),
       onSkip: () => finishOnboarding(context, ref, skipped: true),
@@ -102,7 +102,7 @@ class OnboardingChoiceScreen extends ConsumerWidget {
     final value = selected(profile);
     final draft = ref.read(onboardingDraftProvider.notifier);
     return OnboardingStepScaffold(
-      step: step.mark,
+      step: step,
       title: title,
       caption: caption,
       onBack: () => leaveToPrevious(context, ref, step),
@@ -163,7 +163,7 @@ class _OnboardingTextScreenState extends ConsumerState<OnboardingTextScreen> {
   Widget build(BuildContext context) {
     final draft = ref.read(onboardingDraftProvider.notifier);
     return OnboardingStepScaffold(
-      step: widget.step.mark,
+      step: widget.step,
       title: widget.title,
       onBack: () => leaveToPrevious(context, ref, widget.step),
       onSkip: () => finishOnboarding(context, ref, skipped: true),
