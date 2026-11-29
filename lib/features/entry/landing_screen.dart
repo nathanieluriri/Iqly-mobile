@@ -383,9 +383,6 @@ class _LandingScreenState extends ConsumerState<LandingScreen>
                     child: IqBanner(
                       kind: IqBannerKind.error,
                       title: banner.message,
-                      action: 'Sign in',
-                      showAction: banner.signIn,
-                      onAction: _signIn,
                       visible: _banner != null,
                       margin: const EdgeInsets.only(top: IqSpace.s3),
                     ),
@@ -508,9 +505,6 @@ class _LandingScreenState extends ConsumerState<LandingScreen>
         child: IqBanner(
           kind: IqBannerKind.error,
           title: banner.message,
-          action: 'Sign in',
-          showAction: banner.signIn,
-          onAction: _signIn,
           visible: _banner != null,
           margin: const EdgeInsets.only(top: _focusedGap),
         ),
@@ -671,13 +665,11 @@ class _LandingScreenState extends ConsumerState<LandingScreen>
   }
 }
 
-/// The landing's banner: [signIn] adds the Sign in action (480:19948);
-/// [social] goes once the email box takes focus.
+/// The landing's banner: [social] goes once the email box takes focus.
 class _Banner {
-  const _Banner(this.message, {this.signIn = false, this.social = false});
+  const _Banner(this.message, {this.social = false});
 
   final String message;
-  final bool signIn;
   final bool social;
 }
 
