@@ -5,7 +5,6 @@ import '../core/deadline.dart';
 import 'live/live_account.dart';
 import 'live/live_onboarding_service.dart';
 import 'live/live_repository.dart';
-import 'reference_data.dart';
 
 const minimumAge = 18;
 
@@ -51,7 +50,7 @@ class OnboardingProfile {
 
   List<String> get occupations => _occupations.isNotEmpty
       ? _occupations
-      : [if (_singleOccupation != null) _singleOccupation!];
+      : [if (_singleOccupation != null) _singleOccupation];
 
   String? get occupation => occupations.firstOrNull;
 

@@ -6,7 +6,6 @@ import '../../theme/theme.dart';
 import '../../ui/chip.dart';
 import 'done_screen.dart';
 import 'onboarding_draft.dart';
-import 'onboarding_flow.dart';
 import 'onboarding_layout.dart';
 
 const occupationChipLabels = {'unemployed': 'Looking for work'};
