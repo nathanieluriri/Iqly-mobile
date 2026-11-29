@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/motion.dart';
 import '../../core/navigation.dart';
-import '../../data/reference_data.dart';
 import '../../router.dart';
 import '../../ui/field.dart';
 import 'done_screen.dart';
