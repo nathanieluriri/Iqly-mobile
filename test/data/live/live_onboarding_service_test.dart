@@ -170,9 +170,8 @@ void main() {
       container().read(onboardingServiceProvider),
       isA<DemoOnboardingService>(),
     );
-    final paused = container(
-      mode: Backend.of(const {LiveFeature.briefs}),
-    ).read(onboardingServiceProvider);
+    final paused = container(mode: Backend.of(const {LiveFeature.briefs}))
+        .read(onboardingServiceProvider);
     expect(paused, isA<PausedOnboardingService>());
     await expectLater(
       paused.saveProfile(_student),
