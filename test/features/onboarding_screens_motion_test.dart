@@ -408,7 +408,9 @@ void main() {
       await tester.tap(find.text('ND / NCE'));
       await tester.pumpAndSettle();
       prefs = await SharedPreferences.getInstance();
-      saved = jsonDecode(prefs.getString('onboarding.draft')!) as Map<String, Object?>;
+      saved = jsonDecode(
+        prefs.getString('onboarding.draft')!,
+      ) as Map<String, Object?>;
       expect(saved['education'], 'nd_nce');
       expect(saved['university'], 'University of Lagos');
     });
@@ -442,8 +444,6 @@ void main() {
             matching: find.text('Ogun'),
           ),
         );
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Use this'));
         await tester.pumpAndSettle();
         expect(find.text('Ogun'), findsOneWidget);
         final prefs = await SharedPreferences.getInstance();
@@ -480,8 +480,6 @@ void main() {
           matching: find.text('Ogun'),
         ),
       );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Use this'));
       await tester.pumpAndSettle();
       final prefs = await SharedPreferences.getInstance();
       final saved = jsonDecode(
