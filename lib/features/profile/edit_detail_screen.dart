@@ -25,6 +25,7 @@ import '../onboarding/onboarding_draft.dart';
 import '../onboarding/onboarding_flow.dart';
 import '../onboarding/gender_screen.dart' show genderHelp;
 import '../onboarding/onboarding_sheets.dart';
+import '../onboarding/role_picker_field.dart';
 import '../onboarding/what_you_like_screen.dart';
 import '../onboarding/your_work_screen.dart';
 import 'profile_sheets.dart';
@@ -53,6 +54,7 @@ class EditDetailScreen extends StatelessWidget {
     DetailField.occupation => const _OccupationEdit(),
     DetailField.gender => const _GenderEdit(),
     DetailField.state ||
+    DetailField.stateOfOrigin ||
     DetailField.university ||
     DetailField.city ||
     DetailField.education => _OptionEdit(field: field),
@@ -628,15 +630,6 @@ class _OccupationEdit extends ConsumerStatefulWidget {
 
 class _OccupationEditState extends ConsumerState<_OccupationEdit> {
   OnboardingProfile? _edited;
-  late final _role = TextEditingController(
-    text: ref.read(profileAnswersProvider).roleInCompany ?? '',
-  );
-
-  @override
-  void dispose() {
-    _role.dispose();
-    super.dispose();
-  }
 
   Future<void> _pick(
     String title,
@@ -717,7 +710,7 @@ class _OccupationEditState extends ConsumerState<_OccupationEdit> {
                   workSector: profile.workSector,
                   pastWorkSector: profile.pastWorkSector,
                   companyLevel: profile.companyLevel,
-                  roleInCompany: _role.text,
+                  roleInCompany: profile.roleInCompany,
                   monthlyIncomeBand: profile.monthlyIncomeBand,
                   hadJobBefore: profile.hadJobBefore,
                   lookingForWork: profile.lookingForWork,
@@ -795,9 +788,8 @@ class _OccupationEditState extends ConsumerState<_OccupationEdit> {
               ),
             ),
           if (employed)
-            IqField(
-              label: 'Role in company',
-              controller: _role,
+            RolePickerField(
+              value: profile.roleInCompany,
               onChanged: (value) =>
                   _edit(profile.copyWith(roleInCompany: value)),
             ),
@@ -909,6 +901,9 @@ class _OptionEditState extends ConsumerState<_OptionEdit> {
     return _choice ??
         switch (widget.field) {
           DetailField.state => answers.state,
+          DetailField.stateOfOrigin =>
+            ref.read(accountDetailsProvider).value?.stateOfOrigin ??
+                answers.stateOfOrigin,
           DetailField.university => answers.university,
           DetailField.city => answers.city.isEmpty ? null : answers.city,
           _ => answers.education,
@@ -934,7 +929,10 @@ class _OptionEditState extends ConsumerState<_OptionEdit> {
       for (final name in names)
         RefOption(
           name,
-          widget.field == DetailField.state ? _stateLabel(name) : name,
+          widget.field == DetailField.state ||
+                  widget.field == DetailField.stateOfOrigin
+              ? _stateLabel(name)
+              : name,
         ),
     ];
     List<String> withPicked(List<String> names) {
@@ -946,7 +944,7 @@ class _OptionEditState extends ConsumerState<_OptionEdit> {
 
     return switch (widget.field) {
       DetailField.education => educationOptions,
-      DetailField.state => named(
+      DetailField.state || DetailField.stateOfOrigin => named(
         query.isEmpty
             ? withPicked(popularStates)
             : Reference.states.where(
@@ -977,6 +975,7 @@ class _OptionEditState extends ConsumerState<_OptionEdit> {
           state: picked,
           city: now.state == picked ? now.city : '',
         ),
+        DetailField.stateOfOrigin => _answers(now, stateOfOrigin: picked),
         DetailField.university => _answers(now, university: picked),
         DetailField.city => _answers(now, city: picked),
         _ => now.withEducation(picked),
@@ -987,7 +986,7 @@ class _OptionEditState extends ConsumerState<_OptionEdit> {
     final answers = ref.watch(profileAnswersProvider);
     final options = _options(answers);
     final searchLabel = switch (widget.field) {
-      DetailField.state => 'Search states',
+      DetailField.state || DetailField.stateOfOrigin => 'Search states',
       DetailField.university => 'Search universities',
       DetailField.city => 'Search cities',
       _ => null,
@@ -998,7 +997,13 @@ class _OptionEditState extends ConsumerState<_OptionEdit> {
       onSave: () async {
         final picked = _picked;
         if (picked != null) {
-          await saveProfile(ref, answers: (a) => _apply(a, picked));
+          await saveProfile(
+            ref,
+            answers: (a) => _apply(a, picked),
+            details: widget.field == DetailField.stateOfOrigin
+                ? (d) => d.copyWith(stateOfOrigin: picked)
+                : null,
+          );
         }
         return true;
       },
@@ -1008,7 +1013,7 @@ class _OptionEditState extends ConsumerState<_OptionEdit> {
           if (searchLabel != null) ...[
             IqField(
               label: searchLabel,
-              value: widget.field == DetailField.state ? '' : searchLabel,
+              value: '',
               controller: _search,
               textInputAction: TextInputAction.search,
             ),
@@ -1041,6 +1046,7 @@ OnboardingProfile _answers(
   OnboardingProfile now, {
   String? occupation,
   String? state,
+  String? stateOfOrigin,
   String? city,
   String? education,
   String? university,
@@ -1048,6 +1054,7 @@ OnboardingProfile _answers(
 }) => now.copyWith(
   occupation: occupation,
   state: state,
+  stateOfOrigin: stateOfOrigin,
   city: city,
   education: education,
   university: university,

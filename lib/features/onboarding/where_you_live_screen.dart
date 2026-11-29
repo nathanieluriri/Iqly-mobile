@@ -18,9 +18,15 @@ class WhereYouLiveScreen extends ConsumerStatefulWidget {
 }
 
 class _WhereYouLiveScreenState extends ConsumerState<WhereYouLiveScreen> {
-  late final _state = TextEditingController(
-    text: ref.read(onboardingDraftProvider).profile.state ?? '',
-  );
+  late final TextEditingController _state;
+
+  @override
+  void initState() {
+    super.initState();
+    _state = TextEditingController(
+      text: ref.read(onboardingDraftProvider).profile.state ?? '',
+    );
+  }
 
   @override
   void dispose() {
@@ -39,7 +45,6 @@ class _WhereYouLiveScreenState extends ConsumerState<WhereYouLiveScreen> {
 
   static void _picked(OnboardingDraftNotifier draft, String value) {
     draft.setState(value);
-    draft.setStateOfOrigin(value);
   }
 
   @override
@@ -74,7 +79,6 @@ class _WhereYouLiveScreenState extends ConsumerState<WhereYouLiveScreen> {
         onChanged: (value) {
           setState(() {});
           draft.setState(value);
-          draft.setStateOfOrigin(value);
         },
       ),
     );

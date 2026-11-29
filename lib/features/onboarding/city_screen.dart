@@ -15,9 +15,15 @@ class CityScreen extends ConsumerStatefulWidget {
 }
 
 class _CityScreenState extends ConsumerState<CityScreen> {
-  late final _city = TextEditingController(
-    text: ref.read(onboardingDraftProvider).profile.city,
-  );
+  late final TextEditingController _city;
+
+  @override
+  void initState() {
+    super.initState();
+    _city = TextEditingController(
+      text: ref.read(onboardingDraftProvider).profile.city,
+    );
+  }
 
   @override
   void dispose() {
@@ -55,7 +61,6 @@ class _CityScreenState extends ConsumerState<CityScreen> {
                     city: city,
                     onState: (value) {
                       draft.setState(value);
-                      draft.setStateOfOrigin(value);
                     },
                   ),
                 );

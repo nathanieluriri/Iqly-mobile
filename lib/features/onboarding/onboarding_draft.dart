@@ -41,6 +41,11 @@ List<({String key, String label})> missingProfileQuestions(
   ask('dateOfBirth', 'Date of birth', isAdult(profile.dateOfBirth));
   ask('country', 'Country', profile.country.trim().isNotEmpty);
   ask(
+    'stateOfOrigin',
+    'State of origin',
+    profile.stateOfOrigin?.trim().isNotEmpty ?? false,
+  );
+  ask(
     'stateOfResidence',
     'State of residence',
     profile.state?.trim().isNotEmpty ?? false,
@@ -123,6 +128,7 @@ enum OnboardingStep {
   pastWork('Past industry of work', Routes.onboardingPastWork),
   lookingForWork('Looking for work', Routes.onboardingLookingForWork),
   country('Country', Routes.onboardingCountry),
+  stateOfOrigin('State of origin', Routes.onboardingStateOfOrigin),
   whereYouLive('Where you live', Routes.onboardingWhereYouLive),
   city('City', Routes.onboardingCity),
   whatYouLike('Skills & interests', Routes.onboardingWhatYouLike),
@@ -149,6 +155,7 @@ enum OnboardingStep {
     OnboardingStep.pastWork ||
     OnboardingStep.lookingForWork ||
     OnboardingStep.country ||
+    OnboardingStep.stateOfOrigin ||
     OnboardingStep.whereYouLive ||
     OnboardingStep.city => 1,
     _ => 2,
@@ -175,13 +182,11 @@ class OnboardingDraft {
   OnboardingStep? get firstIncomplete =>
       OnboardingFlow.current.firstUnanswered(profile);
 
-  static const minInterests = 2;
-  static const maxInterests = 3;
+  static const minInterests = 1;
   static const otherInterest = 'other';
 
   static bool interestsComplete(OnboardingProfile profile) {
-    final picked = profile.interests.length;
-    if (picked < minInterests || picked > maxInterests) return false;
+    if (profile.interests.length < minInterests) return false;
     return !profile.interests.contains(otherInterest) ||
         profile.otherInterest.trim().isNotEmpty;
   }
@@ -478,8 +483,6 @@ class OnboardingDraftNotifier extends Notifier<OnboardingDraft> {
     final next = [..._p.interests];
     if (next.contains(value)) {
       next.remove(value);
-    } else if (next.length >= OnboardingDraft.maxInterests) {
-      return false;
     } else {
       next.add(value);
     }

@@ -14,6 +14,8 @@ import 'onboarding_draft.dart';
 import 'onboarding_questions.dart';
 import 'personal_details_screen.dart';
 import 'resume_screen.dart';
+import 'role_in_company_screen.dart';
+import 'state_of_origin_screen.dart';
 import 'welcome_screen.dart';
 import 'what_you_like_screen.dart';
 import 'where_you_live_screen.dart';
@@ -61,16 +63,7 @@ final onboardingRoutes = <RouteBase>[
       onPicked: (draft, value) => draft.setCompanyLevel(value),
     ),
   ),
-  _push(
-    Routes.onboardingRole,
-    OnboardingTextScreen(
-      step: OnboardingStep.roleInCompany,
-      title: 'Role in company',
-      label: 'Role in company',
-      value: (profile) => profile.roleInCompany ?? '',
-      onChanged: (draft, value) => draft.setRoleInCompany(value),
-    ),
-  ),
+  _push(Routes.onboardingRole, const RoleInCompanyScreen()),
   _push(
     Routes.onboardingIncome,
     OnboardingOptionScreen(
@@ -139,6 +132,7 @@ final onboardingRoutes = <RouteBase>[
       onPicked: (draft, value) => draft.setCountry(value),
     ),
   ),
+  _push(Routes.onboardingStateOfOrigin, const StateOfOriginScreen()),
   _push(Routes.onboardingWhereYouLive, const WhereYouLiveScreen()),
   _push(Routes.onboardingCity, const CityScreen()),
   GoRoute(

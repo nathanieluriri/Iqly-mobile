@@ -147,7 +147,7 @@ void main() {
     await _tap(tester, find.text('Select…'));
     await _tap(tester, find.text('HND / BSc'));
     await _tap(tester, find.text('Use this'));
-    await _tap(tester, find.text('Search universities'));
+    await _tap(tester, find.text('Search institutions'));
     expect(find.byType(UniversitySheet), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Lag');
     await tester.pumpAndSettle();
@@ -251,7 +251,7 @@ void main() {
     await _tap(tester, find.text('Select…'));
     await _tap(tester, find.text('HND / BSc'));
     await _tap(tester, find.text('Use this'));
-    expect(find.text('Search universities'), findsOneWidget);
+    expect(find.text('Search institutions'), findsOneWidget);
     await _tap(tester, find.bySemanticsLabel('Back'));
 
     await _tap(tester, find.text('Entrepreneur'));
@@ -324,7 +324,7 @@ void main() {
     );
     await _tap(tester, find.text('Continue'));
     expect(find.byType(WhereYouStudiedScreen), findsOneWidget);
-    await _tap(tester, find.text('Search universities'));
+    await _tap(tester, find.text('Search institutions'));
     await tester.enterText(find.byType(TextField), 'Caleb University');
     await tester.pumpAndSettle();
     await _tap(tester, find.text('Add my university'));

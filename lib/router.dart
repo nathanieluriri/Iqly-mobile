@@ -57,6 +57,7 @@ abstract final class Routes {
   static const onboardingWhereYouLive = '/onboarding/where-you-live';
   static const onboardingCity = '/onboarding/city';
   static const onboardingCountry = '/onboarding/country';
+  static const onboardingStateOfOrigin = '/onboarding/state-of-origin';
   static const onboardingWhereYouStudied = '/onboarding/where-you-studied';
   static const onboardingYourWork = '/onboarding/your-work';
   static const onboardingWorkIndustry = '/onboarding/work-industry';
