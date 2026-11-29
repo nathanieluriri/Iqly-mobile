@@ -65,7 +65,7 @@ class _WhereYouStudiedScreenState extends ConsumerState<WhereYouStudiedScreen>
     );
     final university = profile.university;
     return OnboardingStepScaffold(
-      step: OnboardingStep.whereYouStudied.mark,
+      step: OnboardingStep.whereYouStudied,
       title: Flags.onboardingByOccupation
           ? 'Where do you study?'
           : 'Where did you study?',

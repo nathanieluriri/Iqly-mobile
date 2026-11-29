@@ -41,8 +41,8 @@ class WhatYouLikeScreen extends ConsumerWidget {
     final profile = ref.watch(onboardingDraftProvider.select((d) => d.profile));
     final draft = ref.read(onboardingDraftProvider.notifier);
     return OnboardingStepScaffold(
-      step: OnboardingStep.whatYouLike.mark,
-      title: 'What are you into?',
+      step: OnboardingStep.whatYouLike,
+      title: 'Select the areas you are proficient in',
       caption: interestsCaption,
       onBack: () => leaveToPrevious(context, ref, OnboardingStep.whatYouLike),
       onSkip: () => finishOnboarding(context, ref, skipped: true),
@@ -71,7 +71,7 @@ const interestsCaption =
 
 /// The words for a 4th pick, shown in the Error toast.
 const interestLimitMessage =
-    'Max ${OnboardingDraft.maxInterests} interests. Unselect one first.';
+    'Max ${OnboardingDraft.maxInterests} areas. Unselect one first.';
 
 /// The 13 interest chips, shared with Profile's interests sheet. Up to
 /// [OnboardingDraft.maxInterests] can be picked: a further tap is refused

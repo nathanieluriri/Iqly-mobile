@@ -47,6 +47,18 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     _password.controller.addListener(_clearFailure);
   }
 
+  bool _noticeRead = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_noticeRead) return;
+    _noticeRead = true;
+    if (GoRouter.maybeOf(context) == null) return;
+    final notice = GoRouterState.of(context).extra;
+    if (notice is String && notice.isNotEmpty) _failure = notice;
+  }
+
   String _typed = '';
 
   void _clearFailure() {

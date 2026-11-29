@@ -5,6 +5,7 @@ import '../../core/motion.dart';
 import '../../theme/theme.dart';
 import '../../ui/illustration.dart';
 import 'onboarding_draft.dart';
+import 'onboarding_flow.dart';
 import 'onboarding_layout.dart';
 
 /// B11 · Resume (188:8443): what the app opens on when first run was left
@@ -18,9 +19,11 @@ class ResumeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final firstName = ref.watch(greetingNameProvider);
-    final next =
-        ref.watch(onboardingDraftProvider.select((d) => d.lastStep)) ??
-        OnboardingStep.gender;
+    final draft = ref.watch(onboardingDraftProvider);
+    final next = OnboardingFlow.current.validStep(
+      draft.lastStep,
+      draft.profile,
+    );
     return OnboardingHeroScaffold(
       figure: IqFigures.cheer,
       title: firstName == null ? 'Welcome back' : 'Welcome back, $firstName',

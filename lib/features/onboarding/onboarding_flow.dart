@@ -1,5 +1,6 @@
 import '../../core/flags.dart';
 import '../../data/onboarding_service.dart';
+import '../../ui/step_mark.dart';
 import 'onboarding_draft.dart';
 
 typedef _Next = OnboardingStep? Function(OnboardingProfile answers);
@@ -87,6 +88,22 @@ class OnboardingFlow {
       step,
   ];
 
+  static const progressParts = 6;
+
+  OnboardingStep validStep(OnboardingStep? step, OnboardingProfile answers) {
+    final steps = path(answers);
+    if (step != null && steps.contains(step)) return step;
+    return firstUnanswered(answers) ?? steps.last;
+  }
+
+  IqStepMarkStep progressFor(OnboardingStep step, OnboardingProfile answers) {
+    final steps = path(answers);
+    final index = steps.indexOf(validStep(step, answers));
+    final span = steps.length > 1 ? steps.length - 1 : 1;
+    final current = (index * (progressParts - 1)) ~/ span;
+    return IqStepMarkStep.at(current, progressParts);
+  }
+
   OnboardingStep? previous(OnboardingStep step, OnboardingProfile answers) {
     final steps = path(answers);
     final at = steps.indexOf(step);
@@ -98,7 +115,7 @@ class OnboardingFlow {
 
   int partsLeft(OnboardingProfile answers) => {
     for (final step in path(answers))
-      if (!answered(step, answers)) step.mark,
+      if (!answered(step, answers)) step.phase,
   }.length;
 
   OnboardingProfile tidy(OnboardingProfile answers) {

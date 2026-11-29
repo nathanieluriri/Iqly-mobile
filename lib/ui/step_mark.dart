@@ -3,24 +3,48 @@ import 'package:flutter/widgets.dart';
 import '../core/motion.dart';
 import '../theme/theme.dart';
 
-enum IqStepMarkStep {
-  oneOfThree(0, 3),
-  twoOfThree(1, 3),
-  threeOfThree(2, 3),
-  oneOfTwo(0, 2),
-  twoOfTwo(1, 2),
-  single(0, 1);
+class IqStepMarkStep {
+  const IqStepMarkStep._(this.current, this.count, this._name);
 
-  /// The mark at [current] of [count] (1 to 3 steps).
-  static IqStepMarkStep at(int current, int count) => values.firstWhere(
-    (s) => s.count == count && s.current == current,
-    orElse: () => single,
-  );
+  static const oneOfThree = IqStepMarkStep._(0, 3, 'oneOfThree');
+  static const twoOfThree = IqStepMarkStep._(1, 3, 'twoOfThree');
+  static const threeOfThree = IqStepMarkStep._(2, 3, 'threeOfThree');
+  static const oneOfTwo = IqStepMarkStep._(0, 2, 'oneOfTwo');
+  static const twoOfTwo = IqStepMarkStep._(1, 2, 'twoOfTwo');
+  static const single = IqStepMarkStep._(0, 1, 'single');
 
-  const IqStepMarkStep(this.current, this.count);
+  static const values = [
+    oneOfThree,
+    twoOfThree,
+    threeOfThree,
+    oneOfTwo,
+    twoOfTwo,
+    single,
+  ];
+
+  static IqStepMarkStep at(int current, int count) {
+    if (count < 1) return single;
+    final index = current.clamp(0, count - 1).toInt();
+    for (final step in values) {
+      if (step.count == count && step.current == index) return step;
+    }
+    return IqStepMarkStep._(index, count, '${index + 1}Of$count');
+  }
 
   final int current;
   final int count;
+  final String _name;
+
+  String get name => _name;
+
+  @override
+  bool operator ==(Object other) =>
+      other is IqStepMarkStep &&
+      other.current == current &&
+      other.count == count;
+
+  @override
+  int get hashCode => Object.hash(current, count);
 }
 
 /// Exp/StepMark: the step progress, one 6 pt bar per step, 8 apart, filling

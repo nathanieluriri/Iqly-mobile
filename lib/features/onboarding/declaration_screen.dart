@@ -16,7 +16,7 @@ class DeclarationScreen extends ConsumerWidget {
     );
     final draft = ref.read(onboardingDraftProvider.notifier);
     return OnboardingStepScaffold(
-      step: OnboardingStep.declaration.mark,
+      step: OnboardingStep.declaration,
       title: 'Declaration',
       caption: 'Please read and accept before finishing.',
       onBack: () => leaveToPrevious(context, ref, OnboardingStep.declaration),

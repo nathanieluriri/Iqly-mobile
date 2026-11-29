@@ -24,7 +24,7 @@ class GenderScreen extends ConsumerWidget {
     );
     final draft = ref.read(onboardingDraftProvider.notifier);
     return OnboardingStepScaffold(
-      step: OnboardingStep.gender.mark,
+      step: OnboardingStep.gender,
       title: 'What’s your gender?',
       onBack: () => leaveStep(context, Routes.onboarding),
       onNext: () => goToNextStep(context, ref, OnboardingStep.gender),

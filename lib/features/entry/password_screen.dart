@@ -79,7 +79,7 @@ class _PasswordScreenState extends ConsumerState<PasswordScreen> {
     final failure = result.failure;
     if (failure != null) setState(() => _busy = false);
     if (failure == AuthFailure.emailTaken) {
-      context.go(Routes.signIn);
+      context.open(Routes.signIn, extra: EntryCopy.emailRegistered);
       return;
     }
     if (failure != null) {
@@ -105,7 +105,7 @@ class _PasswordScreenState extends ConsumerState<PasswordScreen> {
           onTap: _next,
         ),
         children: [
-          const StepMarkChrome(step: IqStepMarkStep.threeOfThree),
+          const StepMarkChrome(step: IqStepMarkStep.twoOfTwo),
           const SizedBox(height: IqSpace.s4),
           const EntryTitle('Create a password'),
           const SizedBox(height: IqSpace.s4),
