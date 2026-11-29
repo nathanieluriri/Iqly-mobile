@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/onboarding_service.dart';
 import '../../data/reference_data.dart';
 import '../../theme/theme.dart';
 import '../../ui/chip.dart';
-import 'onboarding_draft.dart';
 import 'onboarding_flow.dart';
-import 'onboarding_layout.dart';
+import 'onboarding_questions.dart';
 import 'what_you_like_screen.dart';
 
 /// The work question, worded for what someone does (owner, 16 Oct).
@@ -66,32 +66,31 @@ class SectorChips extends StatelessWidget {
   }
 }
 
-/// B11 · Step 2 · Your work: on the occupation path, anyone but a student
-/// says what their work is instead of where they study, before where they
-/// live. Continue stays off until a sector is picked, and while Other is
-/// picked without its words.
 class YourWorkScreen extends ConsumerWidget {
   const YourWorkScreen({super.key});
 
+  static String? _selected(OnboardingProfile profile) =>
+      profile.occupations.contains('entrepreneur')
+      ? profile.businessSector
+      : profile.workSector;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final profile = ref.watch(onboardingDraftProvider.select((d) => d.profile));
-    final draft = ref.read(onboardingDraftProvider.notifier);
-    void next() => goToNextStep(context, ref, OnboardingStep.yourWork);
-    return OnboardingStepScaffold(
-      step: OnboardingStep.yourWork.mark,
-      title: workQuestion(profile.occupation),
+    final profile = ref.watch(
+      onboardingDraftProvider.select((draft) => draft.profile),
+    );
+    final business = profile.occupations.contains('entrepreneur');
+    return OnboardingChoiceScreen(
+      step: OnboardingStep.yourWork,
+      title: business
+          ? 'What does your business do?'
+          : 'Which sector do you work in?',
       caption: 'Pick one',
-      onBack: () => leaveToPrevious(context, ref, OnboardingStep.yourWork),
-      onSkip: next,
-      onNext: next,
-      nextEnabled: OnboardingFlow.workAnswered(profile),
-      child: SectorChips(
-        sector: profile.sector,
-        otherSector: profile.otherSector,
-        onSector: draft.setSector,
-        onOtherSector: draft.setOtherSector,
-      ),
+      options: Reference.sectors,
+      selected: _selected,
+      onPicked: (draft, value) => business
+          ? draft.setBusinessSector(value)
+          : draft.setWorkSector(value),
     );
   }
 }

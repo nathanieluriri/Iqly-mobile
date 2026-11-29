@@ -10,6 +10,7 @@ import '../../ui/field.dart';
 import '../../ui/toast.dart';
 import 'done_screen.dart';
 import 'onboarding_draft.dart';
+import 'onboarding_flow.dart';
 import 'onboarding_layout.dart';
 
 /// Figma chip labels are shorter than the shipped option labels; the stored
@@ -30,11 +31,8 @@ const interestChipLabels = {
   'other': 'Other',
 };
 
-/// B11 · Step 3 · What you like (188:8390, with the 2 or 3 rule frames
-/// 1284:68479 to 1284:90430): interests order the feed. Finish stays off
-/// until 2 or 3 are picked, and while Other is picked without its words;
-/// Finish and Skip for now end first run. Start here's briefs load while the
-/// interests are picked, so the hand-off rarely waits for them.
+/// Interests order the feed. Continue stays off until 2 or 3 are picked,
+/// and while Other is picked without its words.
 class WhatYouLikeScreen extends ConsumerWidget {
   const WhatYouLikeScreen({super.key});
 
@@ -49,9 +47,8 @@ class WhatYouLikeScreen extends ConsumerWidget {
       caption: interestsCaption,
       onBack: () => leaveToPrevious(context, ref, OnboardingStep.whatYouLike),
       onSkip: () => finishOnboarding(context, ref, skipped: true),
-      onNext: () => finishOnboarding(context, ref),
+      onNext: () => goToNextStep(context, ref, OnboardingStep.whatYouLike),
       nextEnabled: OnboardingDraft.interestsComplete(profile),
-      nextLabel: 'Finish',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

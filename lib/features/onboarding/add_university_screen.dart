@@ -97,8 +97,9 @@ class _AddUniversityScreenState extends ConsumerState<AddUniversityScreen> {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.all(IqSpace.s3)
-                      .copyWith(left: IqSpace.s4, right: IqSpace.s4),
+                  padding: const EdgeInsets.all(
+                    IqSpace.s3,
+                  ).copyWith(left: IqSpace.s4, right: IqSpace.s4),
                   child: IqButton(
                     label: 'Add it',
                     showIcon: false,

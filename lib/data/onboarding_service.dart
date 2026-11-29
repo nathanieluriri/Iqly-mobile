@@ -7,10 +7,8 @@ import 'live/live_onboarding_service.dart';
 import 'live/live_repository.dart';
 import 'reference_data.dart';
 
-/// Contributors must be 18 or older (answer 10).
 const minimumAge = 18;
 
-/// Whether someone born on [born] is [minimumAge] or older on [today].
 bool isAdult(DateTime? born, [DateTime? today]) {
   if (born == null) return false;
   final now = today ?? DateTime.now();
@@ -18,12 +16,12 @@ bool isAdult(DateTime? born, [DateTime? today]) {
   return !birthday.isAfter(DateTime(now.year, now.month, now.day));
 }
 
-/// What first run collects. Option fields hold the API values from
-/// [Reference]; state and university are stored by name, as the web profile
-/// does.
 class OnboardingProfile {
   const OnboardingProfile({
-    this.occupation,
+    String? occupation,
+    List<String>? occupations,
+    this.country = 'NG',
+    this.stateOfOrigin,
     this.state,
     this.city = '',
     this.education,
@@ -34,39 +32,56 @@ class OnboardingProfile {
     this.phone = '',
     this.sector,
     this.otherSector = '',
+    this.businessSector,
+    this.workSector,
+    this.pastWorkSector,
+    this.companyLevel,
+    this.roleInCompany,
+    this.monthlyIncomeBand,
+    this.hadJobBefore,
+    this.lookingForWork,
+    this.heardAbout,
+    this.termsAccepted = false,
     this.gender,
-  });
+  }) : _singleOccupation = occupation,
+       _occupations = occupations ?? const <String>[];
 
-  final String? occupation;
+  final String? _singleOccupation;
+  final List<String> _occupations;
+
+  List<String> get occupations => _occupations.isNotEmpty
+      ? _occupations
+      : [if (_singleOccupation != null) _singleOccupation!];
+
+  String? get occupation => occupations.firstOrNull;
+
+  final String country;
+  final String? stateOfOrigin;
   final String? state;
   final String city;
   final String? education;
   final String? university;
   final List<String> interests;
-
-  /// What "Other" means, typed when the Other interest is picked. The API has
-  /// no field for it yet, so it stays with the answers on the device.
   final String otherInterest;
-
-  /// Collected on About you; under 18 is blocked there (answers 10 and 17).
   final DateTime? dateOfBirth;
-
-  /// Optional until the first withdrawal (answer 17).
   final String phone;
-
-  /// What anyone but a student works in, from [Reference.sectors].
   final String? sector;
-
-  /// What "Other" means, typed when the Other sector is picked.
   final String otherSector;
-
-  /// Nothing answered yet.
-  /// A Reference.genders value, asked first and required (owner, 20 Oct).
+  final String? businessSector;
+  final String? workSector;
+  final String? pastWorkSector;
+  final String? companyLevel;
+  final String? roleInCompany;
+  final String? monthlyIncomeBand;
+  final bool? hadJobBefore;
+  final bool? lookingForWork;
+  final String? heardAbout;
+  final bool termsAccepted;
   final String? gender;
 
   bool get isEmpty =>
-      gender == null &&
-      occupation == null &&
+      occupations.isEmpty &&
+      stateOfOrigin == null &&
       state == null &&
       city.trim().isEmpty &&
       education == null &&
@@ -76,11 +91,23 @@ class OnboardingProfile {
       dateOfBirth == null &&
       phone.trim().isEmpty &&
       sector == null &&
-      otherSector.trim().isEmpty;
+      otherSector.trim().isEmpty &&
+      businessSector == null &&
+      workSector == null &&
+      pastWorkSector == null &&
+      companyLevel == null &&
+      roleInCompany == null &&
+      monthlyIncomeBand == null &&
+      hadJobBefore == null &&
+      lookingForWork == null &&
+      heardAbout == null &&
+      !termsAccepted &&
+      gender == null;
 
-  /// The same answers with no date of birth.
   OnboardingProfile withoutDateOfBirth() => OnboardingProfile(
-    occupation: occupation,
+    occupations: occupations,
+    country: country,
+    stateOfOrigin: stateOfOrigin,
     state: state,
     city: city,
     education: education,
@@ -90,12 +117,24 @@ class OnboardingProfile {
     phone: phone,
     sector: sector,
     otherSector: otherSector,
+    businessSector: businessSector,
+    workSector: workSector,
+    pastWorkSector: pastWorkSector,
+    companyLevel: companyLevel,
+    roleInCompany: roleInCompany,
+    monthlyIncomeBand: monthlyIncomeBand,
+    hadJobBefore: hadJobBefore,
+    lookingForWork: lookingForWork,
+    heardAbout: heardAbout,
+    termsAccepted: termsAccepted,
+    gender: gender,
   );
 
-  /// Keeps every field the change does not name, so an edit to one answer
-  /// never drops another.
   OnboardingProfile copyWith({
     String? occupation,
+    List<String>? occupations,
+    String? country,
+    String? stateOfOrigin,
     String? state,
     String? city,
     String? education,
@@ -106,9 +145,23 @@ class OnboardingProfile {
     String? phone,
     String? sector,
     String? otherSector,
+    String? businessSector,
+    String? workSector,
+    String? pastWorkSector,
+    String? companyLevel,
+    String? roleInCompany,
+    String? monthlyIncomeBand,
+    bool? hadJobBefore,
+    bool? lookingForWork,
+    String? heardAbout,
+    bool? termsAccepted,
     String? gender,
   }) => OnboardingProfile(
-    occupation: occupation ?? this.occupation,
+    occupations:
+        occupations ??
+        (occupation == null ? this.occupations : <String>[occupation]),
+    country: country ?? this.country,
+    stateOfOrigin: stateOfOrigin ?? this.stateOfOrigin,
     state: state ?? this.state,
     city: city ?? this.city,
     education: education ?? this.education,
@@ -119,47 +172,68 @@ class OnboardingProfile {
     phone: phone ?? this.phone,
     sector: sector ?? this.sector,
     otherSector: otherSector ?? this.otherSector,
+    businessSector: businessSector ?? this.businessSector,
+    workSector: workSector ?? this.workSector,
+    pastWorkSector: pastWorkSector ?? this.pastWorkSector,
+    companyLevel: companyLevel ?? this.companyLevel,
+    roleInCompany: roleInCompany ?? this.roleInCompany,
+    monthlyIncomeBand: monthlyIncomeBand ?? this.monthlyIncomeBand,
+    hadJobBefore: hadJobBefore ?? this.hadJobBefore,
+    lookingForWork: lookingForWork ?? this.lookingForWork,
+    heardAbout: heardAbout ?? this.heardAbout,
+    termsAccepted: termsAccepted ?? this.termsAccepted,
     gender: gender ?? this.gender,
   );
 
-  /// The same answers without what is never asked on this path: no
-  /// education or university without [keepStudy], no sector without
-  /// [keepWork].
   OnboardingProfile keeping({
-    required bool keepStudy,
+    required bool keepEducation,
+    required bool keepUniversity,
     required bool keepWork,
   }) => OnboardingProfile(
-    occupation: occupation,
+    occupations: occupations,
+    country: country,
+    stateOfOrigin: stateOfOrigin,
     state: state,
     city: city,
-    education: keepStudy ? education : null,
-    university: keepStudy ? university : null,
+    education: keepEducation ? education : null,
+    university: keepUniversity ? university : null,
     interests: interests,
     otherInterest: otherInterest,
     dateOfBirth: dateOfBirth,
     phone: phone,
     sector: keepWork ? sector : null,
     otherSector: keepWork ? otherSector : '',
+    businessSector: keepWork ? businessSector : null,
+    workSector: keepWork ? workSector : null,
+    pastWorkSector: keepWork ? pastWorkSector : null,
+    companyLevel: keepWork ? companyLevel : null,
+    roleInCompany: keepWork ? roleInCompany : null,
+    monthlyIncomeBand: keepWork ? monthlyIncomeBand : null,
+    hadJobBefore: keepWork ? hadJobBefore : null,
+    lookingForWork: keepWork ? lookingForWork : null,
+    heardAbout: heardAbout,
+    termsAccepted: termsAccepted,
     gender: gender,
   );
 
-  /// The same answers with [education] set, dropping the university when
-  /// the answers no longer name one.
   OnboardingProfile withEducation(String education) =>
-      _named(occupation, education);
+      _named(occupations, education);
 
-  /// The same answers with [occupation] set, dropping the university when
-  /// the answers no longer name one.
   OnboardingProfile withOccupation(String occupation) =>
-      _named(occupation, education);
+      _named(<String>[occupation], education);
 
-  OnboardingProfile _named(String? occupation, String? education) =>
+  OnboardingProfile withOccupations(List<String> occupations) =>
+      _named(occupations, education);
+
+  OnboardingProfile _named(List<String> occupations, String? education) =>
       OnboardingProfile(
-        occupation: occupation,
+        occupations: occupations,
+        country: country,
+        stateOfOrigin: stateOfOrigin,
         state: state,
         city: city,
         education: education,
-        university: Reference.namesUniversity(occupation, education)
+        university: occupations.contains('student') && education != 'ssce'
             ? university
             : null,
         interests: interests,
@@ -168,17 +242,23 @@ class OnboardingProfile {
         phone: phone,
         sector: sector,
         otherSector: otherSector,
+        businessSector: businessSector,
+        workSector: workSector,
+        pastWorkSector: pastWorkSector,
+        companyLevel: companyLevel,
+        roleInCompany: roleInCompany,
+        monthlyIncomeBand: monthlyIncomeBand,
+        hadJobBefore: hadJobBefore,
+        lookingForWork: lookingForWork,
+        heardAbout: heardAbout,
+        termsAccepted: termsAccepted,
         gender: gender,
       );
 }
 
-/// Sends the first-run answers to the contributor's profile.
 abstract class OnboardingService {
-  /// How long finishing first run waits for Start here's briefs before it
-  /// goes on without them.
   static const briefsWait = Duration(seconds: 2);
 
-  /// [skipped] when first run ended on Skip for now.
   Future<void> saveProfile(OnboardingProfile profile, {bool skipped = false});
 }
 
@@ -192,8 +272,6 @@ class DemoOnboardingService implements OnboardingService {
       Future<void>.delayed(delay);
 }
 
-/// First run in a live launch that pauses the profile: the answers stay on
-/// the phone, in the draft, and nothing pretends they reached the account.
 class PausedOnboardingService implements OnboardingService {
   const PausedOnboardingService();
 
@@ -202,8 +280,6 @@ class PausedOnboardingService implements OnboardingService {
       Future.error(const FeaturePaused(LiveFeature.profile));
 }
 
-/// The demo in a preview launch; in a live one the API's outbox, or a
-/// refusal while the profile is paused.
 final onboardingServiceProvider = Provider<OnboardingService>((ref) {
   if (ref.watch(liveModeProvider).isPreview) {
     return const DemoOnboardingService();
@@ -217,9 +293,6 @@ final onboardingServiceProvider = Provider<OnboardingService>((ref) {
   );
 });
 
-/// Whether first run asks for a gender and Your details shows it: in the
-/// preview, and on an API whose health says `genderRequired` (contract
-/// 14.2). Without it the app behaves as before.
 final genderAskedProvider = Provider<bool>((ref) {
   final mode = ref.watch(liveModeProvider);
   return mode.isPreview || mode.isLive(LiveFeature.genderRequired);
