@@ -12,6 +12,7 @@ import 'package:iqly_mobile/data/repository.dart';
 import 'package:iqly_mobile/features/onboarding/about_you_screen.dart';
 import 'package:iqly_mobile/features/onboarding/done_screen.dart';
 import 'package:iqly_mobile/features/onboarding/onboarding_sheets.dart';
+import 'package:iqly_mobile/features/onboarding/state_of_origin_screen.dart';
 import 'package:iqly_mobile/features/onboarding/where_you_live_screen.dart';
 import 'package:iqly_mobile/features/onboarding/where_you_studied_screen.dart';
 import 'package:iqly_mobile/router.dart';
@@ -370,7 +371,7 @@ void main() {
           of: find.byType(OptionSheet),
           matching: find.byType(IqOptionRow),
         ),
-        findsNWidgets(5),
+        findsNWidgets(8),
       );
       expect(_top(tester, 'Use this'), 844 - 34 - 52);
       await tester.tap(find.text('Postgraduate'));
@@ -382,8 +383,8 @@ void main() {
       expect(find.text('Postgraduate'), findsOneWidget);
     });
 
-    testWidgets('SSCE / WAEC folds University away and drops the one '
-        'picked (1284:90545)', (tester) async {
+    testWidgets('SSCE / WAEC keeps University and the institution picked '
+        '(1284:90545)', (tester) async {
       await _open(
         tester,
         Routes.onboardingWhereYouStudied,
@@ -399,8 +400,8 @@ void main() {
       await tester.tap(find.text('Use this'));
       await tester.pumpAndSettle();
       expect(find.text('SSCE / WAEC'), findsOneWidget);
-      expect(find.text('University'), findsNothing);
-      expect(find.text('University of Lagos'), findsNothing);
+      expect(find.text('Search universities'), findsOneWidget);
+      expect(find.text('University of Lagos'), findsOneWidget);
 
       await tester.tap(find.text('SSCE / WAEC'));
       await tester.pumpAndSettle();
@@ -409,6 +410,72 @@ void main() {
       await tester.tap(find.text('Use this'));
       await tester.pumpAndSettle();
       expect(find.text('Search universities'), findsOneWidget);
+      expect(find.text('University of Lagos'), findsOneWidget);
+    });
+
+    testWidgets('State of origin is its own step and keeps residence separate', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        Routes.onboardingStateOfOrigin,
+        draft: {
+          ..._aboutYou,
+          'country': 'NG',
+          'stateOfOrigin': 'Anambra',
+          'state': 'Lagos',
+          'lastStep': 'stateOfOrigin',
+        },
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('State of origin'), findsOneWidget);
+      expect(find.text('Anambra'), findsOneWidget);
+      expect(find.text('Lagos'), findsNothing);
+
+      await tester.tap(find.text('Anambra'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(EditableText).last, 'Ogun');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ogun'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Use this'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ogun'), findsOneWidget);
+      final prefs = await SharedPreferences.getInstance();
+      final saved = jsonDecode(prefs.getString('onboarding.draft')!)
+          as Map<String, Object?>;
+      expect(saved['stateOfOrigin'], 'Ogun');
+      expect(saved['state'], 'Lagos');
+    });
+
+    testWidgets('changing residence does not overwrite state of origin', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        Routes.onboardingWhereYouLive,
+        draft: {
+          ..._aboutYou,
+          'country': 'NG',
+          'stateOfOrigin': 'Anambra',
+          'state': 'Lagos',
+          'lastStep': 'whereYouLive',
+        },
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lagos'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(EditableText).last, 'Ogun');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ogun'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Use this'));
+      await tester.pumpAndSettle();
+      final prefs = await SharedPreferences.getInstance();
+      final saved = jsonDecode(prefs.getString('onboarding.draft')!)
+          as Map<String, Object?>;
+      expect(saved['state'], 'Ogun');
+      expect(saved['stateOfOrigin'], 'Anambra');
     });
 
     testWidgets('State of residence takes the full 724', (tester) async {
@@ -456,9 +523,8 @@ void main() {
   });
 
   group('What you like (spec 6.16)', () {
-    testWidgets('the off Finish shakes "Pick 2 or 3" with no haptic; '
-        'chips select; Finish lands the onboarding with success, which '
-        'takes over the press haptic', (tester) async {
+    testWidgets('Finish waits for one pick, then lands onboarding with '
+        'success, which takes over the press haptic', (tester) async {
       final haptics = recordHaptics(tester);
       await _open(
         tester,
@@ -466,38 +532,23 @@ void main() {
         draft: {..._aboutYou, 'lastStep': 'whatYouLike'},
       );
       await tester.pumpAndSettle();
-      final caption = find.text('Pick 2 or 3');
-      final rest = tester.getTopLeft(caption).dx;
-
-      await tester.tap(_primary);
-      await tester.pump();
-      var furthest = 0.0;
-      for (var i = 0; i < 12; i++) {
-        await tester.pump(_ms * 20);
-        final away = (tester.getTopLeft(caption).dx - rest).abs();
-        if (away > furthest) furthest = away;
-      }
-      expect(furthest, inInclusiveRange(1, 2));
-      await tester.pumpAndSettle();
-      expect(tester.getTopLeft(caption).dx, closeTo(rest, 0.01));
+      expect(find.text('Choose as many as apply.'), findsOneWidget);
+      expect(_on(tester, 'Finish'), isFalse);
       expect(haptics, isEmpty);
 
       await tester.tap(find.text('Technology'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Business'));
-      await tester.pumpAndSettle();
-      expect(haptics, [_select, _select]);
+      expect(_on(tester, 'Finish'), isTrue);
+      expect(haptics, [_select]);
       await tester.tap(_primary);
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       expect(find.byType(DoneScreen), findsOneWidget);
-      expect(haptics, [_select, _select, _success]);
+      expect(haptics, [_select, _success]);
     });
 
-    testWidgets('a 4th pick is refused: the chip shakes and flashes red, the '
-        'error haptic plays and the toast says why; the 3 stay (1284:90206)', (
-      tester,
-    ) async {
+    testWidgets('a fourth pick is accepted with no refusal toast or error '
+        'haptic', (tester) async {
       final haptics = recordHaptics(tester);
       await _open(
         tester,
@@ -510,60 +561,11 @@ void main() {
       );
       await tester.pumpAndSettle();
       final chip = find.widgetWithText(IqChip, 'Business');
-      final rest = tester.getTopLeft(chip).dx;
-
-      await tester.tap(chip);
-      await tester.pump();
-      expect(tester.widget<IqChip>(chip).refused, isTrue);
-      expect(find.text('Max 3 interests. Unselect one first.'), findsOneWidget);
-      var furthest = 0.0;
-      for (var i = 0; i < 12; i++) {
-        await tester.pump(_ms * 20);
-        final away = (tester.getTopLeft(chip).dx - rest).abs();
-        if (away > furthest) furthest = away;
-      }
-      expect(furthest, inInclusiveRange(1, 2));
-      await tester.pump(IqDurations.refused);
-      expect(tester.widget<IqChip>(chip).refused, isFalse);
-      expect(tester.widget<IqChip>(chip).state, IqChipState.standard);
-      expect(haptics, [_error]);
-      await tester.pumpAndSettle();
-      expect(find.text('Max 3 interests. Unselect one first.'), findsNothing);
-
-      await tester.tap(find.text('Education'));
-      await tester.pumpAndSettle();
       await tester.tap(chip);
       await tester.pumpAndSettle();
       expect(tester.widget<IqChip>(chip).state, IqChipState.selected);
-      expect(haptics, [_error, _select, _select]);
-    });
-
-    testWidgets('reduced motion: the refused chip holds still, its flash and '
-        'the toast keep their time', (tester) async {
-      await _open(
-        tester,
-        Routes.onboardingWhatYouLike,
-        draft: {
-          ..._aboutYou,
-          'interests': ['tech_gadgets', 'education', 'health_wellness'],
-          'lastStep': 'whatYouLike',
-        },
-        reduced: true,
-      );
-      await tester.pumpAndSettle();
-      final chip = find.widgetWithText(IqChip, 'Business');
-      final rest = tester.getTopLeft(chip).dx;
-      await tester.tap(chip);
-      await tester.pump();
-      await tester.pump(_ms * 120);
-      expect(tester.getTopLeft(chip).dx, rest);
-      await tester.pump(IqDurations.refused - _ms * 140);
-      expect(tester.widget<IqChip>(chip).refused, isTrue);
-      await tester.pump(_ms * 40);
-      expect(tester.widget<IqChip>(chip).refused, isFalse);
-      await tester.pump(const Duration(seconds: 1));
-      expect(find.text('Max 3 interests. Unselect one first.'), findsOneWidget);
-      await tester.pumpAndSettle();
+      expect(find.text('Max 3 interests. Unselect one first.'), findsNothing);
+      expect(haptics, [_select]);
     });
 
     testWidgets('Other opens a field for its words, and Finish waits for them '
@@ -599,18 +601,19 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Other interest'), findsNothing);
       expect(tester.testTextInput.isVisible, isFalse);
+      expect(_on(tester, 'Finish'), isTrue);
+      await tester.tap(find.text('Technology'));
+      await tester.pumpAndSettle();
       expect(_on(tester, 'Finish'), isFalse);
     });
 
-    testWidgets('Finish peels at the second pick, as Next does on the other '
+    testWidgets('Finish peels at the first pick, as Next does on the other '
         'steps (spec 5.3)', (tester) async {
       await _open(
         tester,
         Routes.onboardingWhatYouLike,
         draft: {'occupation': 'student', 'lastStep': 'whatYouLike'},
       );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Technology'));
       await tester.pumpAndSettle();
       Color disc() =>
           (tester
@@ -634,7 +637,7 @@ void main() {
       expect(disc(), IqColors.panel);
       expect(sticker(), 0);
 
-      await tester.tap(find.text('Business'));
+      await tester.tap(find.text('Technology'));
       final discs = <Color>[];
       final stickers = <double>[];
       for (var at = 0; at <= 240; at += 16) {

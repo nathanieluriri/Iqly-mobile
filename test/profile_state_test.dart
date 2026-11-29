@@ -37,6 +37,7 @@ void main() {
       final (container, _) = await _container();
       final answers = container.read(profileAnswersProvider);
       expect(answers.state, 'Lagos');
+      expect(answers.stateOfOrigin, 'Lagos');
       expect(answers.city, 'Ikeja');
       expect(answers.university, 'University of Lagos');
       expect(answers.interests, ['marketing_advertising', 'finance_fintech']);
@@ -54,14 +55,13 @@ void main() {
       },
     );
 
-    test('SSCE / WAEC answers carry no university, even the account '
-        'one', () async {
+    test('SSCE / WAEC students keep the account university', () async {
       final (container, _) = await _container({
         'onboarding.draft': jsonEncode({'education': 'ssce'}),
       });
       final answers = container.read(profileAnswersProvider);
       expect(answers.education, 'ssce');
-      expect(answers.university, isNull);
+      expect(answers.university, 'University of Lagos');
     });
 
     test('setProfile writes the draft onboarding reads', () async {

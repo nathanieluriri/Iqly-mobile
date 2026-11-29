@@ -573,16 +573,19 @@ abstract final class Reference {
     RefOption('other', 'Other'),
   ];
 
-  /// Only students name a university, and secondary school leavers have
-  /// none to name.
-  static bool namesUniversity(Object? occupation, String? education) {
+  /// Every student names a tertiary institution, whatever their previous
+  /// education level.
+  static bool namesUniversity(Object? occupation, [String? education]) {
     final student =
         occupation == 'student' ||
         (occupation is List && occupation.contains('student'));
-    return student && education != 'ssce';
+    return student;
   }
 
   static const education = [
+    RefOption('no_formal', 'No formal education'),
+    RefOption('primary', 'Primary education'),
+    RefOption('jss_bsce', 'JSS / BSCE'),
     RefOption('ssce', 'SSCE / WAEC'),
     RefOption('nd_nce', 'ND / NCE'),
     RefOption('hnd_bsc', 'HND / BSc'),

@@ -232,9 +232,7 @@ class OnboardingProfile {
         state: state,
         city: city,
         education: education,
-        university: occupations.contains('student') && education != 'ssce'
-            ? university
-            : null,
+        university: occupations.contains('student') ? university : null,
         interests: interests,
         otherInterest: otherInterest,
         dateOfBirth: dateOfBirth,

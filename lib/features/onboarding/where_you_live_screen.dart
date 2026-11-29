@@ -39,7 +39,6 @@ class _WhereYouLiveScreenState extends ConsumerState<WhereYouLiveScreen> {
 
   static void _picked(OnboardingDraftNotifier draft, String value) {
     draft.setState(value);
-    draft.setStateOfOrigin(value);
   }
 
   @override
@@ -74,7 +73,6 @@ class _WhereYouLiveScreenState extends ConsumerState<WhereYouLiveScreen> {
         onChanged: (value) {
           setState(() {});
           draft.setState(value);
-          draft.setStateOfOrigin(value);
         },
       ),
     );

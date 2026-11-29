@@ -49,34 +49,48 @@ void main() {
     expect(c.read(onboardingDraftProvider).profile.city, 'Ilupeju');
   });
 
+  test('changing residence keeps a separate state of origin', () async {
+    final c = await _container({
+      'stateOfOrigin': 'Anambra',
+      'state': 'Lagos',
+      'city': 'Ikeja',
+    });
+    final draft = c.read(onboardingDraftProvider.notifier);
+    draft.setState('Ogun');
+    final profile = c.read(onboardingDraftProvider).profile;
+    expect(profile.state, 'Ogun');
+    expect(profile.stateOfOrigin, 'Anambra');
+    expect(profile.city, '');
+  });
+
   group('interests', () {
-    test('a 4th pick is refused and the 3 stay', () async {
+    test('one pick is complete and further picks are accepted', () async {
       final c = await _container({
         'interests': ['tech_gadgets', 'education', 'health_wellness'],
       });
       final draft = c.read(onboardingDraftProvider.notifier);
-      expect(draft.toggleInterest('finance_fintech'), isFalse);
+      expect(draft.toggleInterest('finance_fintech'), isTrue);
       expect(c.read(onboardingDraftProvider).profile.interests, [
         'tech_gadgets',
         'education',
         'health_wellness',
+        'finance_fintech',
       ]);
       expect(draft.toggleInterest('education'), isTrue);
       expect(draft.toggleInterest('finance_fintech'), isTrue);
       expect(c.read(onboardingDraftProvider).profile.interests, [
         'tech_gadgets',
         'health_wellness',
-        'finance_fintech',
       ]);
     });
 
-    test('2 or 3 are complete, and Other only once its words are in', () {
+    test('at least one is complete, and Other only once its words are in', () {
       OnboardingProfile pick(List<String> interests, [String words = '']) =>
           OnboardingProfile(interests: interests, otherInterest: words);
       bool done(OnboardingProfile p) => OnboardingDraft.interestsComplete(p);
 
-      expect(done(pick(['education'])), isFalse);
-      expect(done(pick(['education', 'tech_gadgets'])), isTrue);
+      expect(done(pick([])), isFalse);
+      expect(done(pick(['education'])), isTrue);
       expect(
         done(pick(['education', 'tech_gadgets', 'health_wellness'])),
         isTrue,
@@ -88,13 +102,14 @@ void main() {
             'tech_gadgets',
             'health_wellness',
             'energy_environment',
+            'finance_fintech',
           ]),
         ),
-        isFalse,
+        isTrue,
       );
-      expect(done(pick(['education', 'other'])), isFalse);
-      expect(done(pick(['education', 'other'], '  ')), isFalse);
-      expect(done(pick(['education', 'other'], 'Real estate')), isTrue);
+      expect(done(pick(['other'])), isFalse);
+      expect(done(pick(['other'], '  ')), isFalse);
+      expect(done(pick(['other'], 'Real estate')), isTrue);
     });
 
     test('the Other words come back with the draft', () async {
@@ -114,22 +129,18 @@ void main() {
     });
   });
 
-  test('SSCE / WAEC drops the university picked before', () async {
+  test('changing education keeps the university picked by a student', () async {
     final c = await _container({
       'occupation': 'student',
       'education': 'hnd_bsc',
       'university': 'University of Lagos',
     });
     final draft = c.read(onboardingDraftProvider.notifier);
-    draft.setEducation('nd_nce');
+    draft.setEducation('ssce');
     expect(
       c.read(onboardingDraftProvider).profile.university,
       'University of Lagos',
     );
-    draft.setEducation('ssce');
-    final profile = c.read(onboardingDraftProvider).profile;
-    expect(profile.education, 'ssce');
-    expect(profile.university, isNull);
   });
 
   test('anything but Student drops the university picked before', () async {

@@ -2,13 +2,13 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:iqly_mobile/core/motion.dart';
 import 'package:iqly_mobile/router.dart';
 import 'package:iqly_mobile/features/onboarding/about_you_screen.dart';
 import 'package:iqly_mobile/features/onboarding/add_university_screen.dart';
 import 'package:iqly_mobile/features/onboarding/done_screen.dart';
 import 'package:iqly_mobile/features/onboarding/gender_screen.dart';
 import 'package:iqly_mobile/features/onboarding/resume_screen.dart';
+import 'package:iqly_mobile/features/onboarding/state_of_origin_screen.dart';
 import 'package:iqly_mobile/features/onboarding/welcome_screen.dart';
 import 'package:iqly_mobile/features/onboarding/what_you_like_screen.dart';
 import 'package:iqly_mobile/features/onboarding/where_you_live_screen.dart';
@@ -79,6 +79,17 @@ void main() {
       tester,
       'onboarding_where_you_live',
       onboardingFrame(prefs, const WhereYouLiveScreen()),
+    );
+  });
+
+  testWidgets('480:20318 State of origin', (tester) async {
+    final prefs = await onboardingPrefs(
+      draft: {...sampleWhereYouLive, 'lastStep': 'stateOfOrigin'},
+    );
+    await expectGolden(
+      tester,
+      'onboarding_state_of_origin',
+      onboardingFrame(prefs, const StateOfOriginScreen()),
     );
   });
 
@@ -206,28 +217,6 @@ void main() {
       'onboarding_what_you_like',
       onboardingFrame(prefs, const WhatYouLikeScreen()),
     );
-  });
-
-  testWidgets('1284:90206 Step 3 a 4th pick', (tester) async {
-    final prefs = await onboardingPrefs(
-      draft: {
-        ...sampleWhatYouLike,
-        'interests': [
-          'tech_gadgets',
-          'marketing_advertising',
-          'finance_fintech',
-        ],
-      },
-    );
-    await pumpOnboardingScreen(tester, prefs, const WhatYouLikeScreen());
-    await tester.tap(find.text('Education'));
-    await tester.pump();
-    await tester.pump(IqDurations.mark + IqDurations.stagger);
-    await expectMatchesGolden(
-      find.byType(MaterialApp),
-      'goldens/onboarding_what_you_like_refused.png',
-    );
-    await tester.pumpAndSettle();
   });
 
   testWidgets('1284:90430 Step 3 Other', (tester) async {

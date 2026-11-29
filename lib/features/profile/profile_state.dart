@@ -37,6 +37,9 @@ final profileAnswersProvider = Provider<OnboardingProfile>((ref) {
   final ownPlace = draft.state != null;
   final merged = draft.copyWith(
     occupation: draft.occupation ?? user?.occupation,
+    stateOfOrigin:
+        draft.stateOfOrigin ??
+        _given(ref.watch(accountDetailsProvider).value?.stateOfOrigin),
     state: draft.state ?? _given(user?.state),
     city: ownPlace || draft.city.trim().isNotEmpty
         ? draft.city

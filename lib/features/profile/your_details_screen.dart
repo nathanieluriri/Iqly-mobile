@@ -22,7 +22,8 @@ enum DetailField {
   phone('phone', 'Phone number', IqIcons.phone),
   dateOfBirth('date-of-birth', 'Date of birth', IqIcons.cake),
   gender('gender', 'Gender', IqIcons.profile),
-  state('state', 'State', IqIcons.pin),
+  state('state', 'State of residence', IqIcons.pin),
+  stateOfOrigin('state-of-origin', 'State of origin', IqIcons.pin),
   university('university', 'University', IqIcons.graduation),
   interests('interests', 'Interests', IqIcons.heart),
   occupation('occupation', 'Occupation', IqIcons.briefcase),
@@ -50,18 +51,11 @@ const occupationLabels = {
   'other': 'Other',
 };
 
-/// Edit · Education (484:22815) offers four levels over the shipped five
-/// values; Other stays readable for accounts that hold it.
-const educationOptions = [
-  RefOption('ssce', 'Secondary school'),
-  RefOption('nd_nce', 'Diploma or HND'),
-  RefOption('hnd_bsc', 'Bachelor’s degree'),
-  RefOption('postgraduate', 'Master’s or above'),
-];
+/// The full education list used by onboarding and the web profile.
+const educationOptions = Reference.education;
 
 String? educationLabel(String? value) =>
-    optionLabel(educationOptions, value) ??
-    optionLabel(Reference.education, value);
+    optionLabel(educationOptions, value);
 
 /// What each row reads, from the account and the first-run answers.
 String detailValue(
@@ -76,6 +70,8 @@ String detailValue(
     optionLabel(Reference.genders, profileGender(details, answers)) ??
         optionLabel(Reference.genders, 'prefer_not_to_say')!,
   DetailField.state => answers.state ?? '',
+  DetailField.stateOfOrigin =>
+    details?.stateOfOrigin ?? answers.stateOfOrigin ?? '',
   DetailField.university => answers.university ?? '',
   DetailField.interests => interestsLine(answers.interests),
   DetailField.occupation => occupationLine(answers),
@@ -105,17 +101,14 @@ String occupationLine(OnboardingProfile answers) {
   return [...occupations, if (industry.isNotEmpty) industry].join(' · ');
 }
 
-/// Education and University only on a path that asks where someone
-/// studies, and University only when the answers name one.
+/// Education is always editable, and University is shown for every student.
 bool detailShown(DetailField field, OnboardingProfile answers) =>
     switch (field) {
-      DetailField.education =>
-        OnboardingFlow.current
-            .path(answers)
-            .contains(OnboardingStep.whereYouStudied),
-      DetailField.university =>
-        detailShown(DetailField.education, answers) &&
-            Reference.namesUniversity(answers.occupation, answers.education),
+      DetailField.education => true,
+      DetailField.university => Reference.namesUniversity(
+        answers.occupation,
+        answers.education,
+      ),
       DetailField.gender => OnboardingFlow.askGender,
       _ => true,
     };

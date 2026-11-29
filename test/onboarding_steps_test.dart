@@ -7,6 +7,8 @@ const _gender = OnboardingStep.gender;
 const _aboutYou = OnboardingStep.aboutYou;
 const _study = OnboardingStep.whereYouStudied;
 const _work = OnboardingStep.yourWork;
+const _country = OnboardingStep.country;
+const _origin = OnboardingStep.stateOfOrigin;
 const _live = OnboardingStep.whereYouLive;
 const _like = OnboardingStep.whatYouLike;
 
@@ -14,7 +16,9 @@ final _adult = DateTime(2000, 5, 1);
 
 OnboardingProfile _as(String? occupation) => OnboardingProfile(
   occupations: occupation == null ? const [] : [occupation],
+  education: 'hnd_bsc',
   dateOfBirth: _adult,
+  phone: '+2348030000000',
   gender: 'female',
 );
 
@@ -39,9 +43,16 @@ void main() {
       expect(flow.path(_as('student')), [
         _gender,
         _aboutYou,
+        OnboardingStep.personalDetails,
+        OnboardingStep.education,
         _study,
+        _country,
+        _origin,
         _live,
+        OnboardingStep.city,
         _like,
+        OnboardingStep.heardAbout,
+        OnboardingStep.declaration,
       ]);
     });
 
@@ -56,21 +67,42 @@ void main() {
         expect(flow.path(_as(occupation)), [
           _gender,
           _aboutYou,
+          OnboardingStep.personalDetails,
+          OnboardingStep.education,
           _work,
+          OnboardingStep.companyLevel,
+          OnboardingStep.roleInCompany,
+          OnboardingStep.incomeBand,
+          _country,
+          _origin,
           _live,
+          OnboardingStep.city,
           _like,
+          OnboardingStep.heardAbout,
+          OnboardingStep.declaration,
         ]);
       }
     });
 
     test('with no occupation yet, neither is asked', () {
-      expect(flow.path(_as(null)), [_gender, _aboutYou, _live, _like]);
+      expect(flow.path(_as(null)), [
+        _gender,
+        _aboutYou,
+        OnboardingStep.personalDetails,
+        OnboardingStep.education,
+        _country,
+        _origin,
+        _live,
+        OnboardingStep.city,
+        _like,
+        OnboardingStep.heardAbout,
+        OnboardingStep.declaration,
+      ]);
     });
 
     test('Back walks the same path', () {
-      expect(flow.previous(_live, _as('student')), _study);
-      expect(flow.previous(_live, _as('employed')), _work);
-      expect(flow.previous(_live, _as(null)), _aboutYou);
+      expect(flow.previous(_live, _as('student')), _origin);
+      expect(flow.previous(_origin, _as('student')), _country);
       expect(flow.previous(_aboutYou, _as('student')), _gender);
       expect(flow.previous(_gender, _as('student')), isNull);
     });
@@ -123,6 +155,8 @@ void main() {
         monthlyIncomeBand: '50_100k',
         companyLevel: 'entry',
         roleInCompany: 'Engineer',
+        country: 'NG',
+        stateOfOrigin: 'Lagos',
         state: 'Lagos',
         city: 'Ikeja',
       );
@@ -131,18 +165,53 @@ void main() {
     });
   });
 
-  test('the classic order asks everyone where they studied, after where '
-      'they live, and keeps no sector', () {
+  test('the classic order puts origin before residence, asks every student '
+      'where they studied after where they live, and keeps no sector', () {
     final flow = OnboardingFlow.classic;
-    for (final occupation in ['student', 'employed', null]) {
-      expect(flow.path(_as(occupation)), [
-        _gender,
-        _aboutYou,
-        _live,
-        _study,
-        _like,
-      ]);
-    }
+    expect(flow.path(_as('student')), [
+      _gender,
+      _aboutYou,
+      OnboardingStep.personalDetails,
+      OnboardingStep.education,
+      _country,
+      _origin,
+      _live,
+      OnboardingStep.city,
+      _study,
+      _like,
+      OnboardingStep.heardAbout,
+      OnboardingStep.declaration,
+    ]);
+    expect(flow.path(_as('employed')), [
+      _gender,
+      _aboutYou,
+      OnboardingStep.personalDetails,
+      OnboardingStep.education,
+      _country,
+      _origin,
+      _live,
+      OnboardingStep.city,
+      _work,
+      OnboardingStep.companyLevel,
+      OnboardingStep.roleInCompany,
+      OnboardingStep.incomeBand,
+      _like,
+      OnboardingStep.heardAbout,
+      OnboardingStep.declaration,
+    ]);
+    expect(flow.path(_as(null)), [
+      _gender,
+      _aboutYou,
+      OnboardingStep.personalDetails,
+      OnboardingStep.education,
+      _country,
+      _origin,
+      _live,
+      OnboardingStep.city,
+      _like,
+      OnboardingStep.heardAbout,
+      OnboardingStep.declaration,
+    ]);
     final kept = flow.tidy(
       _as('employed').copyWith(education: 'msc', sector: 'tech'),
     );

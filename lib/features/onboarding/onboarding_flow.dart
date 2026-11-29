@@ -27,7 +27,8 @@ class OnboardingFlow {
         : OnboardingStep.lookingForWork,
     OnboardingStep.pastWork: (_) => OnboardingStep.lookingForWork,
     OnboardingStep.lookingForWork: (_) => OnboardingStep.country,
-    OnboardingStep.country: (_) => OnboardingStep.whereYouLive,
+    OnboardingStep.country: (_) => OnboardingStep.stateOfOrigin,
+    OnboardingStep.stateOfOrigin: (_) => OnboardingStep.whereYouLive,
     OnboardingStep.whereYouLive: (_) => OnboardingStep.city,
     OnboardingStep.city: (_) => OnboardingStep.whatYouLike,
     OnboardingStep.whatYouLike: (_) => OnboardingStep.heardAbout,
@@ -40,7 +41,8 @@ class OnboardingFlow {
     OnboardingStep.aboutYou: (_) => OnboardingStep.personalDetails,
     OnboardingStep.personalDetails: (_) => OnboardingStep.education,
     OnboardingStep.education: (_) => OnboardingStep.country,
-    OnboardingStep.country: (_) => OnboardingStep.whereYouLive,
+    OnboardingStep.country: (_) => OnboardingStep.stateOfOrigin,
+    OnboardingStep.stateOfOrigin: (_) => OnboardingStep.whereYouLive,
     OnboardingStep.whereYouLive: (_) => OnboardingStep.city,
     OnboardingStep.city: _afterClassicLocation,
     OnboardingStep.whereYouStudied: (a) => _hasIndustry(a)
@@ -160,6 +162,8 @@ class OnboardingFlow {
     OnboardingStep.pastWork => a.pastWorkSector != null,
     OnboardingStep.lookingForWork => a.lookingForWork != null,
     OnboardingStep.country => a.country.trim().isNotEmpty,
+    OnboardingStep.stateOfOrigin =>
+      a.stateOfOrigin?.trim().isNotEmpty ?? false,
     OnboardingStep.whereYouLive =>
       (a.state?.trim().isNotEmpty ?? false) && a.city.trim().isNotEmpty,
     OnboardingStep.city => a.city.trim().isNotEmpty,
@@ -184,7 +188,7 @@ class OnboardingFlow {
           a.occupations.contains('self_employed'));
 
   static OnboardingStep _afterEducation(OnboardingProfile a) {
-    if (a.occupations.contains('student') && a.education != 'ssce') {
+    if (a.occupations.contains('student')) {
       return OnboardingStep.whereYouStudied;
     }
     if (_hasIndustry(a)) return OnboardingStep.yourWork;
@@ -210,7 +214,7 @@ class OnboardingFlow {
   }
 
   static OnboardingStep _afterClassicLocation(OnboardingProfile a) {
-    if (a.occupations.contains('student') && a.education != 'ssce') {
+    if (a.occupations.contains('student')) {
       return OnboardingStep.whereYouStudied;
     }
     if (_hasIndustry(a)) return OnboardingStep.yourWork;

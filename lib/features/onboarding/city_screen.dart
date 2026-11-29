@@ -55,7 +55,6 @@ class _CityScreenState extends ConsumerState<CityScreen> {
                     city: city,
                     onState: (value) {
                       draft.setState(value);
-                      draft.setStateOfOrigin(value);
                     },
                   ),
                 );

@@ -3,11 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/reference_data.dart';
-import '../../core/motion.dart';
 import '../../theme/theme.dart';
 import '../../ui/chip.dart';
 import '../../ui/field.dart';
-import '../../ui/toast.dart';
 import 'done_screen.dart';
 import 'onboarding_draft.dart';
 import 'onboarding_layout.dart';
@@ -30,7 +28,7 @@ const interestChipLabels = {
   'other': 'Other',
 };
 
-/// Interests order the feed. Continue stays off until 2 or 3 are picked,
+/// Interests order the feed. Continue stays off until at least one is picked,
 /// and while Other is picked without its words.
 class WhatYouLikeScreen extends ConsumerWidget {
   const WhatYouLikeScreen({super.key});
@@ -66,18 +64,10 @@ class WhatYouLikeScreen extends ConsumerWidget {
   }
 }
 
-const interestsCaption =
-    'Pick ${OnboardingDraft.minInterests} or ${OnboardingDraft.maxInterests}';
+const interestsCaption = 'Choose as many as apply.';
 
-/// The words for a 4th pick, shown in the Error toast.
-const interestLimitMessage =
-    'Max ${OnboardingDraft.maxInterests} areas. Unselect one first.';
-
-/// The 13 interest chips, shared with Profile's interests sheet. Up to
-/// [OnboardingDraft.maxInterests] can be picked: a further tap is refused
-/// with a shake, the chip's error flash, the error haptic and a toast, and
-/// [onToggle] is not called.
-class InterestChips extends StatefulWidget {
+/// The interest chips, shared with Profile's interests sheet.
+class InterestChips extends StatelessWidget {
   const InterestChips({
     super.key,
     required this.selected,
@@ -88,66 +78,19 @@ class InterestChips extends StatefulWidget {
   final void Function(String value) onToggle;
 
   @override
-  State<InterestChips> createState() => _InterestChipsState();
-}
-
-class _InterestChipsState extends State<InterestChips>
-    with SingleTickerProviderStateMixin {
-  final _shakes = <String, int>{};
-  String? _refused;
-  late final AnimationController _flash = AnimationController(
-    vsync: this,
-    duration: IqDurations.refused,
-    animationBehavior: AnimationBehavior.preserve,
-  )..addStatusListener(_flashEnded);
-
-  void _flashEnded(AnimationStatus status) {
-    if (status == AnimationStatus.completed && mounted) {
-      setState(() => _refused = null);
-    }
-  }
-
-  bool get _full => widget.selected.length >= OnboardingDraft.maxInterests;
-
-  void _tap(String value) {
-    if (widget.selected.contains(value) || !_full) {
-      return widget.onToggle(value);
-    }
-    setState(() {
-      _shakes[value] = (_shakes[value] ?? 0) + 1;
-      _refused = value;
-    });
-    _flash.forward(from: 0);
-    IqHaptics.error.play();
-    IqToast.show(context, interestLimitMessage, kind: IqToastKind.error);
-  }
-
-  @override
-  void dispose() {
-    _flash.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Wrap(
       spacing: IqSpace.s2,
       runSpacing: IqSpace.s2,
       children: [
         for (final option in Reference.interests)
-          Shake(
-            trigger: _shakes[option.value] ?? 0,
-            child: IqChip(
-              label: interestChipLabels[option.value] ?? option.label,
-              state: widget.selected.contains(option.value)
-                  ? IqChipState.selected
-                  : IqChipState.standard,
-              refused: _refused == option.value,
-              haptic: _full && !widget.selected.contains(option.value)
-                  ? null
-                  : IqHaptics.select,
-              onChanged: (_) => _tap(option.value),
-            ),
+          IqChip(
+            label: interestChipLabels[option.value] ?? option.label,
+            state: selected.contains(option.value)
+                ? IqChipState.selected
+                : IqChipState.standard,
+            haptic: IqHaptics.select,
+            onChanged: (_) => onToggle(option.value),
           ),
       ],
     );
