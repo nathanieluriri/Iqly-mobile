@@ -13,7 +13,6 @@ import '../../ui/list_row.dart';
 import '../more/more_widgets.dart';
 import '../settings/tablet_your_details.dart';
 import 'profile_routes.dart';
-import '../onboarding/onboarding_draft.dart';
 import '../onboarding/onboarding_flow.dart';
 import 'profile_state.dart';
 
