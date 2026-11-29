@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../theme/theme.dart';
+import '../../data/reference_data.dart';
 import '../../ui/field.dart';
+import 'done_screen.dart';
 import 'onboarding_draft.dart';
 import 'onboarding_layout.dart';
 import 'onboarding_sheets.dart';
@@ -22,13 +23,13 @@ class WhereYouLiveScreen extends ConsumerStatefulWidget {
 }
 
 class _WhereYouLiveScreenState extends ConsumerState<WhereYouLiveScreen> {
-  late final _phone = TextEditingController(
-    text: ref.read(onboardingDraftProvider).profile.phone,
+  late final _city = TextEditingController(
+    text: ref.read(onboardingDraftProvider).profile.city,
   );
 
   @override
   void dispose() {
-    _phone.dispose();
+    _city.dispose();
     super.dispose();
   }
 
@@ -38,6 +39,10 @@ class _WhereYouLiveScreenState extends ConsumerState<WhereYouLiveScreen> {
     final draft = ref.read(onboardingDraftProvider.notifier);
     final city = profile.city.trim();
     final state = profile.state;
+    final regions = Reference.regions[profile.country] ?? const {};
+    final stateOptions = [
+      for (final entry in regions.entries) RefOption(entry.value, entry.value),
+    ];
     void next() => goToNextStep(context, ref, OnboardingStep.whereYouLive);
 
     Future<void> pickState() async {
@@ -45,7 +50,7 @@ class _WhereYouLiveScreenState extends ConsumerState<WhereYouLiveScreen> {
         context,
         (context) => OptionSheet(
           title: 'State',
-          options: residenceOptions,
+          options: stateOptions,
           selected: state,
           search: 'Search states',
           confirm: 'Use this',
@@ -60,14 +65,17 @@ class _WhereYouLiveScreenState extends ConsumerState<WhereYouLiveScreen> {
         (context) =>
             CityPickerFlow(state: state, city: city, onState: draft.setState),
       );
-      if (picked != null) draft.setCity(picked);
+      if (picked != null) {
+        _city.text = picked;
+        draft.setCity(picked);
+      }
     }
 
     return OnboardingStepScaffold(
       step: OnboardingStep.whereYouLive.mark,
       title: 'Where do you live?',
       onBack: () => leaveToPrevious(context, ref, OnboardingStep.whereYouLive),
-      onSkip: next,
+      onSkip: () => finishOnboarding(context, ref, skipped: true),
       onNext: next,
       nextEnabled: state != null && city.isNotEmpty,
       child: Column(
@@ -81,33 +89,23 @@ class _WhereYouLiveScreenState extends ConsumerState<WhereYouLiveScreen> {
             pickerPlaceholder: 'Select state',
             onTap: pickState,
           ),
-          const SizedBox(height: IqSpace.s6),
-          SizedBox(
-            height: _citySlot,
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: IqField(
-                kind: IqFieldKind.picker,
-                state: city.isEmpty ? IqFieldState.empty : IqFieldState.valid,
-                pickerLabel: 'City',
-                pickerValue: city,
-                pickerPlaceholder: 'Select city',
-                onTap: pickCity,
+          if (profile.country == 'NG')
+            SizedBox(
+              height: _citySlot,
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: IqField(
+                  kind: IqFieldKind.picker,
+                  state: city.isEmpty ? IqFieldState.empty : IqFieldState.valid,
+                  pickerLabel: 'City',
+                  pickerValue: city,
+                  pickerPlaceholder: 'Select city',
+                  onTap: pickCity,
+                ),
               ),
-            ),
-          ),
-          const SizedBox(height: IqSpace.s6),
-          IqField(
-            label: 'Phone number (optional)',
-            value: '+234',
-            controller: _phone,
-            keyboardType: TextInputType.phone,
-            autofillHints: const [AutofillHints.telephoneNumber],
-            textInputAction: TextInputAction.done,
-            showStatus: false,
-            showNote: false,
-            onChanged: (value) => draft.setPhone(value.trim()),
-          ),
+            )
+          else
+            IqField(label: 'City', controller: _city, onChanged: draft.setCity),
         ],
       ),
     );

@@ -5,6 +5,7 @@ import '../../core/transitions.dart';
 import '../../router.dart';
 import 'about_you_screen.dart';
 import 'add_university_screen.dart';
+import 'declaration_screen.dart';
 import 'done_screen.dart';
 import 'gender_screen.dart';
 import 'resume_screen.dart';
@@ -33,6 +34,7 @@ final onboardingRoutes = <RouteBase>[
     ),
   ),
   _push(Routes.onboardingWhatYouLike, const WhatYouLikeScreen()),
+  _push(Routes.onboardingDeclaration, const DeclarationScreen()),
   _handoff(Routes.onboardingDone, const DoneScreen()),
 ];
 

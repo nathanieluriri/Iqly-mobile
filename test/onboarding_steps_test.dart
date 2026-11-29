@@ -13,7 +13,7 @@ const _like = OnboardingStep.whatYouLike;
 final _adult = DateTime(2000, 5, 1);
 
 OnboardingProfile _as(String? occupation) => OnboardingProfile(
-  occupation: occupation,
+  occupations: occupation == null ? const [] : [occupation],
   dateOfBirth: _adult,
   gender: 'female',
 );
@@ -95,8 +95,9 @@ void main() {
     });
 
     test('Other needs its words before the work step counts', () {
-      final other = _as('employed')
-          .copyWith(sector: OnboardingFlow.otherSector);
+      final other = _as(
+        'employed',
+      ).copyWith(sector: OnboardingFlow.otherSector);
       expect(OnboardingFlow.answered(_work, other), isFalse);
       expect(
         OnboardingFlow.answered(_work, other.copyWith(otherSector: ' Events ')),

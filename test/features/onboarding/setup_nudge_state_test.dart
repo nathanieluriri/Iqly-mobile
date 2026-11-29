@@ -11,7 +11,7 @@ import 'package:iqly_mobile/features/onboarding/setup_nudge_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final _full = OnboardingProfile(
-  occupation: 'student',
+  occupations: ['student'],
   state: 'Lagos',
   city: 'Ikeja',
   education: 'bsc',

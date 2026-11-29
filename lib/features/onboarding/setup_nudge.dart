@@ -5,6 +5,7 @@ import '../../core/motion.dart';
 import '../../ui/icon.dart';
 import '../../ui/list_row.dart';
 import 'done_screen.dart';
+import 'onboarding_draft.dart';
 import 'onboarding_layout.dart';
 import 'setup_nudge_state.dart';
 
@@ -23,6 +24,13 @@ class SetupNudge extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(setupNudgeStateProvider);
     final left = state.stepsLeft;
+    final missing = missingProfileQuestions(state.draft.profile);
+    final description = missing.isEmpty
+        ? '$left ${left == 1 ? 'step' : 'steps'} left'
+        : [
+            ...missing.take(4).map((question) => question.label),
+            if (missing.length > 4) '${missing.length - 4} more',
+          ].join(' · ');
     return Collapse(
       open: state.visible,
       child: Padding(
@@ -31,7 +39,7 @@ class SetupNudge extends ConsumerWidget {
           children: [
             IqListRow(
               label: 'Finish setting up',
-              description: '$left ${left == 1 ? 'step' : 'steps'} left',
+              description: description,
               icon: IqIcons.profile,
               divider: false,
               onTap: () {

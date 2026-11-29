@@ -215,7 +215,7 @@ void main() {
           final onboarding = container.read(onboardingServiceProvider);
           expect(onboarding, isA<LiveOnboardingService>());
           answers = OnboardingProfile(
-            occupation: 'student',
+            occupations: ['student'],
             state: 'Lagos',
             city: 'Yaba',
             education: 'hnd_bsc',
@@ -3540,7 +3540,7 @@ class _Walk {
       '/me/onboarding',
       onboardingBody(
         OnboardingProfile(
-          occupation: 'student',
+          occupations: ['student'],
           state: 'Lagos',
           city: 'Yaba',
           education: 'hnd_bsc',
