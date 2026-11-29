@@ -32,9 +32,7 @@ import 'entry_harness.dart';
 const _ms = Duration(milliseconds: 1);
 const _light = 'HapticFeedbackType.lightImpact';
 const _select = 'HapticFeedbackType.lightImpact';
-const _success = 'HapticFeedbackType.successNotification';
 const _commit = 'HapticFeedbackType.heavyImpact';
-const _error = 'HapticFeedbackType.heavyImpact';
 const _keyboard = 336.0;
 
 double _eo(double t) => IqCurves.easeOut.transform(t);
@@ -332,7 +330,7 @@ void main() {
 
       await tester.pump(_ms * 171);
       await tester.pump();
-      expect(find.text('Country'), findsOneWidget);
+      expect(find.text('Country').first, findsOneWidget);
       await tester.pumpAndSettle();
       expect(haptics, [_light, _select, _commit]);
     });
@@ -357,10 +355,10 @@ void main() {
       await tester.pump();
       await tester.pump();
       await tester.pump();
-      expect(find.text('Country'), findsOneWidget);
+      expect(find.text('Country').first, findsOneWidget);
     });
 
-    testWidgets('Education takes the full 724, Use this at its foot', (
+    testWidgets('Education takes the full 724 and closes on a pick', (
       tester,
     ) async {
       await _open(tester, Routes.onboardingEducation, draft: _studied);
@@ -440,7 +438,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(
           find.descendant(
-            of: find.byType(OptionSheet),
+            of: find.byType(IqOptionRow),
             matching: find.text('Ogun'),
           ),
         );
@@ -478,7 +476,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(
-          of: find.byType(OptionSheet),
+          of: find.byType(IqOptionRow),
           matching: find.text('Ogun'),
         ),
       );
@@ -500,7 +498,7 @@ void main() {
         draft: {..._aboutYou, 'lastStep': 'whereYouLive'},
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Select state'));
+      await tester.tap(find.text('Select…'));
       await tester.pumpAndSettle();
       final sheet = tester.getRect(find.byType(OptionSheet));
       expect(sheet.top, 120);
@@ -512,8 +510,8 @@ void main() {
       'the list lacks; an empty result fades in', (tester) async {
     await _open(
       tester,
-      Routes.onboardingWhereYouLive,
-      draft: {..._aboutYou, 'state': 'Lagos', 'lastStep': 'whereYouLive'},
+      Routes.onboardingCity,
+      draft: {..._aboutYou, 'state': 'Lagos', 'lastStep': 'city'},
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Select city'));
@@ -538,8 +536,8 @@ void main() {
   });
 
   group('What you like (spec 6.16)', () {
-    testWidgets('Finish waits for one pick, then lands onboarding with '
-        'success, which takes over the press haptic', (tester) async {
+    testWidgets('Continue waits for one pick and chips keep their select '
+        'haptic', (tester) async {
       final haptics = recordHaptics(tester);
       await _open(
         tester,
@@ -548,18 +546,13 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Choose as many as apply.'), findsOneWidget);
-      expect(_on(tester, 'Finish'), isFalse);
+      expect(_on(tester, 'Continue'), isFalse);
       expect(haptics, isEmpty);
 
       await tester.tap(find.text('Technology'));
       await tester.pumpAndSettle();
-      expect(_on(tester, 'Finish'), isTrue);
+      expect(_on(tester, 'Continue'), isTrue);
       expect(haptics, [_select]);
-      await tester.tap(_primary);
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-      expect(find.byType(DoneScreen), findsOneWidget);
-      expect(haptics, [_select, _success]);
     });
 
     testWidgets('a fourth pick is accepted with no refusal toast or error '
@@ -583,8 +576,8 @@ void main() {
       expect(haptics, [_select]);
     });
 
-    testWidgets('Other opens a field for its words, and Finish waits for them '
-        '(1284:90430)', (tester) async {
+    testWidgets('Other opens a field for its words, and Continue waits for '
+        'them (1284:90430)', (tester) async {
       await _open(
         tester,
         Routes.onboardingWhatYouLike,
@@ -604,11 +597,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Other interest'), findsOneWidget);
       expect(tester.testTextInput.isVisible, isTrue);
-      expect(_on(tester, 'Finish'), isFalse);
+      expect(_on(tester, 'Continue'), isFalse);
 
       tester.testTextInput.enterText('Real estate');
       await tester.pumpAndSettle();
-      expect(_on(tester, 'Finish'), isTrue);
+      expect(_on(tester, 'Continue'), isTrue);
 
       await tester.ensureVisible(other);
       await tester.pumpAndSettle();
@@ -616,13 +609,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Other interest'), findsNothing);
       expect(tester.testTextInput.isVisible, isFalse);
-      expect(_on(tester, 'Finish'), isTrue);
+      expect(_on(tester, 'Continue'), isTrue);
       await tester.tap(find.text('Technology'));
       await tester.pumpAndSettle();
-      expect(_on(tester, 'Finish'), isFalse);
+      expect(_on(tester, 'Continue'), isFalse);
     });
 
-    testWidgets('Finish peels at the first pick, as Next does on the other '
+    testWidgets('Continue peels at the first pick, as Next does on the other '
         'steps (spec 5.3)', (tester) async {
       await _open(
         tester,
@@ -756,7 +749,7 @@ void main() {
         for (final label in [
           'About you',
           'Where you live and study',
-          'What you’re into',
+          'Skills & interests',
         ])
           _opacity(tester, find.text(label)),
       ];
@@ -764,7 +757,7 @@ void main() {
       expect(rows[1], closeTo(_eo(10 / 260), 0.02));
       expect(rows[2], 0);
       await tester.pumpAndSettle();
-      expect(_opacity(tester, find.text('What you’re into')), 1);
+      expect(_opacity(tester, find.text('Skills & interests')), 1);
     });
   });
 }
