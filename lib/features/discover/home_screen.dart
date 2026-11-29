@@ -427,7 +427,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final kycState = ref.watch(kycControllerProvider);
     final kyc = kycState.status;
     final needKyc = kycNudgeCopy(status: kyc, error: kycState.error) != null;
-    final showNudges = nudge || needCheckIn || needKyc;
     _proposalsPending = proposalsPending;
     final loading = (data == null && !failed) || proposalsPending;
     if (!_built) {
@@ -515,6 +514,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                               data,
                               nudge,
                               needCheckIn,
+                              needKyc,
                             ),
                           ),
                           SliverToBoxAdapter(
@@ -587,7 +587,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     FeedData? data,
     bool nudge,
     bool needCheckIn,
+    bool needKyc,
   ) {
+    final showNudges = nudge || needCheckIn || needKyc;
     if (phase == GatePhase.waiting) _standing = null;
     if (phase == GatePhase.skeleton) {
       _standing ??= !_proposalsPending && _proposals().isNotEmpty;
