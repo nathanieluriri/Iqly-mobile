@@ -13,10 +13,14 @@ void main() {
       final country = steps.indexOf(OnboardingStep.country);
       expect(steps[country + 1], OnboardingStep.stateOfOrigin);
       expect(steps[country + 2], OnboardingStep.whereYouLive);
-      expect(flow.previous(OnboardingStep.whereYouLive, profile),
-          OnboardingStep.stateOfOrigin);
-      expect(flow.previous(OnboardingStep.stateOfOrigin, profile),
-          OnboardingStep.country);
+      expect(
+        flow.previous(OnboardingStep.whereYouLive, profile),
+        OnboardingStep.stateOfOrigin,
+      );
+      expect(
+        flow.previous(OnboardingStep.stateOfOrigin, profile),
+        OnboardingStep.country,
+      );
     }
   });
 
@@ -85,15 +89,13 @@ void main() {
 
   test('profile completion asks for state of origin', () {
     expect(
-      missingProfileQuestions(
-        const OnboardingProfile(),
-      ).map((question) => question.key),
+      missingProfileQuestions(const OnboardingProfile())
+          .map((question) => question.key),
       contains('stateOfOrigin'),
     );
     expect(
-      missingProfileQuestions(
-        const OnboardingProfile(stateOfOrigin: 'Anambra'),
-      ).map((question) => question.key),
+      missingProfileQuestions(const OnboardingProfile(stateOfOrigin: 'Anambra'))
+          .map((question) => question.key),
       isNot(contains('stateOfOrigin')),
     );
   });
@@ -109,10 +111,7 @@ void main() {
       'Anambra',
     );
     expect(
-      detailShown(
-        DetailField.stateOfOrigin,
-        const OnboardingProfile(),
-      ),
+      detailShown(DetailField.stateOfOrigin, const OnboardingProfile()),
       isTrue,
     );
   });
@@ -125,20 +124,14 @@ void main() {
     expect(
       detailShown(
         DetailField.university,
-        const OnboardingProfile(
-          occupations: ['student'],
-          education: 'ssce',
-        ),
+        const OnboardingProfile(occupations: ['student'], education: 'ssce'),
       ),
       isTrue,
     );
     expect(
       detailShown(
         DetailField.university,
-        const OnboardingProfile(
-          occupations: ['employed'],
-          education: 'ssce',
-        ),
+        const OnboardingProfile(occupations: ['employed'], education: 'ssce'),
       ),
       isFalse,
     );
@@ -157,13 +150,15 @@ void main() {
     );
     expect(
       OnboardingDraft.interestsComplete(
-        const OnboardingProfile(interests: [
-          'education',
-          'tech_gadgets',
-          'health_wellness',
-          'finance_fintech',
-          'business_entrepreneurship',
-        ]),
+        const OnboardingProfile(
+          interests: [
+            'education',
+            'tech_gadgets',
+            'health_wellness',
+            'finance_fintech',
+            'business_entrepreneurship',
+          ],
+        ),
       ),
       isTrue,
     );

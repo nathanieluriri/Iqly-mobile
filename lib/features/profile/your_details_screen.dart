@@ -54,8 +54,7 @@ const occupationLabels = {
 /// The full education list used by onboarding and the web profile.
 const educationOptions = Reference.education;
 
-String? educationLabel(String? value) =>
-    optionLabel(educationOptions, value);
+String? educationLabel(String? value) => optionLabel(educationOptions, value);
 
 /// What each row reads, from the account and the first-run answers.
 String detailValue(

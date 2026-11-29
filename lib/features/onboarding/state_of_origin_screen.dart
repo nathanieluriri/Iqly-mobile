@@ -49,8 +49,7 @@ class _StateOfOriginScreenState extends ConsumerState<StateOfOriginScreen> {
         sheetTitle: 'State of origin',
         searchLabel: 'Search states',
         options: _options,
-        selected: (profile) =>
-            profile.stateOfOrigin?.trim().isNotEmpty == true
+        selected: (profile) => profile.stateOfOrigin?.trim().isNotEmpty == true
             ? profile.stateOfOrigin
             : null,
         onPicked: (draft, value) => draft.setStateOfOrigin(value),

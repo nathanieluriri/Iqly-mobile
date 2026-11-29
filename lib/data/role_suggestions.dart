@@ -238,13 +238,14 @@ final contributorRolesProvider = FutureProvider<List<String>>((ref) async {
   }
 });
 
-final roleSuggestionsProvider =
-    FutureProvider.family<List<RefOption>, String?>((ref, savedRole) async {
-      final entered = await ref.watch(contributorRolesProvider.future);
-      return roleOptions(
-        mergeRoleSuggestions([
-          ...entered,
-          if (savedRole != null && savedRole.trim().isNotEmpty) savedRole,
-        ]),
-      );
-    });
+final roleSuggestionsProvider = FutureProvider.family<List<RefOption>, String?>(
+  (ref, savedRole) async {
+    final entered = await ref.watch(contributorRolesProvider.future);
+    return roleOptions(
+      mergeRoleSuggestions([
+        ...entered,
+        if (savedRole != null && savedRole.trim().isNotEmpty) savedRole,
+      ]),
+    );
+  },
+);

@@ -116,19 +116,22 @@ final onboardingRoutes = <RouteBase>[
       onPicked: (draft, value) => draft.setLookingForWork(value == 'yes'),
     ),
   ),
-  _push(Routes.onboardingCountry, OnboardingOptionScreen(
-    step: OnboardingStep.country,
-    title: 'Country',
-    label: 'Country',
-    sheetTitle: 'Country',
-    searchLabel: 'Search countries',
-    options: (_) => [
-      for (final entry in Reference.countries.entries)
-        RefOption(entry.key, entry.value),
-    ],
-    selected: (profile) => profile.country,
-    onPicked: (draft, value) => draft.setCountry(value),
-  )),
+  _push(
+    Routes.onboardingCountry,
+    OnboardingOptionScreen(
+      step: OnboardingStep.country,
+      title: 'Country',
+      label: 'Country',
+      sheetTitle: 'Country',
+      searchLabel: 'Search countries',
+      options: (_) => [
+        for (final entry in Reference.countries.entries)
+          RefOption(entry.key, entry.value),
+      ],
+      selected: (profile) => profile.country,
+      onPicked: (draft, value) => draft.setCountry(value),
+    ),
+  ),
   _push(Routes.onboardingStateOfOrigin, const StateOfOriginScreen()),
   _push(Routes.onboardingWhereYouLive, const WhereYouLiveScreen()),
   _push(Routes.onboardingCity, const CityScreen()),

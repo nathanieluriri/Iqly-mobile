@@ -21,10 +21,8 @@ void main() {
 
   test('live roles are merged with the bundle and the saved role', () async {
     final api = FakeApi({
-      'GET /profiles/contributors/roles': (_) => answer([
-        'Marine Engineer',
-        'software engineer',
-      ]),
+      'GET /profiles/contributors/roles': (_) =>
+          answer(['Marine Engineer', 'software engineer']),
     });
     final container = ProviderContainer(
       overrides: [apiClientProvider.overrideWithValue(api.client)],
@@ -35,13 +33,18 @@ void main() {
       roleSuggestionsProvider('Community organiser').future,
     );
     expect(options.map((option) => option.value), contains('Marine Engineer'));
-    expect(options.map((option) => option.value), contains('Software Engineer'));
+    expect(
+      options.map((option) => option.value),
+      contains('Software Engineer'),
+    );
     expect(
       options.map((option) => option.value),
       contains('Community organiser'),
     );
     expect(
-      options.where((option) => option.value.toLowerCase() == 'software engineer'),
+      options.where(
+        (option) => option.value.toLowerCase() == 'software engineer',
+      ),
       hasLength(1),
     );
     expect(api.to('GET /profiles/contributors/roles'), hasLength(1));
@@ -57,7 +60,10 @@ void main() {
     final options = await container.read(
       roleSuggestionsProvider('Community organiser').future,
     );
-    expect(options.map((option) => option.value), contains('Software Engineer'));
+    expect(
+      options.map((option) => option.value),
+      contains('Software Engineer'),
+    );
     expect(
       options.map((option) => option.value),
       contains('Community organiser'),
@@ -113,7 +119,8 @@ void main() {
 
   test('role options use the shared reference value type', () {
     expect(
-      mergeRoleSuggestions(['Custom role']).map((role) => RefOption(role, role)),
+      mergeRoleSuggestions(['Custom role'])
+          .map((role) => RefOption(role, role)),
       hasLength(mergeRoleSuggestions(['Custom role']).length),
     );
   });

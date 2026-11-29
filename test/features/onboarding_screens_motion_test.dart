@@ -413,40 +413,42 @@ void main() {
       expect(find.text('University of Lagos'), findsOneWidget);
     });
 
-    testWidgets('State of origin is its own step and keeps residence separate', (
-      tester,
-    ) async {
-      await _open(
-        tester,
-        Routes.onboardingStateOfOrigin,
-        draft: {
-          ..._aboutYou,
-          'country': 'NG',
-          'stateOfOrigin': 'Anambra',
-          'state': 'Lagos',
-          'lastStep': 'stateOfOrigin',
-        },
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('State of origin'), findsOneWidget);
-      expect(find.text('Anambra'), findsOneWidget);
-      expect(find.text('Lagos'), findsNothing);
+    testWidgets(
+      'State of origin is its own step and keeps residence separate',
+      (tester) async {
+        await _open(
+          tester,
+          Routes.onboardingStateOfOrigin,
+          draft: {
+            ..._aboutYou,
+            'country': 'NG',
+            'stateOfOrigin': 'Anambra',
+            'state': 'Lagos',
+            'lastStep': 'stateOfOrigin',
+          },
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('State of origin'), findsOneWidget);
+        expect(find.text('Anambra'), findsOneWidget);
+        expect(find.text('Lagos'), findsNothing);
 
-      await tester.tap(find.text('Anambra'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(EditableText).last, 'Ogun');
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Ogun'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Use this'));
-      await tester.pumpAndSettle();
-      expect(find.text('Ogun'), findsOneWidget);
-      final prefs = await SharedPreferences.getInstance();
-      final saved = jsonDecode(prefs.getString('onboarding.draft')!)
-          as Map<String, Object?>;
-      expect(saved['stateOfOrigin'], 'Ogun');
-      expect(saved['state'], 'Lagos');
-    });
+        await tester.tap(find.text('Anambra'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(EditableText).last, 'Ogun');
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Ogun'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Use this'));
+        await tester.pumpAndSettle();
+        expect(find.text('Ogun'), findsOneWidget);
+        final prefs = await SharedPreferences.getInstance();
+        final saved = jsonDecode(
+          prefs.getString('onboarding.draft')!,
+        ) as Map<String, Object?>;
+        expect(saved['stateOfOrigin'], 'Ogun');
+        expect(saved['state'], 'Lagos');
+      },
+    );
 
     testWidgets('changing residence does not overwrite state of origin', (
       tester,
@@ -472,8 +474,9 @@ void main() {
       await tester.tap(find.text('Use this'));
       await tester.pumpAndSettle();
       final prefs = await SharedPreferences.getInstance();
-      final saved = jsonDecode(prefs.getString('onboarding.draft')!)
-          as Map<String, Object?>;
+      final saved = jsonDecode(
+        prefs.getString('onboarding.draft')!,
+      ) as Map<String, Object?>;
       expect(saved['state'], 'Ogun');
       expect(saved['stateOfOrigin'], 'Anambra');
     });

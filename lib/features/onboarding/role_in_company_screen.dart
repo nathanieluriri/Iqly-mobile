@@ -23,10 +23,7 @@ class RoleInCompanyScreen extends ConsumerWidget {
       onSkip: () => finishOnboarding(context, ref, skipped: true),
       onNext: () => goToNextStep(context, ref, OnboardingStep.roleInCompany),
       nextEnabled: value?.trim().isNotEmpty ?? false,
-      child: RolePickerField(
-        value: value,
-        onChanged: draft.setRoleInCompany,
-      ),
+      child: RolePickerField(value: value, onChanged: draft.setRoleInCompany),
     );
   }
 }
