@@ -57,6 +57,7 @@ abstract final class Routes {
   static const onboardingYourWork = '/onboarding/your-work';
   static const onboardingAddUniversity = '/onboarding/add-university';
   static const onboardingWhatYouLike = '/onboarding/what-you-like';
+  static const onboardingDeclaration = '/onboarding/declaration';
   static const onboardingResume = '/onboarding/resume';
   static const onboardingDone = '/onboarding/done';
   static const savedBriefs = '/home/saved';

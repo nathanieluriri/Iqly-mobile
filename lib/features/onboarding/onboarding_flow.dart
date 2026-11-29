@@ -20,23 +20,29 @@ class OnboardingFlow {
 
   static final byOccupation = OnboardingFlow._({
     OnboardingStep.gender: (_) => OnboardingStep.aboutYou,
-    OnboardingStep.aboutYou: (a) => switch (a.occupation) {
-      null => OnboardingStep.whereYouLive,
-      'student' => OnboardingStep.whereYouStudied,
-      _ => OnboardingStep.yourWork,
+    OnboardingStep.aboutYou: (a) {
+      if (a.occupations.contains('student'))
+        return OnboardingStep.whereYouStudied;
+      if (_needsWork(a)) return OnboardingStep.yourWork;
+      return OnboardingStep.whereYouLive;
     },
-    OnboardingStep.whereYouStudied: (_) => OnboardingStep.whereYouLive,
+    OnboardingStep.whereYouStudied: (a) =>
+        _needsWork(a) ? OnboardingStep.yourWork : OnboardingStep.whereYouLive,
     OnboardingStep.yourWork: (_) => OnboardingStep.whereYouLive,
     OnboardingStep.whereYouLive: (_) => OnboardingStep.whatYouLike,
-    OnboardingStep.whatYouLike: (_) => null,
+    OnboardingStep.whatYouLike: (_) => OnboardingStep.declaration,
+    OnboardingStep.declaration: (_) => null,
   });
 
   static final classic = OnboardingFlow._({
     OnboardingStep.gender: (_) => OnboardingStep.aboutYou,
     OnboardingStep.aboutYou: (_) => OnboardingStep.whereYouLive,
     OnboardingStep.whereYouLive: (_) => OnboardingStep.whereYouStudied,
-    OnboardingStep.whereYouStudied: (_) => OnboardingStep.whatYouLike,
-    OnboardingStep.whatYouLike: (_) => null,
+    OnboardingStep.whereYouStudied: (a) =>
+        _needsWork(a) ? OnboardingStep.yourWork : OnboardingStep.whatYouLike,
+    OnboardingStep.yourWork: (_) => OnboardingStep.whatYouLike,
+    OnboardingStep.whatYouLike: (_) => OnboardingStep.declaration,
+    OnboardingStep.declaration: (_) => null,
   });
 
   /// Whether first run asks for a gender (health's `genderRequired`, and
@@ -90,22 +96,60 @@ class OnboardingFlow {
     );
   }
 
-  static bool answered(
-    OnboardingStep step,
-    OnboardingProfile a,
-  ) => switch (step) {
-    OnboardingStep.gender => !askGender || a.gender != null,
-    OnboardingStep.aboutYou => a.occupation != null && isAdult(a.dateOfBirth),
-    OnboardingStep.whereYouStudied => a.education != null,
-    OnboardingStep.yourWork => workAnswered(a),
-    OnboardingStep.whereYouLive => a.state != null && a.city.trim().isNotEmpty,
-    OnboardingStep.whatYouLike => OnboardingDraft.interestsComplete(a),
-  };
-
-  /// A sector, and the words for Other when Other is the one.
-  static bool workAnswered(OnboardingProfile a) =>
-      a.sector != null &&
-      (a.sector != otherSector || a.otherSector.trim().isNotEmpty);
+  static bool answered(OnboardingStep step, OnboardingProfile a) =>
+      switch (step) {
+        OnboardingStep.gender => !askGender || a.gender != null,
+        OnboardingStep.aboutYou =>
+          a.occupations.isNotEmpty &&
+              isAdult(a.dateOfBirth) &&
+              a.phone.trim().length >= 7 &&
+              a.stateOfOrigin != null &&
+              a.education != null,
+        OnboardingStep.whereYouStudied =>
+          a.education != null &&
+              (!a.occupations.contains('student') ||
+                  (a.university?.trim().isNotEmpty ?? false)),
+        OnboardingStep.yourWork => workAnswered(a),
+        OnboardingStep.whereYouLive =>
+          a.state != null && a.city.trim().isNotEmpty,
+        OnboardingStep.whatYouLike =>
+          OnboardingDraft.interestsComplete(a) && a.heardAbout != null,
+        OnboardingStep.declaration => a.termsAccepted,
+      };
 
   static const otherSector = 'other';
+
+  static bool _needsWork(OnboardingProfile a) => a.occupations.any(
+    (occupation) => const {
+      'entrepreneur',
+      'employed',
+      'self_employed',
+      'unemployed',
+    }.contains(occupation),
+  );
+
+  static bool workAnswered(OnboardingProfile a) {
+    final occupations = a.occupations;
+    if (occupations.contains('entrepreneur') &&
+        (a.businessSector == null || a.monthlyIncomeBand == null)) {
+      return false;
+    }
+    if ((occupations.contains('employed') ||
+            occupations.contains('self_employed')) &&
+        (a.workSector == null || a.monthlyIncomeBand == null)) {
+      return false;
+    }
+    if (occupations.contains('employed') &&
+        (a.companyLevel == null ||
+            (a.roleInCompany?.trim().isNotEmpty ?? false) == false)) {
+      return false;
+    }
+    if (occupations.contains('unemployed') &&
+        (a.hadJobBefore == null ||
+            a.lookingForWork == null ||
+            (a.hadJobBefore == true && a.pastWorkSector == null))) {
+      return false;
+    }
+    return true;
+  }
 }

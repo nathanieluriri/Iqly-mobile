@@ -16,7 +16,7 @@ final _today = DateTime(2026, 10, 17);
 
 /// The contract's example (3.1) as first run collects it.
 final _student = OnboardingProfile(
-  occupation: 'student',
+  occupations: ['student'],
   state: 'Lagos',
   city: 'Yaba',
   education: 'hnd_bsc',
@@ -31,13 +31,25 @@ void main() {
     test('is the contract\'s, from the first-run answers', () {
       expect(onboardingBody(_student, today: _today), {
         'skipped': false,
-        'occupation': 'student',
+        'ageBand': '25-34',
+        'occupations': ['student'],
+        'country': 'NG',
+        'stateOfOrigin': null,
         'sector': null,
         'sectorOther': '',
         'stateOfResidence': 'Lagos',
         'city': 'Yaba',
         'education': 'hnd_bsc',
         'university': 'University of Lagos',
+        'businessSector': null,
+        'workSector': null,
+        'pastWorkSector': null,
+        'companyLevel': null,
+        'roleInCompany': null,
+        'monthlyIncomeBand': null,
+        'hadJobBefore': null,
+        'lookingForWork': null,
+        'heardAbout': null,
         'interests': ['finance_fintech'],
         'interestOther': '',
         'dateOfBirth': '2001-04-09',
@@ -48,7 +60,7 @@ void main() {
     test('carries the words for Other and the sector off the student '
         'path', () {
       const worker = OnboardingProfile(
-        occupation: 'self_employed',
+        occupations: ['self_employed'],
         sector: 'other',
         otherSector: 'Event planning',
         interests: ['education', 'other'],
@@ -56,7 +68,7 @@ void main() {
       );
       final body = onboardingBody(worker, today: _today, skipped: true);
       expect(body['skipped'], isTrue);
-      expect(body['occupation'], 'self_employed');
+      expect(body['occupations'], ['self_employed']);
       expect(body['sector'], 'other');
       expect(body['sectorOther'], 'Event planning');
       expect(body['interestOther'], 'Football');
@@ -158,8 +170,9 @@ void main() {
       container().read(onboardingServiceProvider),
       isA<DemoOnboardingService>(),
     );
-    final paused = container(mode: Backend.of(const {LiveFeature.briefs}))
-        .read(onboardingServiceProvider);
+    final paused = container(
+      mode: Backend.of(const {LiveFeature.briefs}),
+    ).read(onboardingServiceProvider);
     expect(paused, isA<PausedOnboardingService>());
     await expectLater(
       paused.saveProfile(_student),

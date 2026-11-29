@@ -335,7 +335,7 @@ void main() {
           .read(onboardingServiceProvider)
           .saveProfile(
             const OnboardingProfile(
-              occupation: 'student',
+              occupations: ['student'],
               state: 'Lagos',
               city: 'Yaba',
             ),
