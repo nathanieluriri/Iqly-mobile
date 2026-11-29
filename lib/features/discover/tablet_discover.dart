@@ -152,7 +152,14 @@ class _TabletDiscoverState extends ConsumerState<TabletDiscover> {
       Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
-          child: KycNudge(status: kyc, error: kycState.error),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: IqSpace.s4),
+            child: KycNudge(
+              status: kyc,
+              error: kycState.error,
+              gap: IqSpace.s3,
+            ),
+          ),
         ),
       ),
       toolbar,

@@ -426,6 +426,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final payout = ref.watch(recentPayoutProvider);
     final kycState = ref.watch(kycControllerProvider);
     final kyc = kycState.status;
+    final needKyc = kycNudgeCopy(status: kyc, error: kycState.error) != null;
+    final showNudges = nudge || needCheckIn || needKyc;
     _proposalsPending = proposalsPending;
     final loading = (data == null && !failed) || proposalsPending;
     if (!_built) {
@@ -486,9 +488,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                 onAction: _retry,
                               ),
                             ),
-                          ),
-                          SliverToBoxAdapter(
-                            child: KycNudge(status: kyc, error: kycState.error),
                           ),
                           if (payout != null)
                             SliverToBoxAdapter(
@@ -599,22 +598,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       if (phase == GatePhase.skeleton)
         SliverList.list(
           key: const ValueKey('skeleton'),
-          children: _loading(nudge: nudge),
+          children: _loading(nudge: showNudges),
         ),
       if (phase == GatePhase.handover)
         SliverOverlay(
           key: const ValueKey('skeleton-out'),
           child: FadeTransition(
             opacity: skeletonOpacity,
-            child: Column(children: _loading(nudge: nudge, handover: true)),
+            child: Column(
+              children: _loading(nudge: showNudges, handover: true),
+            ),
           ),
         ),
-      if (content && (nudge || needCheckIn))
+      if (content && showNudges)
         SliverToBoxAdapter(
           key: const ValueKey('nudge'),
           child: standing
-              ? const _SetupNudgeSlot()
-              : const ArriveItem(child: _SetupNudgeSlot()),
+              ? const _DiscoverNudgeSlot()
+              : const ArriveItem(child: _DiscoverNudgeSlot()),
         ),
       if (content) ...[
         if (data == null)
@@ -647,7 +648,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final lead = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (nudge) const _SetupNudgeSlot(),
+        if (nudge) const _DiscoverNudgeSlot(),
         for (final (i, item) in proposals.indexed) ...[
           if (i > 0) SizedBox(height: item.gap),
           item.child,
@@ -960,20 +961,24 @@ List<Widget> gappedRow(Iterable<Widget> items) {
   return out;
 }
 
-/// Setup and check-in rows with the gap under each, so they fold away
+/// Discover requirement rows with the gap under each, so they fold away
 /// together.
-class _SetupNudgeSlot extends StatelessWidget {
-  const _SetupNudgeSlot();
+class _DiscoverNudgeSlot extends ConsumerWidget {
+  const _DiscoverNudgeSlot();
 
   @override
-  Widget build(BuildContext context) => _inset(
-    const Column(
-      children: [
-        SetupNudge(gap: IqSpace.s3),
-        AssessmentNudge(gap: IqSpace.s3),
-      ],
-    ),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final kyc = ref.watch(kycControllerProvider);
+    return _inset(
+      Column(
+        children: [
+          SetupNudge(gap: IqSpace.s3),
+          KycNudge(status: kyc.status, error: kyc.error, gap: IqSpace.s3),
+          AssessmentNudge(gap: IqSpace.s3),
+        ],
+      ),
+    );
+  }
 }
 
 /// The end of the list: the next page's skeleton with "LOADING MORE"
