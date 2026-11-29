@@ -58,6 +58,13 @@ jobs:
           flutter-version: '3.50.1'
           cache: true
       - run: flutter pub get
+      - uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+      - name: Resolve installed Shorebird releases
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+        run: shorebird releases list --json
       - name: Format Dart sources
         run: dart format lib test tool
       - name: Check design tokens
@@ -76,11 +83,19 @@ jobs:
           test/features/onboarding_screens_motion_test.dart
       - name: Update affected goldens
         continue-on-error: true
-        run: >-
-          flutter test --update-goldens
-          test/golden/screens/onboarding_screens_test.dart
-          test/golden/screens/more_screens_test.dart
-          test/golden/screens/tablet_pages_test.dart
+        env:
+          AFFECTED_GOLDENS: 'State of origin|Where you are|Education sheet|State sheet|Where you studied|What you like|Step 3 Other|Home setup nudge|Your details|Edit · (State of residence|State of origin|University|Interests|Occupation|Education)|settings_details'
+        run: |
+          flutter test --update-goldens \
+            test/golden/screens/onboarding_screens_test.dart \
+            test/golden/screens/more_screens_test.dart \
+            test/golden/screens/tablet_pages_test.dart \
+            --name "$AFFECTED_GOLDENS"
+          flutter test \
+            test/golden/screens/onboarding_screens_test.dart \
+            test/golden/screens/more_screens_test.dart \
+            test/golden/screens/tablet_pages_test.dart \
+            --name "$AFFECTED_GOLDENS"
       - name: Capture changes
         if: always()
         run: |
