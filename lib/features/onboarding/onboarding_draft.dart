@@ -273,9 +273,8 @@ class OnboardingDraft {
       city: json['city'] as String? ?? '',
       education: json['education'] as String?,
       university: json['university'] as String?,
-      interests: [
-        ...(json['interests'] as List<Object?>? ?? const []),
-      ].cast<String>(),
+      interests: [...(json['interests'] as List<Object?>? ?? const [])]
+          .cast<String>(),
       otherInterest: json['otherInterest'] as String? ?? '',
       dateOfBirth: DateTime.tryParse(json['dateOfBirth'] as String? ?? ''),
       phone: json['phone'] as String? ?? '',

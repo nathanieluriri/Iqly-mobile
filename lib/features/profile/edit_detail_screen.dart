@@ -756,8 +756,11 @@ class _OccupationEditState extends ConsumerState<_OccupationEdit> {
             const SizedBox(height: IqSpace.s3),
             SectorChips(
               sector: profile.businessSector,
+              otherSector: profile.otherSector,
               onSector: (value) =>
                   _edit(profile.copyWith(businessSector: value)),
+              onOtherSector: (value) =>
+                  _edit(profile.copyWith(otherSector: value)),
             ),
           ],
           if (works) ...[
@@ -769,7 +772,10 @@ class _OccupationEditState extends ConsumerState<_OccupationEdit> {
             const SizedBox(height: IqSpace.s3),
             SectorChips(
               sector: profile.workSector,
+              otherSector: profile.otherSector,
               onSector: (value) => _edit(profile.copyWith(workSector: value)),
+              onOtherSector: (value) =>
+                  _edit(profile.copyWith(otherSector: value)),
             ),
           ],
           if (employed)
@@ -826,8 +832,11 @@ class _OccupationEditState extends ConsumerState<_OccupationEdit> {
               const SizedBox(height: IqSpace.s3),
               SectorChips(
                 sector: profile.pastWorkSector,
+                otherSector: profile.otherSector,
                 onSector: (value) =>
                     _edit(profile.copyWith(pastWorkSector: value)),
+                onOtherSector: (value) =>
+                    _edit(profile.copyWith(otherSector: value)),
               ),
             ],
             _yesNo(

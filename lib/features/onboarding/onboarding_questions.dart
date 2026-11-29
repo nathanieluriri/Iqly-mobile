@@ -21,11 +21,15 @@ class OnboardingOptionScreen extends ConsumerWidget {
     required this.options,
     required this.selected,
     required this.onPicked,
+    this.sheetTitle,
+    this.searchLabel,
   });
 
   final OnboardingStep step;
   final String title;
   final String label;
+  final String? sheetTitle;
+  final String? searchLabel;
   final List<RefOption> Function(OnboardingProfile profile) options;
   final String? Function(OnboardingProfile profile) selected;
   final void Function(OnboardingDraftNotifier draft, String value) onPicked;
@@ -57,8 +61,12 @@ class OnboardingOptionScreen extends ConsumerWidget {
         onTap: () async {
           final picked = await showOnboardingSheet<String>(
             context,
-            (context) =>
-                OptionSheet(title: title, options: available, selected: value),
+            (context) => OptionSheet(
+              title: sheetTitle ?? title,
+              options: available,
+              selected: value,
+              search: searchLabel,
+            ),
           );
           if (picked != null && context.mounted) {
             onPicked(ref.read(onboardingDraftProvider.notifier), picked);

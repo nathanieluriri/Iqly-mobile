@@ -143,7 +143,8 @@ class OnboardingFlow {
     OnboardingStep.pastWork => a.pastWorkSector != null,
     OnboardingStep.lookingForWork => a.lookingForWork != null,
     OnboardingStep.country => a.country.trim().isNotEmpty,
-    OnboardingStep.whereYouLive => a.state?.trim().isNotEmpty ?? false,
+    OnboardingStep.whereYouLive =>
+      (a.state?.trim().isNotEmpty ?? false) && a.city.trim().isNotEmpty,
     OnboardingStep.city => a.city.trim().isNotEmpty,
     OnboardingStep.whatYouLike => OnboardingDraft.interestsComplete(a),
     OnboardingStep.heardAbout => a.heardAbout != null,

@@ -63,7 +63,7 @@ class LiveOnboardingService implements OnboardingService {
     this.link, {
     DateTime Function()? clock,
     this.askGender = false,
-  }) : _clock = clock ?? DateTime.now();
+  }) : _clock = clock ?? DateTime.now;
 
   final AccountLink link;
   final DateTime Function() _clock;

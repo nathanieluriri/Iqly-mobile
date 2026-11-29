@@ -129,6 +129,8 @@ final onboardingRoutes = <RouteBase>[
       step: OnboardingStep.country,
       title: 'Country',
       label: 'Country',
+      sheetTitle: 'Country',
+      searchLabel: 'Search countries',
       options: (_) => [
         for (final entry in Reference.countries.entries)
           RefOption(entry.key, entry.value),
