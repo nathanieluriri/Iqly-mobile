@@ -94,11 +94,15 @@ String? profileGender(AccountDetails? details, OnboardingProfile answers) =>
 /// "Employed · Banking & finance": the occupation, then the sector when the
 /// occupation path asks for one and it has been given.
 String occupationLine(OnboardingProfile answers) {
-  final occupation = occupationLabels[answers.occupation] ?? '';
-  final sector = answers.sector == OnboardingFlow.otherSector
-      ? answers.otherSector.trim()
-      : optionLabel(Reference.sectors, answers.sector) ?? '';
-  return [occupation, sector].where((s) => s.isNotEmpty).join(' · ');
+  final occupations = [
+    for (final value in answers.occupations)
+      if (occupationLabels[value] case final label?) label,
+  ];
+  if (occupations.isEmpty) return '';
+  final sector =
+      answers.businessSector ?? answers.workSector ?? answers.pastWorkSector;
+  final industry = optionLabel(Reference.sectors, sector) ?? '';
+  return [...occupations, if (industry.isNotEmpty) industry].join(' · ');
 }
 
 /// Education and University only on a path that asks where someone

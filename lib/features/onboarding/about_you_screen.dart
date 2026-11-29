@@ -8,8 +8,10 @@ import '../../data/reference_data.dart';
 import '../../theme/theme.dart';
 import '../../ui/chip.dart';
 import '../../ui/field.dart';
+import '../profile/profile_sheets.dart';
 import 'done_screen.dart';
 import 'onboarding_draft.dart';
+import 'onboarding_flow.dart';
 import 'onboarding_layout.dart';
 import 'onboarding_sheets.dart';
 
@@ -50,7 +52,7 @@ class _AboutYouScreenState extends ConsumerState<AboutYouScreen> {
         title: title,
         options: options,
         selected: selected,
-        search: options.length > 12,
+        search: options.length > 12 ? 'Search options' : null,
       ),
     );
     if (value != null) picked(value);

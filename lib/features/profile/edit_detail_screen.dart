@@ -627,45 +627,109 @@ class _OccupationEdit extends ConsumerStatefulWidget {
 }
 
 class _OccupationEditState extends ConsumerState<_OccupationEdit> {
-  String? _choice;
-  String? _sector;
-  String? _otherSector;
+  OnboardingProfile? _edited;
+  late final _role = TextEditingController(
+    text: ref.read(profileAnswersProvider).roleInCompany ?? '',
+  );
+
+  @override
+  void dispose() {
+    _role.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pick(
+    String title,
+    List<RefOption> options,
+    String? selected,
+    ValueChanged<String> picked,
+  ) async {
+    final value = await showOnboardingSheet<String>(
+      context,
+      (context) => OptionSheet(
+        title: title,
+        options: options,
+        selected: selected,
+        search: options.length > 12 ? 'Search options' : null,
+      ),
+    );
+    if (value != null && mounted) picked(value);
+  }
+
+  String _optionLabel(List<RefOption> options, String? value) =>
+      options.where((option) => option.value == value).firstOrNull?.label ?? '';
+
+  void _edit(OnboardingProfile next) => setState(() => _edited = next);
+
+  void _toggleOccupation(OnboardingProfile profile, String value) {
+    final occupations = profile.occupations.contains(value)
+        ? profile.occupations
+              .where((occupation) => occupation != value)
+              .toList()
+        : [...profile.occupations, value];
+    _edit(profile.withOccupations(occupations));
+  }
+
+  Widget _yesNo(String label, bool? value, ValueChanged<bool> changed) =>
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: IqSpace.s6),
+            child: Text(label, style: Theme.of(context).textTheme.titleMedium),
+          ),
+          const SizedBox(height: IqSpace.s3),
+          Wrap(
+            spacing: IqSpace.s2,
+            children: [
+              for (final answer in [true, false])
+                IqChip(
+                  label: answer ? 'Yes' : 'No',
+                  state: value == answer
+                      ? IqChipState.selected
+                      : IqChipState.standard,
+                  onChanged: (_) => changed(answer),
+                ),
+            ],
+          ),
+        ],
+      );
 
   @override
   Widget build(BuildContext context) {
     final answers = ref.watch(profileAnswersProvider);
-    final picked = _choice ?? answers.occupation;
-    final sector = _sector ?? answers.sector;
-    final otherSector = _otherSector ?? answers.otherSector;
-    final asksWork =
-        picked != null &&
-        OnboardingFlow.current
-            .path(answers.withOccupation(picked))
-            .contains(OnboardingStep.yourWork);
-    final wordsMissing =
-        asksWork &&
-        sector == OnboardingFlow.otherSector &&
-        otherSector.trim().isEmpty;
+    final profile = _edited ?? answers;
+    final occupations = profile.occupations;
+    final employed = occupations.contains('employed');
+    final works = employed || occupations.contains('self_employed');
+    final earns = occupations.contains('entrepreneur') || works;
     return _EditPage(
       title: 'Occupation',
-      canSave: picked != null && !wordsMissing,
+      canSave: occupations.isNotEmpty && OnboardingFlow.workAnswered(profile),
       onSave: () async {
-        if (picked != null) {
-          await saveProfile(
-            ref,
-            answers: (a) => OnboardingFlow.current.tidy(
-              a
-                  .withOccupation(picked)
-                  .copyWith(sector: sector, otherSector: otherSector),
-            ),
-          );
-        }
+        await saveProfile(
+          ref,
+          answers: (a) => OnboardingFlow.current.tidy(
+            a
+                .withOccupations(profile.occupations)
+                .copyWith(
+                  businessSector: profile.businessSector,
+                  workSector: profile.workSector,
+                  pastWorkSector: profile.pastWorkSector,
+                  companyLevel: profile.companyLevel,
+                  roleInCompany: _role.text,
+                  monthlyIncomeBand: profile.monthlyIncomeBand,
+                  hadJobBefore: profile.hadJobBefore,
+                  lookingForWork: profile.lookingForWork,
+                ),
+          ),
+        );
         return true;
       },
       body: ListView(
         children: [
           Text(
-            'Pick one. It helps businesses read your answers in context.',
+            'Select all that apply. Answer the work questions that appear.',
             style: IqText.body.copyWith(color: IqColors.fg2),
           ),
           const SizedBox(height: IqSpace.s2),
@@ -676,36 +740,102 @@ class _OccupationEditState extends ConsumerState<_OccupationEdit> {
               for (final option in Reference.occupations)
                 IqChip(
                   label: occupationLabels[option.value] ?? option.label,
-                  state: option.value == picked
+                  state: occupations.contains(option.value)
                       ? IqChipState.selected
                       : IqChipState.standard,
-                  onChanged: (_) => setState(() => _choice = option.value),
+                  onChanged: (_) => _toggleOccupation(profile, option.value),
                 ),
             ],
           ),
-          RevealSlot(
-            shown: asksWork,
-            child: Padding(
-              padding: const EdgeInsets.only(top: IqSpace.s6),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    workQuestion(picked),
-                    style: IqText.bodyStrong.copyWith(color: IqColors.fg),
-                  ),
-                  const SizedBox(height: IqSpace.s2),
-                  SectorChips(
-                    sector: sector,
-                    otherSector: otherSector,
-                    onSector: (value) => setState(() => _sector = value),
-                    onOtherSector: (text) =>
-                        setState(() => _otherSector = text),
-                  ),
-                ],
+          if (occupations.contains('entrepreneur')) ...[
+            const SizedBox(height: IqSpace.s6),
+            Text(
+              'Business industry',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: IqSpace.s3),
+            SectorChips(
+              sector: profile.businessSector,
+              onSector: (value) =>
+                  _edit(profile.copyWith(businessSector: value)),
+            ),
+          ],
+          if (works) ...[
+            const SizedBox(height: IqSpace.s6),
+            Text(
+              'Industry of work',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: IqSpace.s3),
+            SectorChips(
+              sector: profile.workSector,
+              onSector: (value) => _edit(profile.copyWith(workSector: value)),
+            ),
+          ],
+          if (employed)
+            IqField(
+              kind: IqFieldKind.picker,
+              pickerLabel: 'Level in company',
+              pickerValue: _optionLabel(
+                Reference.companyLevels,
+                profile.companyLevel,
+              ),
+              pickerPlaceholder: 'Select…',
+              onTap: () => _pick(
+                'Level in company',
+                Reference.companyLevels,
+                profile.companyLevel,
+                (value) => _edit(profile.copyWith(companyLevel: value)),
               ),
             ),
-          ),
+          if (employed)
+            IqField(
+              label: 'Role in company',
+              controller: _role,
+              onChanged: (value) =>
+                  _edit(profile.copyWith(roleInCompany: value)),
+            ),
+          if (earns)
+            IqField(
+              kind: IqFieldKind.picker,
+              pickerLabel: 'Monthly income band',
+              pickerValue: _optionLabel(
+                Reference.monthlyIncomeBands,
+                profile.monthlyIncomeBand,
+              ),
+              pickerPlaceholder: 'Select…',
+              onTap: () => _pick(
+                'Monthly income band',
+                Reference.monthlyIncomeBands,
+                profile.monthlyIncomeBand,
+                (value) => _edit(profile.copyWith(monthlyIncomeBand: value)),
+              ),
+            ),
+          if (occupations.contains('unemployed')) ...[
+            _yesNo(
+              'Have you had a job before?',
+              profile.hadJobBefore,
+              (value) => _edit(profile.copyWith(hadJobBefore: value)),
+            ),
+            if (profile.hadJobBefore == true) ...[
+              const SizedBox(height: IqSpace.s6),
+              Text(
+                'Past industry of work',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: IqSpace.s3),
+              SectorChips(
+                sector: profile.pastWorkSector,
+                onSector: (value) =>
+                    _edit(profile.copyWith(pastWorkSector: value)),
+              ),
+            ],
+            _yesNo(
+              'Are you looking for work?',
+              profile.lookingForWork,
+              (value) => _edit(profile.copyWith(lookingForWork: value)),
+            ),
+          ],
         ],
       ),
     );
