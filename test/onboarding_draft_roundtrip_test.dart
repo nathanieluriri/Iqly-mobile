@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import '../lib/features/onboarding/onboarding_draft.dart';
+import 'package:iqly_mobile/features/onboarding/onboarding_draft.dart';
 
 void main() {
   test('draft round-trips every conditional work answer', () {
