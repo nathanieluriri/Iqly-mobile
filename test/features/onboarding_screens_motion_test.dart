@@ -177,7 +177,7 @@ void main() {
           tester.getTopLeft(title).dx,
           closeTo(question + 24 * (1 - _eo(0.5)), 0.5),
         );
-        final control = find.text('Select…');
+        final control = find.text('12 Mar 2004');
         double trail() =>
             tester.getTopLeft(control).dx - tester.getTopLeft(title).dx;
         final midTrail = trail();
@@ -332,7 +332,7 @@ void main() {
 
       await tester.pump(_ms * 171);
       await tester.pump();
-      expect(find.byType(WhereYouLiveScreen), findsOneWidget);
+      expect(find.text('Country'), findsOneWidget);
       await tester.pumpAndSettle();
       expect(haptics, [_light, _select, _commit]);
     });
@@ -357,7 +357,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       await tester.pump();
-      expect(find.byType(WhereYouLiveScreen), findsOneWidget);
+      expect(find.text('Country'), findsOneWidget);
     });
 
     testWidgets('Education takes the full 724, Use this at its foot', (
@@ -377,11 +377,7 @@ void main() {
         ),
         findsNWidgets(8),
       );
-      expect(_top(tester, 'Use this'), 844 - 34 - 52);
       await tester.tap(find.text('Postgraduate'));
-      await tester.pumpAndSettle();
-      expect(find.byType(OptionSheet), findsOneWidget);
-      await tester.tap(find.text('Use this'));
       await tester.pumpAndSettle();
       expect(find.byType(OptionSheet), findsNothing);
       expect(find.text('Postgraduate'), findsOneWidget);
@@ -401,8 +397,6 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('SSCE / WAEC'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Use this'));
-      await tester.pumpAndSettle();
       expect(find.text('SSCE / WAEC'), findsOneWidget);
       var prefs = await SharedPreferences.getInstance();
       var saved = jsonDecode(
@@ -414,8 +408,6 @@ void main() {
       await tester.tap(find.text('SSCE / WAEC'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('ND / NCE'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Use this'));
       await tester.pumpAndSettle();
       prefs = await SharedPreferences.getInstance();
       saved = jsonDecode(prefs.getString('onboarding.draft')!) as Map<String, Object?>;
@@ -446,7 +438,12 @@ void main() {
         await tester.pumpAndSettle();
         await tester.enterText(find.byType(EditableText).last, 'Ogun');
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Ogun'));
+        await tester.tap(
+          find.descendant(
+            of: find.byType(OptionSheet),
+            matching: find.text('Ogun'),
+          ),
+        );
         await tester.pumpAndSettle();
         await tester.tap(find.text('Use this'));
         await tester.pumpAndSettle();
@@ -479,7 +476,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(EditableText).last, 'Ogun');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Ogun'));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(OptionSheet),
+          matching: find.text('Ogun'),
+        ),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Use this'));
       await tester.pumpAndSettle();

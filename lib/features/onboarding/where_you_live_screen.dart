@@ -18,9 +18,15 @@ class WhereYouLiveScreen extends ConsumerStatefulWidget {
 }
 
 class _WhereYouLiveScreenState extends ConsumerState<WhereYouLiveScreen> {
-  late final _state = TextEditingController(
-    text: ref.read(onboardingDraftProvider).profile.state ?? '',
-  );
+  late final TextEditingController _state;
+
+  @override
+  void initState() {
+    super.initState();
+    _state = TextEditingController(
+      text: ref.read(onboardingDraftProvider).profile.state ?? '',
+    );
+  }
 
   @override
   void dispose() {

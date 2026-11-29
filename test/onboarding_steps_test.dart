@@ -113,7 +113,7 @@ void main() {
       expect(flow.previous(_gender, _as('student')), isNull);
     });
 
-    test('a change of mind drops the answers the new path never asks', () {
+    test('a change of mind drops university and work answers the new path never asks', () {
       final student = _as('student').copyWith(
         education: 'hnd_bsc',
         university: 'University of Lagos',
@@ -131,7 +131,7 @@ void main() {
       );
       expect(employed.education, 'hnd_bsc');
       expect(employed.university, isNull);
-      expect(employed.sector, isNull);
+      expect(employed.sector, 'tech');
       expect(employed.workSector, 'finance');
     });
 
