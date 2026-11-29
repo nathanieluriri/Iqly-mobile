@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../core/motion.dart';
 import '../../core/navigation.dart';
 import '../../data/kyc_service.dart';
 import '../../router.dart';
 import '../../theme/theme.dart';
 import '../../ui/brand_logo.dart';
+import '../../ui/cover_with_logo.dart';
 import '../../ui/illustration.dart';
 import '../../ui/pressable.dart';
 
@@ -20,7 +22,7 @@ KycNudgeCopy? kycNudgeCopy({
   if (error != null) {
     return (
       title: 'Verification status unavailable',
-      body: 'We couldn’t refresh your verification status. Tap to retry.',
+      body: 'We couldn’t refresh your verification status. Tap to check.',
     );
   }
   if (status == null) return null;
@@ -75,54 +77,91 @@ class KycNudge extends StatelessWidget {
     required this.status,
     this.error,
     this.surface = KycNudgeSurface.discover,
+    this.gap = 0,
   });
 
   final KycStatus? status;
   final KycRefused? error;
   final KycNudgeSurface surface;
+  final double gap;
 
   @override
   Widget build(BuildContext context) {
     final copy = kycNudgeCopy(status: status, error: error, surface: surface);
-    if (copy == null) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(IqSpace.s4, 0, IqSpace.s4, IqSpace.s3),
-      child: IqPressable(
-        semanticLabel: copy.title,
-        onTap: () => context.open(Routes.kyc),
-        builder: (context, pressed) => Container(
-          padding: const EdgeInsets.all(IqSpace.s3),
-          decoration: BoxDecoration(
-            color: pressed ? IqColors.tintStrong : IqColors.brandSoft,
-            borderRadius: BorderRadius.circular(IqRadius.xl2),
-          ),
-          child: Row(
-            children: [
-              const IqBrandLogo(
-                mark: IqBrandMark.logomark,
-                width: 40,
-                height: 40,
-              ),
-              const SizedBox(width: IqSpace.s2),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+    return Collapse(
+      open: copy != null,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: gap),
+        child: IqPressable(
+          onTap: () => context.open(Routes.kyc),
+          semanticLabel: copy?.title ?? 'Verification',
+          builder: (context, pressed) => AnimatedScale(
+            scale: pressed ? IqScale.cardPress : 1,
+            duration: pressMotion(context, pressed),
+            curve: IqCurves.easeOut,
+            child: LineCard(
+              inset: true,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  IqSpace.s3,
+                  IqSpace.s3,
+                  IqSpace.s2p5,
+                  IqSpace.s3,
+                ),
+                child: Row(
                   children: [
-                    Text(
-                      copy.title,
-                      style: IqText.bodyStrong.copyWith(color: IqColors.fg),
+                    CoverWithLogo(
+                      size: const Size.square(72),
+                      radius: IqRadius.xl,
+                      cover: const ColoredBox(
+                        color: IqColors.tintStrong,
+                        child: Padding(
+                          padding: EdgeInsets.all(14),
+                          child: FittedBox(
+                            fit: BoxFit.contain,
+                            child: IqFigure(
+                              IqFigures.writer,
+                              width: IqFigure.designWidth,
+                            ),
+                          ),
+                        ),
+                      ),
+                      logo: const IqBrandLogo(
+                        mark: IqBrandMark.logomark,
+                        width: 24,
+                        height: 24,
+                      ),
+                      logoOffset: const Offset(50, 50),
+                      logoSize: 28,
+                      logoInset: 2,
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      copy.body,
-                      style: IqText.small.copyWith(color: IqColors.fg2),
+                    const SizedBox(width: IqSpace.s3),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            copy?.title ?? 'Verification',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: IqText.bodyStrong.copyWith(
+                              color: IqColors.fg,
+                            ),
+                          ),
+                          const SizedBox(height: IqSpace.s1),
+                          Text(
+                            copy?.body ?? '',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: IqText.small.copyWith(color: IqColors.fg2),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: IqSpace.s2),
-              const IqFigure(IqFigures.writer, width: 72),
-            ],
+            ),
           ),
         ),
       ),

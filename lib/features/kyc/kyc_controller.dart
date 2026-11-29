@@ -34,12 +34,7 @@ class KycController extends Notifier<KycState> {
       return state.status;
     }
     final request = ++_request;
-    state = state.copyWith(
-      loading: true,
-      busy: false,
-      error: null,
-      clearError: true,
-    );
+    state = state.copyWith(loading: true, busy: false);
     try {
       final status = await service.status();
       if (!_current(request)) return null;
@@ -77,7 +72,7 @@ class KycController extends Notifier<KycState> {
     if (!ref.mounted || state.busy) return state.status;
     final request = ++_request;
     final target = service;
-    state = state.copyWith(busy: true, error: null, clearError: true);
+    state = state.copyWith(busy: true);
     try {
       final status = await send(target);
       if (!_current(request)) return null;
@@ -124,12 +119,11 @@ class KycState {
     bool? busy,
     KycRefused? error,
     DateTime? fetchedAt,
-    bool clearError = false,
   }) => KycState(
     status: status ?? this.status,
     loading: loading ?? this.loading,
     busy: busy ?? this.busy,
-    error: clearError ? null : error ?? this.error,
+    error: error ?? this.error,
     fetchedAt: fetchedAt ?? this.fetchedAt,
   );
 }
