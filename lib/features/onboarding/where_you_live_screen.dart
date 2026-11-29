@@ -53,6 +53,8 @@ class _WhereYouLiveScreenState extends ConsumerState<WhereYouLiveScreen> {
         step: OnboardingStep.whereYouLive,
         title: 'Where do you live?',
         label: 'State of residence',
+        sheetTitle: 'State',
+        searchLabel: 'Search states',
         options: _options,
         selected: _selected,
         onPicked: _picked,
