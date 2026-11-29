@@ -15,7 +15,7 @@ void main() {
   });
 
   test('declaration sends explicit consent and all work answers', () {
-    const profile = OnboardingProfile(
+    final profile = OnboardingProfile(
       occupations: ['employed'],
       dateOfBirth: DateTime(2000, 1, 1),
       country: 'NG',
