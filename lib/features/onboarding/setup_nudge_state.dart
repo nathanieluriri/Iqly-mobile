@@ -45,8 +45,6 @@ SetupNudgeState resolveSetupNudge({
   final SetupNudgeStatus status;
   if (draft.underAge) {
     status = SetupNudgeStatus.pendingUnderAge;
-  } else if (server?.onboardingCompletedAt != null) {
-    status = SetupNudgeStatus.complete;
   } else if (!session.onboardingDone) {
     status = SetupNudgeStatus.pendingFirstRun;
   } else if (left > 0 && (draft.started || server != null)) {

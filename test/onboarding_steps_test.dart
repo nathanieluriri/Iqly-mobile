@@ -13,7 +13,7 @@ const _like = OnboardingStep.whatYouLike;
 final _adult = DateTime(2000, 5, 1);
 
 OnboardingProfile _as(String? occupation) => OnboardingProfile(
-  occupation: occupation,
+  occupations: occupation == null ? const [] : [occupation],
   dateOfBirth: _adult,
   gender: 'female',
 );
@@ -80,26 +80,36 @@ void main() {
         education: 'hnd_bsc',
         university: 'University of Lagos',
         sector: 'tech',
+        workSector: 'tech',
       );
       final tidied = flow.tidy(student);
       expect(tidied.education, 'hnd_bsc');
       expect(tidied.university, 'University of Lagos');
       expect(tidied.sector, isNull);
+      expect(tidied.workSector, isNull);
 
       final employed = flow.tidy(
-        student.withOccupation('employed').copyWith(sector: 'finance'),
+        student.withOccupation('employed').copyWith(workSector: 'finance'),
       );
       expect(employed.education, isNull);
       expect(employed.university, isNull);
-      expect(employed.sector, 'finance');
+      expect(employed.sector, isNull);
+      expect(employed.workSector, 'finance');
     });
 
-    test('Other needs its words before the work step counts', () {
-      final other = _as('employed')
-          .copyWith(sector: OnboardingFlow.otherSector);
-      expect(OnboardingFlow.answered(_work, other), isFalse);
+    test('employed work needs industry, income, level and role', () {
+      final employed = _as('employed');
+      expect(OnboardingFlow.answered(_work, employed), isFalse);
       expect(
-        OnboardingFlow.answered(_work, other.copyWith(otherSector: ' Events ')),
+        OnboardingFlow.answered(
+          _work,
+          employed.copyWith(
+            workSector: 'finance',
+            monthlyIncomeBand: '50_100k',
+            companyLevel: 'entry',
+            roleInCompany: 'Analyst',
+          ),
+        ),
         isTrue,
       );
     });
@@ -109,7 +119,10 @@ void main() {
       expect(flow.firstUnanswered(employed), _work);
       expect(flow.partsLeft(employed), 2);
       final placed = employed.copyWith(
-        sector: 'tech',
+        workSector: 'tech',
+        monthlyIncomeBand: '50_100k',
+        companyLevel: 'entry',
+        roleInCompany: 'Engineer',
         state: 'Lagos',
         city: 'Ikeja',
       );

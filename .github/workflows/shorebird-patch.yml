@@ -56,7 +56,7 @@ jobs:
           java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          flutter-version: '3.50.1'
           cache: true
       - uses: shorebirdtech/setup-shorebird@v1
         with:

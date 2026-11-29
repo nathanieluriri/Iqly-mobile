@@ -128,7 +128,7 @@ void main() {
         dateOfBirth: DateTime(2001, 4, 9),
       );
       const answers = OnboardingProfile(
-        occupation: 'student',
+        occupations: ['student'],
         state: 'Lagos',
         city: 'Yaba',
         interests: ['finance_fintech', 'other'],
@@ -211,7 +211,7 @@ void main() {
             stateOfOrigin: 'Anambra',
           ),
           const OnboardingProfile(
-            occupation: 'employed',
+            occupations: ['employed'],
             sector: 'other',
             otherSector: ' Event planning ',
             state: 'Lagos',

@@ -11,25 +11,35 @@ import 'package:iqly_mobile/features/onboarding/setup_nudge_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final _full = OnboardingProfile(
-  occupation: 'student',
+  occupations: ['student'],
+  phone: '+234 803 000 0000',
+  stateOfOrigin: 'Anambra',
   state: 'Lagos',
   city: 'Ikeja',
-  education: 'bsc',
-  interests: ['technology', 'sports'],
+  education: 'hnd_bsc',
+  university: 'University of Lagos',
+  interests: ['tech_gadgets', 'education'],
   dateOfBirth: DateTime(2000, 4, 9),
   gender: 'female',
+  heardAbout: 'friend',
+  termsAccepted: true,
 );
 
 OnboardingProfile _adultFull() => _full;
 
 ContributorProfile _serverFull({DateTime? completedAt}) => ContributorProfile(
   occupations: const ['student'],
+  phone: '+234 803 000 0000',
+  stateOfOrigin: 'Anambra',
   stateOfResidence: 'Lagos',
   city: 'Ikeja',
-  education: 'bsc',
-  interests: const ['technology', 'sports'],
+  education: 'hnd_bsc',
+  university: 'University of Lagos',
+  interests: const ['tech_gadgets', 'education'],
   dateOfBirth: DateTime(2000, 4, 9),
   gender: 'female',
+  heardAbout: 'friend',
+  termsAcceptedAt: DateTime(2026, 11, 1),
   onboardingCompletedAt: completedAt,
 );
 
@@ -113,7 +123,7 @@ void main() {
     );
     expect(state.status, SetupNudgeStatus.complete);
     expect(state.draft.profile.city, 'Ikeja');
-    expect(state.draft.profile.interests, ['technology', 'sports']);
+    expect(state.draft.profile.interests, ['tech_gadgets', 'education']);
     expect(state.stepsLeft, 0);
   });
 
@@ -173,7 +183,7 @@ void main() {
 
     final saved = jsonDecode(prefs.getString('onboarding.draft')!) as Map;
     expect(saved['city'], 'Ikeja');
-    expect(saved['interests'], ['technology', 'sports']);
+    expect(saved['interests'], ['tech_gadgets', 'education']);
     expect(c.read(onboardingDraftProvider).stepsLeft, 0);
   });
 
