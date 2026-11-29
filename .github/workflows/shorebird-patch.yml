@@ -41,10 +41,56 @@ on:
         options:
           - full
           - patch
+      verify_only:
+        description: Format and test without publishing a patch
+        type: boolean
+        required: false
+        default: false
 
 jobs:
+  verify:
+    if: inputs.verify_only
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          cache: true
+      - run: flutter pub get
+      - name: Format Dart sources
+        run: dart format lib test tool
+      - name: Run focused parity tests
+        continue-on-error: true
+        run: >-
+          flutter test
+          test/data/role_suggestions_test.dart
+          test/onboarding_parity_test.dart
+          test/onboarding_steps_test.dart
+          test/onboarding_draft_test.dart
+          test/profile_state_test.dart
+          test/features/onboarding_screens_motion_test.dart
+      - name: Update affected goldens
+        continue-on-error: true
+        run: >-
+          flutter test --update-goldens
+          test/golden/screens/onboarding_screens_test.dart
+          test/golden/screens/more_screens_test.dart
+          test/golden/screens/tablet_pages_test.dart
+      - name: Capture changes
+        if: always()
+        run: |
+          git add -N test/golden/goldens
+          git diff --binary > "$RUNNER_TEMP/mobile-parity.patch"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-parity-patch
+          path: ${{ runner.temp }}/mobile-parity.patch
+          if-no-files-found: error
+
   android:
-    if: inputs.platforms != 'ios'
+    if: ${{ !inputs.verify_only && inputs.platforms != 'ios' }}
     runs-on: ubuntu-latest
     env:
       SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
@@ -115,7 +161,7 @@ jobs:
           IQLY_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
 
   ios:
-    if: inputs.platforms != 'android'
+    if: ${{ !inputs.verify_only && inputs.platforms != 'android' }}
     runs-on: xcode-27
     env:
       SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
