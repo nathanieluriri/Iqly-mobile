@@ -13,7 +13,6 @@ import '../../theme/theme.dart';
 import '../../ui/banner.dart';
 import '../../ui/button.dart';
 import '../../ui/illustration.dart';
-import '../../ui/step_mark.dart';
 import '../../ui/toast.dart';
 import '../../ui/top_bar.dart';
 import '../entry/entry_widgets.dart';
