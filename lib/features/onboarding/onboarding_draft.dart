@@ -16,9 +16,6 @@ import '../../router.dart';
 import '../../ui/step_mark.dart';
 import 'onboarding_flow.dart';
 
-/// [city] as it is spelled in [state]'s list, or null when the list does not
-/// have it (a custom city). Spacing, hyphens, apostrophes and the listed
-/// alternate spellings (Shaki for Saki) do not count as a difference.
 String? listedCity(String? state, String city) {
   final name = placeKey(city);
   if (state == null || name.isEmpty) return null;
@@ -27,16 +24,12 @@ String? listedCity(String? state, String city) {
       .firstOrNull;
 }
 
-/// [name] reduced to lower-case letters and digits, so "Ado Ekiti" and
-/// "Ado-Ekiti" compare equal.
 String placeKey(String name) =>
     name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
 
-/// The keys of [city] and of its alternate spellings.
 Iterable<String> placeSpellings(String city) =>
     [city, ...?Reference.cityAlternates[city]].map(placeKey);
 
-/// The unanswered PDF questions in stable order, without account name and email.
 List<({String key, String label})> missingProfileQuestions(
   OnboardingProfile profile,
 ) {
@@ -48,8 +41,11 @@ List<({String key, String label})> missingProfileQuestions(
   ask('phone', 'Phone number', profile.phone.trim().length >= 7);
   ask('dateOfBirth', 'Date of birth', isAdult(profile.dateOfBirth));
   ask('country', 'Country', profile.country.trim().isNotEmpty);
-  ask('stateOfOrigin', 'State of origin', profile.stateOfOrigin != null);
-  ask('stateOfResidence', 'State of residence', profile.state != null);
+  ask(
+    'stateOfResidence',
+    'State of residence',
+    profile.state?.trim().isNotEmpty ?? false,
+  );
   ask('city', 'City', profile.city.trim().isNotEmpty);
   ask('education', 'Education level', profile.education != null);
   ask('occupations', 'Occupation', profile.occupations.isNotEmpty);
@@ -113,25 +109,71 @@ List<({String key, String label})> missingProfileQuestions(
   return missing;
 }
 
-/// The screens of first run; OnboardingFlow says their order. [label] is
-/// what Resume shows after "Next:", [mark] the step mark's part.
 enum OnboardingStep {
   gender('Your gender', Routes.onboardingGender, IqStepMarkStep.oneOfThree),
-  aboutYou('About you', Routes.onboardingAboutYou, IqStepMarkStep.oneOfThree),
+  aboutYou('Occupation', Routes.onboardingAboutYou, IqStepMarkStep.oneOfThree),
+  personalDetails(
+    'Personal details',
+    Routes.onboardingPersonalDetails,
+    IqStepMarkStep.oneOfThree,
+  ),
+  education('Education', Routes.onboardingEducation, IqStepMarkStep.oneOfThree),
   whereYouStudied(
     'Where you study',
     Routes.onboardingWhereYouStudied,
     IqStepMarkStep.twoOfThree,
   ),
   yourWork('Your work', Routes.onboardingYourWork, IqStepMarkStep.twoOfThree),
+  workIndustry(
+    'Industry of work',
+    Routes.onboardingWorkIndustry,
+    IqStepMarkStep.twoOfThree,
+  ),
+  companyLevel(
+    'Level in company',
+    Routes.onboardingCompanyLevel,
+    IqStepMarkStep.twoOfThree,
+  ),
+  roleInCompany(
+    'Role in company',
+    Routes.onboardingRole,
+    IqStepMarkStep.twoOfThree,
+  ),
+  incomeBand(
+    'Monthly income band',
+    Routes.onboardingIncome,
+    IqStepMarkStep.twoOfThree,
+  ),
+  jobHistory(
+    'Work history',
+    Routes.onboardingJobHistory,
+    IqStepMarkStep.twoOfThree,
+  ),
+  pastWork(
+    'Past industry of work',
+    Routes.onboardingPastWork,
+    IqStepMarkStep.twoOfThree,
+  ),
+  lookingForWork(
+    'Looking for work',
+    Routes.onboardingLookingForWork,
+    IqStepMarkStep.twoOfThree,
+  ),
+  country('Country', Routes.onboardingCountry, IqStepMarkStep.twoOfThree),
   whereYouLive(
     'Where you live',
     Routes.onboardingWhereYouLive,
     IqStepMarkStep.twoOfThree,
   ),
+  city('City', Routes.onboardingCity, IqStepMarkStep.twoOfThree),
   whatYouLike(
     'Skills & interests',
     Routes.onboardingWhatYouLike,
+    IqStepMarkStep.threeOfThree,
+  ),
+  heardAbout(
+    'How you heard about iQLY',
+    Routes.onboardingHeardAbout,
     IqStepMarkStep.threeOfThree,
   ),
   declaration(
@@ -156,35 +198,24 @@ class OnboardingDraft {
   });
 
   final OnboardingProfile profile;
-
-  /// The step the contributor last opened; null until they press Start.
   final OnboardingStep? lastStep;
-
-  /// Set by "Skip for now": the app opens on Discover with the setup nudge
-  /// instead of Resume.
   final bool deferred;
-
-  /// The account refused the date of birth as under 18; About you says so
-  /// until another date is picked.
   final bool underAge;
 
   bool get started => lastStep != null;
 
-  /// The step mark's parts with something left to answer.
   int get stepsLeft => OnboardingFlow.current.partsLeft(profile);
 
   OnboardingStep? get firstIncomplete =>
       OnboardingFlow.current.firstUnanswered(profile);
 
-  static const minInterests = 1;
-
-  /// The interest whose words the contributor types.
+  static const minInterests = 2;
+  static const maxInterests = 3;
   static const otherInterest = 'other';
 
-  /// At least one interest, and the words for Other when Other is picked.
   static bool interestsComplete(OnboardingProfile profile) {
     final picked = profile.interests.length;
-    if (picked < minInterests) return false;
+    if (picked < minInterests || picked > maxInterests) return false;
     return !profile.interests.contains(otherInterest) ||
         profile.otherInterest.trim().isNotEmpty;
   }
@@ -242,8 +273,9 @@ class OnboardingDraft {
       city: json['city'] as String? ?? '',
       education: json['education'] as String?,
       university: json['university'] as String?,
-      interests: [...(json['interests'] as List<Object?>? ?? const [])]
-          .cast<String>(),
+      interests: [
+        ...(json['interests'] as List<Object?>? ?? const []),
+      ].cast<String>(),
       otherInterest: json['otherInterest'] as String? ?? '',
       dateOfBirth: DateTime.tryParse(json['dateOfBirth'] as String? ?? ''),
       phone: json['phone'] as String? ?? '',
@@ -269,9 +301,6 @@ class OnboardingDraft {
   );
 }
 
-/// The freshest effective answers: local draft, then non-empty server values,
-/// then queued writes (which are newer than the server snapshot). Missing
-/// server fields never erase an answer the user is still editing locally.
 OnboardingProfile mergeOnboardingProfile(
   OnboardingProfile local,
   ContributorProfile? server,
@@ -429,8 +458,6 @@ OnboardingProfile mergeOnboardingProfile(
   );
 }
 
-/// Autosaves every answer to the device as it changes, so reopening the app
-/// mid-flow can resume.
 class OnboardingDraftNotifier extends Notifier<OnboardingDraft> {
   static const _key = 'onboarding.draft';
 
@@ -448,13 +475,7 @@ class OnboardingDraftNotifier extends Notifier<OnboardingDraft> {
 
   OnboardingProfile get _p => state.profile;
 
-  /// Drops the answers the new path never asks: a student's sector, or
-  /// anyone else's education and university.
-  void setOccupation(String value) => _save(
-    state.copyWith(
-      profile: OnboardingFlow.current.tidy(_p.withOccupation(value)),
-    ),
-  );
+  void setOccupation(String value) => setOccupations(<String>[value]);
 
   void setGender(String value) => _save(_profile(gender: value));
 
@@ -462,7 +483,6 @@ class OnboardingDraftNotifier extends Notifier<OnboardingDraft> {
 
   void setOtherSector(String value) => _save(_profile(otherSector: value));
 
-  /// A new state keeps the city only if that state's list has it.
   void setState(String value) {
     if (value == _p.state) return;
     final city = listedCity(value, _p.city);
@@ -471,7 +491,6 @@ class OnboardingDraftNotifier extends Notifier<OnboardingDraft> {
 
   void setCity(String value) => _save(_profile(city: value));
 
-  /// SSCE / WAEC drops any university picked before.
   void setEducation(String value) =>
       _save(state.copyWith(profile: _p.withEducation(value)));
 
@@ -480,12 +499,10 @@ class OnboardingDraftNotifier extends Notifier<OnboardingDraft> {
   void setDateOfBirth(DateTime value) =>
       _save(_profile(dateOfBirth: value).copyWith(underAge: false));
 
-  /// The account refused the date of birth as under 18: it goes, and first
-  /// run picks up again at About you, which says why.
   void refuseDateOfBirth() => _save(
     state.copyWith(
       profile: _p.withoutDateOfBirth(),
-      lastStep: OnboardingStep.aboutYou,
+      lastStep: OnboardingStep.personalDetails,
       underAge: true,
     ),
   );
@@ -496,6 +513,8 @@ class OnboardingDraftNotifier extends Notifier<OnboardingDraft> {
     final next = [..._p.interests];
     if (next.contains(value)) {
       next.remove(value);
+    } else if (next.length >= OnboardingDraft.maxInterests) {
+      return false;
     } else {
       next.add(value);
     }
@@ -503,8 +522,13 @@ class OnboardingDraftNotifier extends Notifier<OnboardingDraft> {
     return true;
   }
 
-  void setOccupations(List<String> value) =>
-      _save(state.copyWith(profile: _p.withOccupations(value)));
+  void setOtherInterest(String value) => _save(_profile(otherInterest: value));
+
+  void setOccupations(List<String> value) => _save(
+    state.copyWith(
+      profile: OnboardingFlow.current.tidy(_p.withOccupations(value)),
+    ),
+  );
 
   void toggleOccupation(String value) {
     final next = [..._p.occupations];
@@ -518,7 +542,7 @@ class OnboardingDraftNotifier extends Notifier<OnboardingDraft> {
 
   void setCountry(String value) {
     if (value == _p.country) return;
-    _save(_profile(country: value, state: '', city: ''));
+    _save(_profile(country: value, state: '', stateOfOrigin: '', city: ''));
   }
 
   void setStateOfOrigin(String value) => _save(_profile(stateOfOrigin: value));
@@ -546,14 +570,9 @@ class OnboardingDraftNotifier extends Notifier<OnboardingDraft> {
 
   void setTermsAccepted(bool value) => _save(_profile(termsAccepted: value));
 
-  void setOtherInterest(String value) => _save(_profile(otherInterest: value));
-
-  /// Your details edits the same answers.
   void setProfile(OnboardingProfile profile) =>
       _save(state.copyWith(profile: profile));
 
-  /// Reconciles answers completed on web with the local draft. Pending outbox
-  /// writes win because they are newer than the server snapshot.
   void reconcileServer(
     ContributorProfile server,
     List<Map<String, dynamic>> pendingWrites,
@@ -589,7 +608,6 @@ class OnboardingDraftNotifier extends Notifier<OnboardingDraft> {
     _save(state.copyWith(profile: next));
   }
 
-  /// Sign out and account deletion leave nothing of the answers on the device.
   void clear() {
     state = const OnboardingDraft();
     ref.read(sharedPreferencesProvider).remove(_key);
@@ -672,16 +690,11 @@ final onboardingDraftProvider =
       OnboardingDraftNotifier.new,
     );
 
-/// Where a signed-in contributor should land on launch: Resume mid-flow,
-/// Welcome if first run never started, null (Discover) once done or deferred.
 String? onboardingLaunchRoute(SessionState session, OnboardingDraft draft) {
   if (session.onboardingDone || draft.deferred) return null;
   return draft.started ? Routes.onboardingResume : Routes.onboarding;
 }
 
-/// The account's name, email and profile answers: from `GET /me` while the
-/// profile runs live (the session's name alone when the API cannot say),
-/// else the repository's.
 final onboardingUserProvider = FutureProvider<User>((ref) {
   if (ref.watch(liveLinkProvider(LiveFeature.profile)) == null) {
     return ref.watch(repositoryProvider).user();
@@ -694,14 +707,13 @@ Future<User> _liveUser(Ref ref) async {
     final me = await ref.watch(meProvider.future);
     if (me != null) return me.toUser();
   } on Exception {
-    // Offline with nothing kept: the name the session holds.
+    final name = ref.read(sessionProvider).name ?? '';
+    return Me(id: '', name: name, email: '').toUser();
   }
   final name = ref.read(sessionProvider).name ?? '';
   return Me(id: '', name: name, email: '').toUser();
 }
 
-/// The signed-in account's name: kept on this device since sign-in, else
-/// asked of the API once (an account signed in before names were kept).
 final accountNameProvider = Provider<String?>((ref) {
   final kept = ref.watch(sessionProvider.select((s) => s.name));
   if (kept != null) return kept;
@@ -710,14 +722,12 @@ final accountNameProvider = Provider<String?>((ref) {
 });
 
 final _askedNameProvider = FutureProvider<String?>((ref) async {
-  final scope = ref.watch(accountScopeProvider);
+  final scope = ref.read(accountScopeProvider);
   final name = await scope.guard(ref.read(authServiceProvider).accountName());
   if (name != null) await ref.read(sessionProvider.notifier).setName(name);
   return name;
 });
 
-/// The first name Welcome, Resume and Done greet (owner, 16 Oct: never the
-/// sample account's): the account's own, or no name at all.
 final greetingNameProvider = Provider<String?>(
   (ref) =>
       ref.watch(sessionProvider.select((s) => s.firstName)) ??

@@ -35,14 +35,14 @@ class WelcomeScreen extends ConsumerWidget {
           IqDurations.stagger * (_rows.length - 1) +
           BeatMove.arrive.length,
       title: firstName == null
-          ? 'Three quick steps'
-          : 'Three quick steps, $firstName',
+          ? 'A few quick questions'
+          : 'A few quick questions, $firstName',
       content: [
         const SizedBox(height: IqSpace.s4),
         Beat(
           at: IqMomentTiming.bodyAt,
           child: Text(
-            'About a minute',
+            'About a few minutes',
             style: IqText.body.copyWith(color: IqColors.fg2),
           ),
         ),

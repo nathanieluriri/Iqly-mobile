@@ -155,8 +155,15 @@ class _OptionSheetState extends State<OptionSheet>
 
   @override
   Widget build(BuildContext context) {
-    final confirm = widget.confirm;
-    return confirm == null ? _instant(context) : _confirming(context, confirm);
+    final long = widget.options.length > 12;
+    final search =
+        widget.search ?? (long ? 'Search ${widget.title.toLowerCase()}' : null);
+    final confirm =
+        widget.confirm ??
+        (long && widget.onSelected == null ? 'Use this' : null);
+    return confirm == null
+        ? _instant(context, search)
+        : _confirming(context, confirm, search);
   }
 
   Widget _row(RefOption option, String? selected) => IqOptionRow(
@@ -168,13 +175,18 @@ class _OptionSheetState extends State<OptionSheet>
     onTap: () => _pick(option.value),
   );
 
-  Widget _instant(BuildContext context) {
-    final options = widget.options;
+  Widget _instant(BuildContext context, String? search) {
+    final q = _query.text.trim().toLowerCase();
+    final options = [
+      for (final option in widget.options)
+        if (q.isEmpty || option.label.toLowerCase().contains(q)) option,
+    ];
     final selected = _picked ?? widget.selected;
     final bottom = IqSpace.s4 + MediaQuery.paddingOf(context).bottom;
     final rows =
         IqOptionRow.height * options.length + IqSpace.s1 * (options.length - 1);
-    final height = _topBar + IqSpace.s1 + rows + bottom;
+    final height =
+        _topBar + IqSpace.s1 + rows + bottom + (search == null ? 0 : 70);
     return IgnorePointer(
       ignoring: _picked != null,
       child: LayoutBuilder(
@@ -188,19 +200,43 @@ class _OptionSheetState extends State<OptionSheet>
                 title: widget.title,
                 onClose: () => Navigator.of(context).pop(),
               ),
-              Expanded(
-                child: ListView.separated(
-                  padding: EdgeInsets.fromLTRB(
+              if (search != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
                     IqSpace.s4,
                     IqSpace.s1,
                     IqSpace.s4,
-                    bottom,
+                    0,
                   ),
-                  itemCount: options.length,
-                  separatorBuilder: (context, i) =>
-                      const SizedBox(height: IqSpace.s1),
-                  itemBuilder: (context, i) => _row(options[i], selected),
+                  child: IqField(
+                    label: search,
+                    value: search,
+                    controller: _query,
+                    textInputAction: TextInputAction.search,
+                    onChanged: (_) => setState(() {}),
+                  ),
                 ),
+              Expanded(
+                child: options.isEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.all(IqSpace.s4),
+                        child: Text(
+                          'No options found.',
+                          style: IqText.body.copyWith(color: IqColors.fg2),
+                        ),
+                      )
+                    : ListView.separated(
+                        padding: EdgeInsets.fromLTRB(
+                          IqSpace.s4,
+                          IqSpace.s1,
+                          IqSpace.s4,
+                          bottom,
+                        ),
+                        itemCount: options.length,
+                        separatorBuilder: (context, i) =>
+                            const SizedBox(height: IqSpace.s1),
+                        itemBuilder: (context, i) => _row(options[i], selected),
+                      ),
               ),
             ],
           ),
@@ -209,8 +245,7 @@ class _OptionSheetState extends State<OptionSheet>
     );
   }
 
-  Widget _confirming(BuildContext context, String confirm) {
-    final search = widget.search;
+  Widget _confirming(BuildContext context, String confirm, String? search) {
     final q = _query.text.trim().toLowerCase();
     final options = [
       for (final o in widget.options)

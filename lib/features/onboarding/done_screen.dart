@@ -16,8 +16,7 @@ import '../../theme/theme.dart';
 import '../../ui/illustration.dart';
 import '../../ui/section_title.dart';
 import '../../ui/brief_card.dart';
-import '../../ui/sample_cover.dart';
-import '../../ui/sample_logo.dart';
+import '../discover/business_art.dart';
 import '../discover/discover_widgets.dart';
 import 'onboarding_draft.dart';
 import 'onboarding_layout.dart';
@@ -178,23 +177,14 @@ class _DoneScreenState extends ConsumerState<DoneScreen> {
   }
 
   Widget _card(Brief brief, DateTime now) {
-    final sample = sampleBrandOf(brief.businessName);
     return IqBriefCard(
       kind: IqBriefCardKind.feature,
       brand: brief.businessName ?? 'Private business',
       title: brief.title,
-      cover: IqSampleCover(sample),
-      logo: IqSampleLogo(sample),
+      cover: businessCover(brief.cover),
+      logo: businessLogo(brief.logo),
       meta: briefMeta(brief, now),
       onTap: () => context.open(Routes.brief(brief.id), extra: brief),
     );
   }
 }
-
-/// The sample logo and cover set drawn for a business, the anonymous art
-/// when it has none.
-IqSampleLogoBrand sampleBrandOf(String? businessName) =>
-    IqSampleLogoBrand.values
-        .where((b) => b.label == businessName)
-        .firstOrNull ??
-    IqSampleLogoBrand.private;

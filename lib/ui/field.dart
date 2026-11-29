@@ -147,6 +147,11 @@ class _IqFieldState extends State<IqField> {
 
   IqFieldState get _resolved {
     final forced = widget.state;
+    if (!_isText && forced == null) {
+      return widget.pickerValue.trim().isEmpty
+          ? IqFieldState.empty
+          : IqFieldState.valid;
+    }
     if (_isText && (forced == null || forced == IqFieldState.empty)) {
       return _focus.hasFocus ? IqFieldState.active : IqFieldState.empty;
     }

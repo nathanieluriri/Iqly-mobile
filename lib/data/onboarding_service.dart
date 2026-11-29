@@ -7,10 +7,8 @@ import 'live/live_onboarding_service.dart';
 import 'live/live_repository.dart';
 import 'reference_data.dart';
 
-/// Contributors must be 18 or older (answer 10).
 const minimumAge = 18;
 
-/// Whether someone born on [born] is [minimumAge] or older on [today].
 bool isAdult(DateTime? born, [DateTime? today]) {
   if (born == null) return false;
   final now = today ?? DateTime.now();
@@ -18,11 +16,9 @@ bool isAdult(DateTime? born, [DateTime? today]) {
   return !birthday.isAfter(DateTime(now.year, now.month, now.day));
 }
 
-/// What first run collects. Option fields hold the API values from
-/// [Reference]; state and university are stored by name, as the web profile
-/// does.
 class OnboardingProfile {
   const OnboardingProfile({
+    String? occupation,
     List<String>? occupations,
     this.country = 'NG',
     this.stateOfOrigin,
@@ -47,9 +43,15 @@ class OnboardingProfile {
     this.heardAbout,
     this.termsAccepted = false,
     this.gender,
-  }) : occupations = occupations ?? const <String>[];
+  }) : _singleOccupation = occupation,
+       _occupations = occupations ?? const <String>[];
 
-  final List<String> occupations;
+  final String? _singleOccupation;
+  final List<String> _occupations;
+
+  List<String> get occupations => _occupations.isNotEmpty
+      ? _occupations
+      : [if (_singleOccupation != null) _singleOccupation!];
 
   String? get occupation => occupations.firstOrNull;
 
@@ -184,7 +186,8 @@ class OnboardingProfile {
   );
 
   OnboardingProfile keeping({
-    required bool keepStudy,
+    required bool keepEducation,
+    required bool keepUniversity,
     required bool keepWork,
   }) => OnboardingProfile(
     occupations: occupations,
@@ -192,8 +195,8 @@ class OnboardingProfile {
     stateOfOrigin: stateOfOrigin,
     state: state,
     city: city,
-    education: keepStudy ? education : null,
-    university: keepStudy ? university : null,
+    education: keepEducation ? education : null,
+    university: keepUniversity ? university : null,
     interests: interests,
     otherInterest: otherInterest,
     dateOfBirth: dateOfBirth,
@@ -230,7 +233,7 @@ class OnboardingProfile {
         state: state,
         city: city,
         education: education,
-        university: Reference.namesUniversity(occupation, education)
+        university: occupations.contains('student') && education != 'ssce'
             ? university
             : null,
         interests: interests,
@@ -253,13 +256,9 @@ class OnboardingProfile {
       );
 }
 
-/// Sends the first-run answers to the contributor's profile.
 abstract class OnboardingService {
-  /// How long finishing first run waits for Start here's briefs before it
-  /// goes on without them.
   static const briefsWait = Duration(seconds: 2);
 
-  /// [skipped] when first run ended on Skip for now.
   Future<void> saveProfile(OnboardingProfile profile, {bool skipped = false});
 }
 
@@ -273,8 +272,6 @@ class DemoOnboardingService implements OnboardingService {
       Future<void>.delayed(delay);
 }
 
-/// First run in a live launch that pauses the profile: the answers stay on
-/// the phone, in the draft, and nothing pretends they reached the account.
 class PausedOnboardingService implements OnboardingService {
   const PausedOnboardingService();
 
@@ -283,8 +280,6 @@ class PausedOnboardingService implements OnboardingService {
       Future.error(const FeaturePaused(LiveFeature.profile));
 }
 
-/// The demo in a preview launch; in a live one the API's outbox, or a
-/// refusal while the profile is paused.
 final onboardingServiceProvider = Provider<OnboardingService>((ref) {
   if (ref.watch(liveModeProvider).isPreview) {
     return const DemoOnboardingService();
@@ -298,9 +293,6 @@ final onboardingServiceProvider = Provider<OnboardingService>((ref) {
   );
 });
 
-/// Whether first run asks for a gender and Your details shows it: in the
-/// preview, and on an API whose health says `genderRequired` (contract
-/// 14.2). Without it the app behaves as before.
 final genderAskedProvider = Provider<bool>((ref) {
   final mode = ref.watch(liveModeProvider);
   return mode.isPreview || mode.isLive(LiveFeature.genderRequired);

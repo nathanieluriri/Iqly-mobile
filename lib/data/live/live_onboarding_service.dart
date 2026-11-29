@@ -1,11 +1,6 @@
 import '../onboarding_service.dart';
 import 'live_account.dart';
 
-/// The `POST /me/onboarding` body for [answers] (contract 3.1). What the API
-/// would refuse goes as unanswered, so the other answers still land: a date
-/// of birth under 18 on [today] (the About you step it leaves unanswered)
-/// and a phone number of the wrong length. Typed words are cut to the
-/// API's limits.
 Map<String, Object?> onboardingBody(
   OnboardingProfile answers, {
   required DateTime today,
@@ -63,20 +58,16 @@ String _cut(String text, int limit) {
   return trimmed.length > limit ? trimmed.substring(0, limit) : trimmed;
 }
 
-/// [OnboardingService] on the API: the answers queue in the outbox as one
-/// `POST /me/onboarding`, and newer answers replace any still waiting.
 class LiveOnboardingService implements OnboardingService {
   LiveOnboardingService(
     this.link, {
     DateTime Function()? clock,
     this.askGender = false,
-  }) : _clock = clock ?? DateTime.now;
+  }) : _clock = clock ?? DateTime.now();
 
   final AccountLink link;
-
-  /// Health's `genderRequired`: first run sends the gender it asked.
-  final bool askGender;
   final DateTime Function() _clock;
+  final bool askGender;
 
   @override
   Future<void> saveProfile(OnboardingProfile profile, {bool skipped = false}) =>

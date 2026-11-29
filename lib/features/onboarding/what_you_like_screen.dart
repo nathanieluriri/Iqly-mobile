@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/motion.dart';
 import '../../data/reference_data.dart';
+import '../../core/motion.dart';
 import '../../theme/theme.dart';
 import '../../ui/chip.dart';
 import '../../ui/field.dart';
+import '../../ui/toast.dart';
 import 'done_screen.dart';
 import 'onboarding_draft.dart';
+import 'onboarding_flow.dart';
 import 'onboarding_layout.dart';
 
 /// Figma chip labels are shorter than the shipped option labels; the stored
@@ -29,11 +31,8 @@ const interestChipLabels = {
   'other': 'Other',
 };
 
-/// B11 · Step 3 · What you like (188:8390, with the 2 or 3 rule frames
-/// 1284:68479 to 1284:90430): interests order the feed. Finish stays off
-/// until 2 or 3 are picked, and while Other is picked without its words;
-/// Finish and Skip for now end first run. Start here's briefs load while the
-/// interests are picked, so the hand-off rarely waits for them.
+/// Interests order the feed. Continue stays off until 2 or 3 are picked,
+/// and while Other is picked without its words.
 class WhatYouLikeScreen extends ConsumerWidget {
   const WhatYouLikeScreen({super.key});
 
@@ -44,14 +43,12 @@ class WhatYouLikeScreen extends ConsumerWidget {
     final draft = ref.read(onboardingDraftProvider.notifier);
     return OnboardingStepScaffold(
       step: OnboardingStep.whatYouLike.mark,
-      title: 'Skills & interests',
-      caption: 'Select areas you are proficient in. Choose as many as apply.',
+      title: 'What are you into?',
+      caption: interestsCaption,
       onBack: () => leaveToPrevious(context, ref, OnboardingStep.whatYouLike),
       onSkip: () => finishOnboarding(context, ref, skipped: true),
       onNext: () => goToNextStep(context, ref, OnboardingStep.whatYouLike),
-      nextEnabled:
-          OnboardingDraft.interestsComplete(profile) &&
-          profile.heardAbout != null,
+      nextEnabled: OnboardingDraft.interestsComplete(profile),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -64,26 +61,6 @@ class WhatYouLikeScreen extends ConsumerWidget {
             value: profile.otherInterest,
             onChanged: draft.setOtherInterest,
           ),
-          const SizedBox(height: IqSpace.s6),
-          Text(
-            'How did you hear about iQLY?',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: IqSpace.s3),
-          Wrap(
-            spacing: IqSpace.s2,
-            runSpacing: IqSpace.s2,
-            children: [
-              for (final option in Reference.heardAbout)
-                IqChip(
-                  label: option.label,
-                  state: profile.heardAbout == option.value
-                      ? IqChipState.selected
-                      : IqChipState.standard,
-                  onChanged: (_) => draft.setHeardAbout(option.value),
-                ),
-            ],
-          ),
         ],
       ),
     );
@@ -91,9 +68,17 @@ class WhatYouLikeScreen extends ConsumerWidget {
 }
 
 const interestsCaption =
-    'Select areas you are proficient in. Choose as many as apply.';
+    'Pick ${OnboardingDraft.minInterests} or ${OnboardingDraft.maxInterests}';
 
-class InterestChips extends StatelessWidget {
+/// The words for a 4th pick, shown in the Error toast.
+const interestLimitMessage =
+    'Max ${OnboardingDraft.maxInterests} interests. Unselect one first.';
+
+/// The 13 interest chips, shared with Profile's interests sheet. Up to
+/// [OnboardingDraft.maxInterests] can be picked: a further tap is refused
+/// with a shake, the chip's error flash, the error haptic and a toast, and
+/// [onToggle] is not called.
+class InterestChips extends StatefulWidget {
   const InterestChips({
     super.key,
     required this.selected,
@@ -104,20 +89,70 @@ class InterestChips extends StatelessWidget {
   final void Function(String value) onToggle;
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: IqSpace.s2,
-    runSpacing: IqSpace.s2,
-    children: [
-      for (final option in Reference.interests)
-        IqChip(
-          label: interestChipLabels[option.value] ?? option.label,
-          state: selected.contains(option.value)
-              ? IqChipState.selected
-              : IqChipState.standard,
-          onChanged: (_) => onToggle(option.value),
-        ),
-    ],
-  );
+  State<InterestChips> createState() => _InterestChipsState();
+}
+
+class _InterestChipsState extends State<InterestChips>
+    with SingleTickerProviderStateMixin {
+  final _shakes = <String, int>{};
+  String? _refused;
+  late final AnimationController _flash = AnimationController(
+    vsync: this,
+    duration: IqDurations.refused,
+    animationBehavior: AnimationBehavior.preserve,
+  )..addStatusListener(_flashEnded);
+
+  void _flashEnded(AnimationStatus status) {
+    if (status == AnimationStatus.completed && mounted) {
+      setState(() => _refused = null);
+    }
+  }
+
+  bool get _full => widget.selected.length >= OnboardingDraft.maxInterests;
+
+  void _tap(String value) {
+    if (widget.selected.contains(value) || !_full) {
+      return widget.onToggle(value);
+    }
+    setState(() {
+      _shakes[value] = (_shakes[value] ?? 0) + 1;
+      _refused = value;
+    });
+    _flash.forward(from: 0);
+    IqHaptics.error.play();
+    IqToast.show(context, interestLimitMessage, kind: IqToastKind.error);
+  }
+
+  @override
+  void dispose() {
+    _flash.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: IqSpace.s2,
+      runSpacing: IqSpace.s2,
+      children: [
+        for (final option in Reference.interests)
+          Shake(
+            trigger: _shakes[option.value] ?? 0,
+            child: IqChip(
+              label: interestChipLabels[option.value] ?? option.label,
+              state: widget.selected.contains(option.value)
+                  ? IqChipState.selected
+                  : IqChipState.standard,
+              refused: _refused == option.value,
+              haptic: _full && !widget.selected.contains(option.value)
+                  ? null
+                  : IqHaptics.select,
+              onChanged: (_) => _tap(option.value),
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 /// The Other interest's words (Exp/Field, frame 1284:90430): it opens under
