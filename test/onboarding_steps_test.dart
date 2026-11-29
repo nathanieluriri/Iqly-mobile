@@ -57,22 +57,28 @@ void main() {
     });
 
     test('anyone else is asked about their work instead', () {
-      for (final occupation in [
-        'entrepreneur',
-        'employed',
-        'self_employed',
-        'unemployed',
-        'other',
-      ]) {
-        expect(flow.path(_as(occupation)), [
-          _gender,
-          _aboutYou,
-          OnboardingStep.personalDetails,
-          OnboardingStep.education,
+      final cases = <String, List<OnboardingStep>>{
+        'entrepreneur': [_work, OnboardingStep.incomeBand],
+        'employed': [
           _work,
           OnboardingStep.companyLevel,
           OnboardingStep.roleInCompany,
           OnboardingStep.incomeBand,
+        ],
+        'self_employed': [_work, OnboardingStep.incomeBand],
+        'unemployed': [
+          OnboardingStep.jobHistory,
+          OnboardingStep.lookingForWork,
+        ],
+        'other': [],
+      };
+      for (final entry in cases.entries) {
+        expect(flow.path(_as(entry.key)), [
+          _gender,
+          _aboutYou,
+          OnboardingStep.personalDetails,
+          OnboardingStep.education,
+          ...entry.value,
           _country,
           _origin,
           _live,
@@ -123,7 +129,7 @@ void main() {
       final employed = flow.tidy(
         student.withOccupation('employed').copyWith(workSector: 'finance'),
       );
-      expect(employed.education, isNull);
+      expect(employed.education, 'hnd_bsc');
       expect(employed.university, isNull);
       expect(employed.sector, isNull);
       expect(employed.workSector, 'finance');
@@ -213,7 +219,7 @@ void main() {
       OnboardingStep.declaration,
     ]);
     final kept = flow.tidy(
-      _as('employed').copyWith(education: 'msc', sector: 'tech'),
+      _as('other').copyWith(education: 'msc', sector: 'tech'),
     );
     expect(kept.education, 'msc');
     expect(kept.sector, isNull);

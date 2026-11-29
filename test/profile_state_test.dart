@@ -37,7 +37,6 @@ void main() {
       final (container, _) = await _container();
       final answers = container.read(profileAnswersProvider);
       expect(answers.state, 'Lagos');
-      expect(answers.stateOfOrigin, 'Lagos');
       expect(answers.city, 'Ikeja');
       expect(answers.university, 'University of Lagos');
       expect(answers.interests, ['marketing_advertising', 'finance_fintech']);

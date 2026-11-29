@@ -19,9 +19,15 @@ class StateOfOriginScreen extends ConsumerStatefulWidget {
 }
 
 class _StateOfOriginScreenState extends ConsumerState<StateOfOriginScreen> {
-  late final _origin = TextEditingController(
-    text: ref.read(onboardingDraftProvider).profile.stateOfOrigin ?? '',
-  );
+  late final TextEditingController _origin;
+
+  @override
+  void initState() {
+    super.initState();
+    _origin = TextEditingController(
+      text: ref.read(onboardingDraftProvider).profile.stateOfOrigin ?? '',
+    );
+  }
 
   static List<RefOption> _options(OnboardingProfile profile) => [
     for (final region

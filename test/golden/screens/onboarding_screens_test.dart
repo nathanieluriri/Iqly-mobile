@@ -174,7 +174,7 @@ void main() {
   testWidgets('188:8340 Step 2 University search', (tester) async {
     final prefs = await onboardingPrefs(draft: sampleWhereYouStudied);
     await pumpOnboardingScreen(tester, prefs, const WhereYouStudiedScreen());
-    await tester.tap(find.text('Search universities'));
+    await tester.tap(find.text('Search institutions'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Lag');
     await tester.pumpAndSettle();

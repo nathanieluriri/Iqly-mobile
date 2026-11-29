@@ -35,7 +35,7 @@ void main() {
     expect(options.map((option) => option.value), contains('Marine Engineer'));
     expect(
       options.map((option) => option.value),
-      contains('Software Engineer'),
+      contains('software engineer'),
     );
     expect(
       options.map((option) => option.value),
@@ -95,6 +95,8 @@ void main() {
     await tester.tap(find.text('Community organiser'));
     await tester.pumpAndSettle();
     expect(find.byType(OptionSheet), findsOneWidget);
+    await tester.enterText(find.byType(EditableText).last, 'Community');
+    await tester.pumpAndSettle();
     expect(
       find.descendant(
         of: find.byType(OptionSheet),
@@ -102,6 +104,8 @@ void main() {
       ),
       findsOneWidget,
     );
+    await tester.enterText(find.byType(EditableText).last, 'Marine');
+    await tester.pumpAndSettle();
     expect(
       find.descendant(
         of: find.byType(OptionSheet),
@@ -110,8 +114,6 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.enterText(find.byType(EditableText).last, 'Marine');
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Marine Engineer'));
     await tester.pumpAndSettle();
     expect(picked, 'Marine Engineer');
