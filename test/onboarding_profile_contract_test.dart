@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:iqly/data/live/live_onboarding_service.dart';
-import 'package:iqly/data/onboarding_service.dart';
+
+import '../lib/data/live/live_onboarding_service.dart';
+import '../lib/data/onboarding_service.dart';
 
 void main() {
   test('skipped onboarding sends no consent', () {
