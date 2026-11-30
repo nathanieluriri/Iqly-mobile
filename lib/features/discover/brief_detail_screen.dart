@@ -23,7 +23,6 @@ import '../../ui/skeleton.dart';
 import '../../ui/switch.dart';
 import '../../ui/top_bar.dart';
 import '../submissions/submissions_routes.dart';
-import '../submit/start_requirements_sheet.dart';
 import 'business_art.dart';
 import 'discover_routes.dart';
 import 'discover_state.dart';
@@ -178,12 +177,9 @@ class _ActionBar extends ConsumerWidget {
             : 'Start your submission',
         width: double.infinity,
         disabled: closed || outside || full,
-        onTap: () async {
+        onTap: () {
           if (closed || outside || full) return;
-          final ready = await showStartRequirementsSheet(context, brief);
-          if (ready && context.mounted) {
-            context.open(Routes.submitTo(brief.id));
-          }
+          context.open(Routes.submitTo(brief.id));
         },
       );
     }

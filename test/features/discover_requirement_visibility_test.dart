@@ -60,7 +60,7 @@ void main() {
     expect(_card('A tagline for a solar kiosk network'), findsOneWidget);
   });
 
-  testWidgets('phone Start opens requirements instead of submit', (
+  testWidgets('phone Start opens the submission before qualification', (
     tester,
   ) async {
     await pumpApp(
@@ -75,9 +75,8 @@ void main() {
     expect(find.byType(BriefDetailScreen), findsOneWidget);
     await tester.tap(find.text('Start your submission'));
     await tester.pumpAndSettle();
-    expect(find.byType(StartRequirementsSheet), findsOneWidget);
-    expect(find.text('Proceed to qualification'), findsOneWidget);
-    expect(find.byType(SubmitScreen), findsNothing);
+    expect(find.byType(SubmitScreen), findsOneWidget);
+    expect(find.byType(StartRequirementsSheet), findsNothing);
   });
 
   testWidgets('tablet Discover shows unstarted briefs before qualification', (
