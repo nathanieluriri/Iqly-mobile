@@ -5,7 +5,7 @@ import '../theme/theme.dart';
 import 'icon.dart';
 import 'pressable.dart';
 
-enum IqBannerKind { urgent, offline, error }
+enum IqBannerKind { urgent, offline, error, warning, info, neutral }
 
 /// Exp/Banner: a marker strip at the top of a list, one sentence and one
 /// action. It slides down from under the top bar on appear (240 ms
@@ -131,6 +131,27 @@ class _Strip extends StatelessWidget {
         IqColors.err,
         'Couldn’t load activations.',
         'Try again',
+      ),
+      IqBannerKind.warning => (
+        IqColors.warnSoft,
+        IqIcons.info,
+        IqColors.warn,
+        'Action needed',
+        'Review',
+      ),
+      IqBannerKind.info => (
+        IqColors.infoSoft,
+        IqIcons.info,
+        IqColors.info,
+        'For your information',
+        'View',
+      ),
+      IqBannerKind.neutral => (
+        IqColors.panel,
+        IqIcons.info,
+        IqColors.fg2,
+        'Status unavailable',
+        'Open',
       ),
     };
     final glyph = IqIcon(icon, size: 22, color: ink);

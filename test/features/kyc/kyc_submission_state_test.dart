@@ -90,7 +90,7 @@ void main() {
   test('Discover KYC copy covers submission and withdrawal requirements', () {
     expect(
       kycNudgeCopy(status: _status(), surface: KycNudgeSurface.discover)?.title,
-      'Verify to submit and withdraw',
+      'Complete KYC',
     );
     expect(
       kycNudgeCopy(
@@ -118,7 +118,7 @@ void main() {
         ),
         surface: KycNudgeSurface.discover,
       )?.title,
-      'Verify to withdraw',
+      'Complete KYC',
     );
   });
 
@@ -128,7 +128,7 @@ void main() {
         error: const KycRefused(KycProblem.unavailable),
         surface: KycNudgeSurface.discover,
       )?.title,
-      'Verification status unavailable',
+      'KYC status unavailable',
     );
   });
 
