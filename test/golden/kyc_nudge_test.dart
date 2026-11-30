@@ -23,7 +23,10 @@ void main() {
     await expectComponentGolden(
       tester,
       'kyc_nudge_warning',
-      const KycNudge(status: _unverified),
+      const Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [KycNudge(status: _unverified)],
+      ),
       size: const Size(358, 60),
     );
   });
@@ -32,7 +35,10 @@ void main() {
     await expectComponentGolden(
       tester,
       'kyc_nudge_info',
-      const KycNudge(status: _inReview),
+      const Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [KycNudge(status: _inReview)],
+      ),
       size: const Size(358, 60),
     );
   });
@@ -41,9 +47,14 @@ void main() {
     await expectComponentGolden(
       tester,
       'kyc_nudge_neutral',
-      const KycNudge(
-        status: null,
-        error: KycRefused(KycProblem.unavailable),
+      const Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          KycNudge(
+            status: null,
+            error: KycRefused(KycProblem.unavailable),
+          ),
+        ],
       ),
       size: const Size(358, 60),
     );

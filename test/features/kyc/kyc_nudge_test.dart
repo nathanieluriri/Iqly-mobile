@@ -38,7 +38,9 @@ Future<void> _pumpNudge(
   await tester.pumpWidget(
     MaterialApp(
       home: Scaffold(
-        body: KycNudge(status: status, error: error),
+        body: Column(
+          children: [KycNudge(status: status, error: error)],
+        ),
       ),
     ),
   );
@@ -92,10 +94,7 @@ void main() {
   });
 
   testWidgets('unavailable KYC uses a grey information banner', (tester) async {
-    await _pumpNudge(
-      tester,
-      error: const KycRefused(KycProblem.unavailable),
-    );
+    await _pumpNudge(tester, error: const KycRefused(KycProblem.unavailable));
 
     expect(find.text('KYC status unavailable'), findsOneWidget);
     expect(find.text('Now'), findsOneWidget);
