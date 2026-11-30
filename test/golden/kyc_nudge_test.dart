@@ -50,10 +50,7 @@ void main() {
       const Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          KycNudge(
-            status: null,
-            error: KycRefused(KycProblem.unavailable),
-          ),
+          KycNudge(status: null, error: KycRefused(KycProblem.unavailable)),
         ],
       ),
       size: const Size(358, 60),
