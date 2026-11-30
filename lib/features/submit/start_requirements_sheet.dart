@@ -156,7 +156,7 @@ class _StartRequirementsSheetState
                       switch (requirement) {
                         case StartRequirement.qualification:
                         case StartRequirement.qualificationResume:
-                          context.open(Routes.assessment);
+                          context.open(Routes.assessment, extra: true);
                         case StartRequirement.kyc:
                           context.open(Routes.kyc);
                         case StartRequirement.kycUnavailable:

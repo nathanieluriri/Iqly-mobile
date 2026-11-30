@@ -108,6 +108,7 @@ bool detailShown(DetailField field, OnboardingProfile answers) =>
         answers.education,
       ),
       DetailField.gender => OnboardingFlow.askGender,
+      DetailField.stateOfOrigin => false,
       _ => true,
     };
 

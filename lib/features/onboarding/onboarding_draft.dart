@@ -41,11 +41,6 @@ List<({String key, String label})> missingProfileQuestions(
   ask('dateOfBirth', 'Date of birth', isAdult(profile.dateOfBirth));
   ask('country', 'Country', profile.country.trim().isNotEmpty);
   ask(
-    'stateOfOrigin',
-    'State of origin',
-    profile.stateOfOrigin?.trim().isNotEmpty ?? false,
-  );
-  ask(
     'stateOfResidence',
     'State of residence',
     profile.state?.trim().isNotEmpty ?? false,

@@ -47,6 +47,9 @@ const assessmentIntro = (
   body: 'Twenty questions in four parts. Get enough right and you can take on challenges.',
 );
 
+const assessmentSubmissionBody =
+    'Finish this test to qualify for challenges and submit your response.';
+
 /// Discover row copy. Hidden after a pass or during a wait so nobody is
 /// invited to retake.
 AssessmentNudgeCopy? assessmentNudge(AssessmentAccess? access) {

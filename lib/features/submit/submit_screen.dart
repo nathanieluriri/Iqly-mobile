@@ -31,7 +31,6 @@ import '../submissions/submissions_routes.dart';
 import '../submissions/submissions_state.dart';
 import 'brief_sheet.dart';
 import 'more_sheet.dart';
-import 'start_requirements.dart';
 import 'start_requirements_sheet.dart';
 import 'submit_header.dart';
 import 'submit_sent.dart';
@@ -73,20 +72,6 @@ class SubmitScreen extends ConsumerWidget {
       submitOpeningProvider(briefId),
       (_, next) => _openSubmitted(context, ref, next.value),
     );
-    final requirement = resolveStartRequirements(
-      ref.watch(assessmentAccessProvider),
-      ref.watch(kycControllerProvider),
-    );
-    final open = opening.value;
-    if (requirement != StartRequirement.ready &&
-        open?.block != SubmitBlock.alreadySubmitted &&
-        open?.brief != null) {
-      return _RequirementGate(
-        brief: open!.brief!,
-        onClose: () => leaveSubmit(context, briefId),
-      );
-    }
-
     final Widget body;
     if (opening.value case final open? when !drafts.isLoading) {
       final brief = open.brief;
@@ -704,22 +689,4 @@ class _LoadFailed extends StatelessWidget {
       ),
     );
   }
-}
-
-class _RequirementGate extends StatelessWidget {
-  const _RequirementGate({required this.brief, required this.onClose});
-
-  final Brief brief;
-  final VoidCallback onClose;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: IqColors.bg,
-    body: SafeArea(
-      child: Align(
-        alignment: Alignment.bottomCenter,
-        child: StartRequirementsSheet(brief: brief, onClose: onClose),
-      ),
-    ),
-  );
 }
