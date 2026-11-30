@@ -81,8 +81,8 @@ void main() {
     await pumpLiveLaunch(tester, Routes.home, api: FakeApi().api(), kyc: kyc);
     await tester.pumpAndSettle();
     expect(find.byType(KycNudge), findsOneWidget);
-    expect(find.text('Verify to submit and withdraw'), findsOneWidget);
-    await tester.tap(find.text('Verify to submit and withdraw'));
+    expect(find.text('Complete KYC'), findsOneWidget);
+    await tester.tap(find.text('Now'));
     await tester.pumpAndSettle();
     expect(find.byType(KycSheet), findsOneWidget);
   });

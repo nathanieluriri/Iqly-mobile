@@ -41,10 +41,57 @@ on:
         options:
           - full
           - patch
+      verify_only:
+        description: Verify KYC banner changes without publishing
+        type: boolean
+        required: false
+        default: false
 
 jobs:
+  verify:
+    if: inputs.verify_only
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          cache: true
+      - run: flutter pub get
+      - name: Format Dart sources
+        run: dart format lib test tool
+      - name: Check design tokens
+        run: dart run tool/gen_tokens.dart --check
+      - name: Analyze Dart and Flutter
+        run: flutter analyze --no-fatal-infos
+      - name: Run KYC and requirement tests
+        run: >-
+          flutter test
+          test/features/kyc/kyc_nudge_test.dart
+          test/features/kyc/kyc_flow_test.dart
+          test/features/kyc/kyc_submission_state_test.dart
+          test/features/requirement_navigation_test.dart
+          test/features/submit/start_requirements_test.dart
+          test/features/submit/start_requirements_sheet_test.dart
+      - name: Update KYC banner goldens
+        run: >-
+          flutter test --update-goldens
+          test/golden/banner_test.dart
+          test/golden/kyc_nudge_test.dart
+      - name: Capture changes
+        if: always()
+        run: |
+          git add -N test/golden
+          git diff --binary > "$RUNNER_TEMP/kyc-banner.patch"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kyc-banner-patch
+          path: ${{ runner.temp }}/kyc-banner.patch
+          if-no-files-found: error
+
   android:
-    if: inputs.platforms != 'ios'
+    if: ${{ !inputs.verify_only && inputs.platforms != 'ios' }}
     runs-on: ubuntu-latest
     env:
       SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
@@ -115,7 +162,7 @@ jobs:
           IQLY_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
 
   ios:
-    if: inputs.platforms != 'android'
+    if: ${{ !inputs.verify_only && inputs.platforms != 'android' }}
     runs-on: xcode-27
     env:
       SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
