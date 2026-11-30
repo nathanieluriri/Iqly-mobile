@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:iqly_mobile/data/api_client.dart';
 import 'package:iqly_mobile/data/assessment_data.dart';
 import 'package:iqly_mobile/data/assessment_service.dart';
 import 'package:iqly_mobile/data/kyc_service.dart';
 import 'package:iqly_mobile/data/token_store.dart';
 import 'package:iqly_mobile/features/assessments/assessment_screen.dart';
-import 'package:iqly_mobile/features/discover/brief_detail_screen.dart';
 import 'package:iqly_mobile/features/discover/home_screen.dart';
 import 'package:iqly_mobile/features/kyc/kyc_controller.dart';
 import 'package:iqly_mobile/features/kyc/kyc_routes.dart';
@@ -26,15 +26,15 @@ class _Assessment extends AssessmentAccessController {
   AssessmentAccessState build() => initial;
 }
 
-class _PassedService extends AssessmentService {
-  _PassedService() : super(ApiClient(tokens: MemoryTokenStore()));
+class _NeededService extends AssessmentService {
+  _NeededService() : super(ApiClient(tokens: MemoryTokenStore()));
 
   @override
   Future<AssessmentAccess> access() async => const AssessmentAccess(
-    canTake: false,
+    canTake: true,
     canResume: false,
-    canAccessChallenges: true,
-    state: 'passed',
+    canAccessChallenges: false,
+    state: 'needed',
   );
 }
 
@@ -75,33 +75,30 @@ KycState _kyc({int tier = 0, bool verified = false}) => KycState(
 );
 
 void main() {
-  testWidgets('qualification pass returns to the brief that opened it', (
+  testWidgets('qualification explains the submission requirement', (
     tester,
   ) async {
     await pumpApp(
       tester,
-      Routes.brief('c2'),
+      Routes.home,
       overrides: [
-        ...discoverOverrides(),
-        assessmentAccessProvider.overrideWith(() => _Assessment(_denied())),
-        assessmentServiceProvider.overrideWithValue(_PassedService()),
+        assessmentServiceProvider.overrideWithValue(_NeededService()),
       ],
     );
-    expect(find.byType(BriefDetailScreen), findsOneWidget);
-    await tester.tap(find.text('Start your submission'));
-    await tester.pumpAndSettle();
-    expect(find.byType(StartRequirementsSheet), findsOneWidget);
-    await tester.tap(find.text('Proceed to qualification'));
+    GoRouter.of(
+      tester.element(find.byType(HomeScreen)),
+    ).push<void>(Routes.assessment, extra: true);
     await tester.pumpAndSettle();
     expect(find.byType(AssessmentScreen), findsOneWidget);
-    await tester.tap(find.text('See briefs'));
-    await tester.pumpAndSettle();
-    expect(find.byType(AssessmentScreen), findsNothing);
-    expect(find.byType(BriefDetailScreen), findsOneWidget);
-    expect(find.byType(HomeScreen), findsNothing);
+    expect(
+      find.text(
+        'Finish this test to qualify for challenges and submit your response.',
+      ),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('direct submit shows qualification instead of the form', (
+  testWidgets('direct submit opens the form before qualification', (
     tester,
   ) async {
     await pumpApp(
@@ -113,11 +110,10 @@ void main() {
       ],
     );
     expect(find.byType(SubmitScreen), findsOneWidget);
-    expect(find.byType(StartRequirementsSheet), findsOneWidget);
-    expect(find.text('Proceed to qualification'), findsOneWidget);
+    expect(find.byType(StartRequirementsSheet), findsNothing);
   });
 
-  testWidgets('direct submit shows KYC after qualification', (tester) async {
+  testWidgets('direct submit opens the form before KYC', (tester) async {
     await pumpApp(
       tester,
       Routes.submitTo('c2'),
@@ -127,8 +123,8 @@ void main() {
         kycControllerProvider.overrideWith(() => _Kyc(_kyc())),
       ],
     );
-    expect(find.byType(StartRequirementsSheet), findsOneWidget);
-    expect(find.text('Proceed to verification'), findsOneWidget);
+    expect(find.byType(SubmitScreen), findsOneWidget);
+    expect(find.byType(StartRequirementsSheet), findsNothing);
   });
 
   testWidgets('the KYC route uses the pop-on-complete screen', (tester) async {
