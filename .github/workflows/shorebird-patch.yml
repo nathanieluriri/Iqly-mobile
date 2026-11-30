@@ -69,7 +69,11 @@ jobs:
             exit 1
           fi
       - run: dart run tool/gen_tokens.dart --check
-      - run: dart format --output=none --set-exit-if-changed lib test tool
+      - name: Show formatter diff
+        run: |
+          dart format --output=show test/features/requirement_navigation_test.dart > "$RUNNER_TEMP/requirement_navigation_formatted.dart"
+          diff -u test/features/requirement_navigation_test.dart "$RUNNER_TEMP/requirement_navigation_formatted.dart" || true
+          exit 1
       - run: flutter analyze --no-fatal-infos
       - name: Run Flutter tests
         env:
