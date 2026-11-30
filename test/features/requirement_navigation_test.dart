@@ -81,11 +81,12 @@ void main() {
     await pumpApp(
       tester,
       Routes.home,
-      overrides: [assessmentServiceProvider.overrideWithValue(_NeededService())],
+      overrides: [
+        assessmentServiceProvider.overrideWithValue(_NeededService()),
+      ],
     );
-    GoRouter.of(
-      tester.element(find.byType(HomeScreen)),
-    ).push<void>(Routes.assessment, extra: true);
+    GoRouter.of(tester.element(find.byType(HomeScreen)))
+        .push<void>(Routes.assessment, extra: true);
     await tester.pumpAndSettle();
     expect(find.byType(AssessmentScreen), findsOneWidget);
     expect(
