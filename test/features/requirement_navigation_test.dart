@@ -81,9 +81,7 @@ void main() {
     await pumpApp(
       tester,
       Routes.home,
-      overrides: [
-        assessmentServiceProvider.overrideWithValue(_NeededService()),
-      ],
+      overrides: [assessmentServiceProvider.overrideWithValue(_NeededService())],
     );
     GoRouter.of(
       tester.element(find.byType(HomeScreen)),
