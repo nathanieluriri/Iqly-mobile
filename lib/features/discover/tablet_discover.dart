@@ -24,10 +24,10 @@ import '../../ui/pressable.dart';
 import '../../ui/ticket_card.dart';
 import '../../ui/web_filter_option.dart';
 import '../../ui/web_range_field.dart';
-import '../assessments/assessment_nudge.dart';
 import '../drafts/drafts_state.dart';
 import '../kyc/kyc_controller.dart';
 import '../kyc/kyc_nudge.dart';
+import '../onboarding/setup_nudge.dart';
 import '../shell/tablet_page.dart';
 import '../shell/tablet_popover.dart';
 import 'business_art.dart';
@@ -154,16 +154,20 @@ class _TabletDiscoverState extends ConsumerState<TabletDiscover> {
           constraints: const BoxConstraints(maxWidth: 760),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: IqSpace.s4),
-            child: KycNudge(
-              status: kyc,
-              error: kycState.error,
-              gap: IqSpace.s3,
+            child: Column(
+              children: [
+                KycNudge(
+                  status: kyc,
+                  error: kycState.error,
+                  gap: IqSpace.s3,
+                ),
+                const SetupNudge(),
+              ],
             ),
           ),
         ),
       ),
       toolbar,
-      const AssessmentNudge(),
       if (chips.isNotEmpty)
         Wrap(
           spacing: IqSpace.s2,

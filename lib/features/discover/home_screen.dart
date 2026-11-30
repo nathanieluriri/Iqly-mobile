@@ -46,9 +46,6 @@ import '../polls/polls_routes.dart';
 import '../polls/polls_state.dart';
 import '../polls/quick_poll_tile.dart';
 import '../drafts/drafts_state.dart';
-import '../../data/assessment_data.dart';
-import '../../data/assessment_service.dart';
-import '../assessments/assessment_nudge.dart';
 import '../onboarding/setup_nudge.dart';
 import '../onboarding/setup_nudge_state.dart';
 import '../withdrawals/payout_arrival.dart';
@@ -185,7 +182,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     }
     refreshUnseenOn(ref);
     unawaited(ref.read(accountRefreshProvider)(force: true));
-    unawaited(ref.read(assessmentAccessProvider.notifier).refresh(force: true));
     unawaited(ref.read(kycControllerProvider.notifier).refresh(force: true));
   }
 
@@ -419,10 +415,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final nudge = ref.watch(
       setupNudgeStateProvider.select((state) => state.visible),
     );
-    final assessment = ref.watch(assessmentAccessProvider);
-    final needCheckIn =
-        !assessment.terminalPassed &&
-        assessmentNudge(assessment.access) != null;
     final payout = ref.watch(recentPayoutProvider);
     final kycState = ref.watch(kycControllerProvider);
     final kyc = kycState.status;
@@ -513,7 +505,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                               skeletonOpacity,
                               data,
                               nudge,
-                              needCheckIn,
                               needKyc,
                             ),
                           ),
@@ -586,10 +577,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     Animation<double> skeletonOpacity,
     FeedData? data,
     bool nudge,
-    bool needCheckIn,
     bool needKyc,
   ) {
-    final showNudges = nudge || needCheckIn || needKyc;
+    final showNudges = nudge || needKyc;
     if (phase == GatePhase.waiting) _standing = null;
     if (phase == GatePhase.skeleton) {
       _standing ??= !_proposalsPending && _proposals().isNotEmpty;
@@ -974,9 +964,8 @@ class _DiscoverNudgeSlot extends ConsumerWidget {
     return _inset(
       Column(
         children: [
-          SetupNudge(gap: IqSpace.s3),
           KycNudge(status: kyc.status, error: kyc.error, gap: IqSpace.s3),
-          AssessmentNudge(gap: IqSpace.s3),
+          SetupNudge(),
         ],
       ),
     );

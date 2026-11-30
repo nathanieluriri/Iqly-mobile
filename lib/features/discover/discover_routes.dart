@@ -89,7 +89,10 @@ final discoverRoutes = <RouteBase>[
   ),
   GoRoute(
     path: Routes.assessment,
-    pageBuilder: (context, state) => pushPage(state, const AssessmentScreen()),
+    pageBuilder: (context, state) => pushPage(
+      state,
+      AssessmentScreen(fromSubmission: state.extra == true),
+    ),
   ),
   ...notificationsRoutes,
   ...pollsRoutes,

@@ -18,7 +18,9 @@ import '../../ui/toast.dart';
 import '../../ui/top_bar.dart';
 
 class AssessmentScreen extends ConsumerStatefulWidget {
-  const AssessmentScreen({super.key});
+  const AssessmentScreen({super.key, this.fromSubmission = false});
+
+  final bool fromSubmission;
 
   @override
   ConsumerState<AssessmentScreen> createState() => _AssessmentScreenState();
@@ -157,7 +159,12 @@ class _AssessmentScreenState extends ConsumerState<AssessmentScreen> {
             Expanded(
               child: access == null
                   ? _error != null
-                        ? _Intro(error: _error, busy: _busy, onStart: _start)
+                        ? _Intro(
+                            error: _error,
+                            busy: _busy,
+                            fromSubmission: widget.fromSubmission,
+                            onStart: _start,
+                          )
                         : const Center(child: CircularProgressIndicator())
                   : access.state == 'passed' || session?.status == 'passed'
                   ? _Done(
@@ -186,7 +193,12 @@ class _AssessmentScreenState extends ConsumerState<AssessmentScreen> {
                       onAnswer: (i) => _send(() => _svc!.answer(session.id, i)),
                       onSkip: () => _send(() => _svc!.skip(session.id)),
                     )
-                  : _Intro(error: _error, busy: _busy, onStart: _start),
+                  : _Intro(
+                      error: _error,
+                      busy: _busy,
+                      fromSubmission: widget.fromSubmission,
+                      onStart: _start,
+                    ),
             ),
           ],
         ),
@@ -196,10 +208,16 @@ class _AssessmentScreenState extends ConsumerState<AssessmentScreen> {
 }
 
 class _Intro extends StatelessWidget {
-  const _Intro({required this.onStart, required this.busy, this.error});
+  const _Intro({
+    required this.onStart,
+    required this.busy,
+    required this.fromSubmission,
+    this.error,
+  });
 
   final VoidCallback onStart;
   final bool busy;
+  final bool fromSubmission;
   final String? error;
 
   @override
@@ -225,7 +243,7 @@ class _Intro extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: IqSpace.s4),
             child: Text(
-              assessmentIntro.body,
+              fromSubmission ? assessmentSubmissionBody : assessmentIntro.body,
               textAlign: TextAlign.center,
               style: IqText.body.copyWith(color: IqColors.fg2),
             ),
