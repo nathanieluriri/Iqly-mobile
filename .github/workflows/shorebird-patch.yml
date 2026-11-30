@@ -41,10 +41,43 @@ on:
         options:
           - full
           - patch
+      verify_only:
+        description: Verify the final KYC banner tree without publishing
+        type: boolean
+        required: false
+        default: false
 
 jobs:
+  verify:
+    if: inputs.verify_only
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          cache: true
+      - run: flutter pub get
+      - run: dart run tool/gen_tokens.dart --check
+      - run: dart format --output=none --set-exit-if-changed lib test tool
+      - run: flutter analyze --no-fatal-infos
+      - name: Run KYC and requirement tests
+        run: >-
+          flutter test
+          test/features/kyc/kyc_nudge_test.dart
+          test/features/kyc/kyc_flow_test.dart
+          test/features/kyc/kyc_submission_state_test.dart
+          test/features/requirement_navigation_test.dart
+          test/features/submit/start_requirements_test.dart
+          test/features/submit/start_requirements_sheet_test.dart
+      - name: Compare KYC banner goldens
+        run: >-
+          flutter test
+          test/golden/banner_test.dart
+          test/golden/kyc_nudge_test.dart
+
   android:
-    if: inputs.platforms != 'ios'
+    if: ${{ !inputs.verify_only && inputs.platforms != 'ios' }}
     runs-on: ubuntu-latest
     env:
       SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
@@ -115,7 +148,7 @@ jobs:
           IQLY_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
 
   ios:
-    if: inputs.platforms != 'android'
+    if: ${{ !inputs.verify_only && inputs.platforms != 'android' }}
     runs-on: xcode-27
     env:
       SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
