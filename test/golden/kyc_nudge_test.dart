@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:iqly_mobile/data/kyc_service.dart';
 import 'package:iqly_mobile/features/kyc/kyc_nudge.dart';
@@ -41,6 +42,7 @@ void main() {
       tester,
       'kyc_nudge_neutral',
       const KycNudge(
+        status: null,
         error: KycRefused(KycProblem.unavailable),
       ),
       size: const Size(358, 60),
