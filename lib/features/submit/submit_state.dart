@@ -599,9 +599,13 @@ class SubmitFlowNotifier extends Notifier<SubmitFlow> {
         if (a.status == AttachmentStatus.done) retry(a.file);
       }
     } else if (receipt == null) {
+      final resolvable = result.failure == SubmitFailure.assessmentRequired ||
+          result.failure == SubmitFailure.kycRequired ||
+          result.failure == SubmitFailure.underAge ||
+          result.failure == SubmitFailure.closing;
       state = state.copyWith(
         sending: false,
-        failed: true,
+        failed: !resolvable,
         refusedFile: result.failure == SubmitFailure.fileType,
         files: [
           for (final a in state.files)
