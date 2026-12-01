@@ -256,6 +256,23 @@ jobs:
                   f"internal={detail.get('internalBuildState')}  "
                   f"external={detail.get('externalBuildState')}"
               )
+
+          bundle_ids = get("/v1/bundleIds?filter[identifier]=net.iqly.app")
+          if not bundle_ids.get("data"):
+              raise SystemExit("No bundle ID net.iqly.app found")
+          bundle_id = bundle_ids["data"][0]["id"]
+          caps = get(f"/v1/bundleIds/{bundle_id}/bundleIdCapabilities").get("data") or []
+          print(f"bundle id: {bundle_id} - {len(caps)} capabilities")
+          types = []
+          for cap in caps:
+              attrs = cap.get("attributes") or {}
+              ctype = attrs.get("capabilityType")
+              types.append(ctype)
+              print(f"  - {ctype}  settings={attrs.get('settings')}")
+          if "APPLE_ID_AUTH" in types:
+              print("RESULT: Sign in with Apple (APPLE_ID_AUTH) is ENABLED on net.iqly.app")
+          else:
+              print("RESULT: Sign in with Apple (APPLE_ID_AUTH) is MISSING on net.iqly.app")
           PY
       - name: Remove the key
         if: always()
