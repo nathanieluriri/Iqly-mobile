@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'core/responsive.dart';
 import 'core/session.dart';
 import 'core/tablet_layout.dart';
 import 'core/transitions.dart';
@@ -27,6 +28,7 @@ import 'features/more/more_routes.dart';
 import 'features/onboarding/onboarding_routes.dart';
 import 'features/profile/profile_routes.dart';
 import 'features/referrals/referrals_routes.dart';
+import 'features/shell/tablet_sheet.dart';
 import 'features/splash/splash_screen.dart';
 import 'features/splash/update_screen.dart';
 import 'features/submissions/submissions_routes.dart';
@@ -202,7 +204,17 @@ GoRouter buildRouter({
       ),
       appShellRoute(rootKey),
       ...discoverRoutes,
-      _push(Routes.kyc, const KycScreen()),
+      GoRoute(
+        path: Routes.kyc,
+        pageBuilder: (context, state) => Layout.isTablet(context)
+            ? TabletDialogPage(
+                key: state.pageKey,
+                name: state.name ?? state.path,
+                width: 480,
+                child: const KycScreen(),
+              )
+            : sheetPage(state, const KycScreen(), scrim: IqScrim.sheet),
+      ),
       ..._entryRoutes,
       ...onboardingRoutes,
       ...submissionRoutes,

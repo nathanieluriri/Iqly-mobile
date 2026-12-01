@@ -74,12 +74,17 @@ class KycNudge extends StatelessWidget {
     this.error,
     this.surface = KycNudgeSurface.discover,
     this.gap = 0,
+    this.showNow = true,
   });
 
   final KycStatus? status;
   final KycRefused? error;
   final KycNudgeSurface surface;
   final double gap;
+
+  /// False hides the "Now" action and makes the whole banner open KYC;
+  /// true restores the original action link.
+  final bool showNow;
 
   @override
   Widget build(BuildContext context) {
@@ -97,7 +102,9 @@ class KycNudge extends StatelessWidget {
           kind: kind,
           title: copy?.title ?? 'Complete KYC',
           action: 'Now',
-          onAction: () => context.open(Routes.kyc),
+          showAction: showNow,
+          onAction: showNow ? () => context.open(Routes.kyc) : null,
+          onTap: showNow ? null : () => context.open(Routes.kyc),
         ),
       ),
     );

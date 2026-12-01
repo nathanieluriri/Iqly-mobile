@@ -156,7 +156,12 @@ class _TabletDiscoverState extends ConsumerState<TabletDiscover> {
             padding: const EdgeInsets.symmetric(horizontal: IqSpace.s4),
             child: Column(
               children: [
-                KycNudge(status: kyc, error: kycState.error, gap: IqSpace.s3),
+                KycNudge(
+                  status: kyc,
+                  error: kycState.error,
+                  gap: IqSpace.s3,
+                  showNow: false,
+                ),
                 const SetupNudge(),
               ],
             ),

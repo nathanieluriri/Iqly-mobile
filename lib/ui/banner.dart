@@ -28,6 +28,7 @@ class IqBanner extends StatefulWidget {
     this.action,
     this.showAction = true,
     this.onAction,
+    this.onTap,
     this.visible = true,
     this.margin = EdgeInsets.zero,
   });
@@ -37,6 +38,9 @@ class IqBanner extends StatefulWidget {
   final String? action;
   final bool showAction;
   final VoidCallback? onAction;
+
+  /// Makes the whole strip one tap target (no separate action link).
+  final VoidCallback? onTap;
   final bool visible;
   final EdgeInsetsGeometry margin;
 
@@ -158,7 +162,7 @@ class _Strip extends StatelessWidget {
     // The vertical padding lives on the children so the action's 44 pt hit
     // box fits inside the 46 pt strip without growing it.
     const vertical = EdgeInsets.symmetric(vertical: IqSpace.s3);
-    return Container(
+    final card = Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
@@ -217,6 +221,13 @@ class _Strip extends StatelessWidget {
         ],
       ),
     );
+    return banner.onTap == null
+        ? card
+        : IqPressable(
+            onTap: banner.onTap,
+            semanticLabel: banner.title ?? title,
+            builder: (context, _) => card,
+          );
   }
 }
 

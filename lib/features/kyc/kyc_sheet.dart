@@ -11,7 +11,6 @@ import '../../data/live/live_account.dart' show meProvider;
 import '../../data/kyc_service.dart';
 import '../../theme/theme.dart';
 import '../../ui/banner.dart';
-import '../../ui/brand_logo.dart';
 import '../../ui/button.dart';
 import '../../ui/field.dart';
 import '../../ui/segmented.dart';
@@ -301,19 +300,6 @@ class _KycSheetState extends ConsumerState<KycSheet> {
             child: Center(child: IqSpinner(color: IqColors.brand, size: 24)),
           )
         else ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              IqSpace.s4,
-              0,
-              IqSpace.s4,
-              IqSpace.s3,
-            ),
-            child: _brand(
-              status: status,
-              failed: refused != null,
-              notConfigured: notConfigured,
-            ),
-          ),
           if (refused != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(
@@ -373,48 +359,6 @@ class _KycSheetState extends ConsumerState<KycSheet> {
       status.nextCheck == KycCheckKind.none ||
       status.checks[status.nextCheck] == KycCheckState.review ||
       status.checks[status.nextCheck] == KycCheckState.pending;
-
-  Widget _brand({
-    required KycStatus? status,
-    required bool failed,
-    required bool notConfigured,
-  }) => Container(
-    padding: const EdgeInsets.all(IqSpace.s4),
-    decoration: BoxDecoration(
-      color: notConfigured
-          ? IqColors.warnSoft
-          : failed
-          ? IqColors.errSoft
-          : IqColors.brandSoft,
-      borderRadius: BorderRadius.circular(IqRadius.xl2),
-    ),
-    child: Row(
-      children: [
-        const IqBrandLogo(mark: IqBrandMark.logomark, width: 44, height: 44),
-        const SizedBox(width: IqSpace.s3),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Account verification',
-                style: IqText.title.copyWith(color: IqColors.fg),
-              ),
-              const SizedBox(height: IqSpace.s1),
-              Text(
-                status == null
-                    ? notConfigured
-                          ? 'Verification isn’t set up yet.'
-                          : 'Checking your details.'
-                    : 'Tier ${status.tier} of ${status.requiredTier}. ${_copy(status.nextCheck)}',
-                style: IqText.small.copyWith(color: IqColors.fg2),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
 
   Widget _illustration(KycStatus status) {
     final complete = status.required && status.canWithdraw;

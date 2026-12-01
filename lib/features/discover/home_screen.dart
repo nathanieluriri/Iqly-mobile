@@ -964,7 +964,12 @@ class _DiscoverNudgeSlot extends ConsumerWidget {
     return _inset(
       Column(
         children: [
-          KycNudge(status: kyc.status, error: kyc.error, gap: IqSpace.s3),
+          KycNudge(
+            status: kyc.status,
+            error: kyc.error,
+            gap: IqSpace.s3,
+            showNow: false,
+          ),
           SetupNudge(),
         ],
       ),

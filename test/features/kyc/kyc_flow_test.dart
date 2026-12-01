@@ -82,7 +82,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(KycNudge), findsOneWidget);
     expect(find.text('Complete KYC'), findsOneWidget);
-    await tester.tap(find.text('Now'));
+    await tester.tap(find.text('Complete KYC'));
     await tester.pumpAndSettle();
     expect(find.byType(KycSheet), findsOneWidget);
   });
