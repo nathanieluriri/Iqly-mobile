@@ -55,8 +55,11 @@ abstract final class EntryCopy {
     _ => ShippedCopy.resetFailed,
   };
 
-  static String social(AuthProvider provider) => switch (provider) {
-    AuthProvider.apple => 'Apple sign-in didn’t work. Try again.',
-    AuthProvider.google => 'Google sign-in didn’t work. Try again.',
-  };
+  static String social(AuthProvider provider, [String? detail]) {
+    final base = switch (provider) {
+      AuthProvider.apple => 'Apple sign-in didn’t work. Try again.',
+      AuthProvider.google => 'Google sign-in didn’t work. Try again.',
+    };
+    return detail == null ? base : '$base\n\n$detail';
+  }
 }

@@ -43,8 +43,9 @@ enum AuthFailure {
 
 class AuthResult {
   const AuthResult.success({this.newAccount = false, this.name, this.userId})
-    : failure = null;
-  const AuthResult.failure(AuthFailure this.failure)
+    : failure = null,
+      detail = null;
+  const AuthResult.failure(AuthFailure this.failure, {this.detail})
     : newAccount = false,
       name = null,
       userId = null;
@@ -58,6 +59,10 @@ class AuthResult {
   /// The account's id on the API, when the answer said.
   final String? userId;
   final AuthFailure? failure;
+
+  /// Free-form diagnostic from the live layer (a native error code or an
+  /// HTTP refusal), shown verbatim so a failing sign-in can be triaged.
+  final String? detail;
 
   bool get ok => failure == null;
 }

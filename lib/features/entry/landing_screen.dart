@@ -270,7 +270,9 @@ class _LandingScreenState extends ConsumerState<LandingScreen>
     final failure = result.failure;
     if (failure == AuthFailure.cancelled) return;
     if (failure != null) {
-      _setBanner(_Banner(EntryCopy.social(provider), social: true));
+      _setBanner(
+        _Banner(EntryCopy.social(provider, result.detail), social: true),
+      );
       return;
     }
     final next = await completeSignIn(

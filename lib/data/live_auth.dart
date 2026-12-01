@@ -155,8 +155,11 @@ class LiveAuthService implements AuthService {
     final SocialToken? token;
     try {
       token = await social.signIn(provider);
-    } catch (_) {
-      return const AuthResult.failure(AuthFailure.unknown);
+    } catch (error) {
+      return AuthResult.failure(
+        AuthFailure.unknown,
+        detail: _socialError(error),
+      );
     }
     if (token == null) return const AuthResult.failure(AuthFailure.cancelled);
     final name = [token.firstName, token.lastName].whereType<String>();
@@ -287,5 +290,31 @@ class LiveAuthService implements AuthService {
         'TOO_MANY_ATTEMPTS' => AuthFailure.tooManyAttempts,
         _ when res.status == 429 => AuthFailure.tooManyAttempts,
         _ => AuthFailure.unknown,
-      });
+      }, detail: _httpError(res));
+
+  /// A readable reason for a failed Apple or Google sheet, for the banner.
+  static String _socialError(Object error) => switch (error) {
+    SignInWithAppleAuthorizationException(:final code, :final message) =>
+      'Apple sign-in failed: $code — $message',
+    SignInWithAppleCredentialsException(:final message) =>
+      'Apple sign-in failed: $message',
+    SignInWithAppleNotSupportedException(:final message) =>
+      'Apple sign-in not supported: $message',
+    UnknownSignInWithAppleException(:final code, :final message) =>
+      'Apple sign-in failed: $code — $message',
+    GoogleSignInException(:final code, :final description) =>
+      'Google sign-in failed: $code'
+          '${description == null ? '' : ' — $description'}',
+    _ => '${error.runtimeType}: $error',
+  };
+
+  /// The refusal as the API said it, so a failing sign-in can be triaged.
+  static String _httpError(ApiResponse res) {
+    final body = jsonEncode(res.body);
+    final clipped = body.length > 300 ? '${body.substring(0, 300)}…' : body;
+    final code = res.code;
+    final message = res.message;
+    return 'HTTP ${res.status}${code == null ? '' : ' ($code)'}'
+        '${message == null ? '' : ' — $message'}\n$clipped';
+  }
 }
