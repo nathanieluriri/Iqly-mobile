@@ -17,6 +17,7 @@ enum KycCheckKind {
   amlOrganization,
   ownership,
   authority,
+  sourceOfFunds,
   none;
 
   static KycCheckKind parse(Object? value) {
@@ -25,6 +26,7 @@ enum KycCheckKind {
       'bank_match' => 'bankMatch',
       'aml_individual' => 'amlIndividual',
       'aml_organization' => 'amlOrganization',
+      'source_of_funds' => 'sourceOfFunds',
       final String value => value,
       _ => throw FormatException('Unknown KYC check', value),
     };
