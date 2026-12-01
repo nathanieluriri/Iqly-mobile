@@ -599,7 +599,8 @@ class SubmitFlowNotifier extends Notifier<SubmitFlow> {
         if (a.status == AttachmentStatus.done) retry(a.file);
       }
     } else if (receipt == null) {
-      final resolvable = result.failure == SubmitFailure.assessmentRequired ||
+      final resolvable =
+          result.failure == SubmitFailure.assessmentRequired ||
           result.failure == SubmitFailure.kycRequired ||
           result.failure == SubmitFailure.underAge ||
           result.failure == SubmitFailure.closing;
