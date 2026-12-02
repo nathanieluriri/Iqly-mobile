@@ -289,11 +289,11 @@ void main() {
       await tester.pump();
       expect(_skeletons, findsNWidgets(2));
       await tester.pump(_ms * 600);
-      await holds(
-        tester,
-        ['Quick polls', 'Activations', 'Briefs'],
-        land: () => activations.list.complete(DemoActivations(figmaNow).all),
-      );
+      await holds(tester, [
+        'Quick polls',
+        'Activations',
+        'Briefs',
+      ], land: () => activations.list.complete(DemoActivations(figmaNow).all));
     });
 
     testWidgets('proposals in first: they stand still while the cards fade', (
