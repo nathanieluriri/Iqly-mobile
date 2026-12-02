@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../core/session.dart';
 import '../../data/live/live_account.dart' show meProvider;
 import '../../data/kyc_service.dart';
 import '../../theme/theme.dart';
@@ -94,6 +95,11 @@ class _KycSheetState extends ConsumerState<KycSheet> {
     _method = _status?.ninOnly == true
         ? KycMethod.nin
         : _status?.method ?? KycMethod.nin;
+    final name = ref.read(sessionProvider).name?.trim() ?? '';
+    if (name.isEmpty) return;
+    final split = name.split(RegExp(r'\s+'));
+    _first.text = split.first;
+    _last.text = split.skip(1).join(' ');
   }
 
   @override
@@ -291,7 +297,9 @@ class _KycSheetState extends ConsumerState<KycSheet> {
       children: [
         IqTopBar(
           variant: IqTopBarVariant.sheet,
-          title: 'Verify your account',
+          title: _identityStep == 'name'
+              ? 'Confirm your legal name'
+              : 'Verify your account',
           onClose: _close,
         ),
         if (loading)
@@ -398,11 +406,6 @@ class _KycSheetState extends ConsumerState<KycSheet> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'Confirm your legal name',
-            style: IqText.title.copyWith(color: IqColors.fg),
-          ),
-          const SizedBox(height: IqSpace.s2),
           Text(
             'Is this the name shown on your $_methodLabel? Edit it if needed.',
             style: IqText.body.copyWith(color: IqColors.fg2),

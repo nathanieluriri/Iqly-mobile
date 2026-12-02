@@ -29,7 +29,7 @@ import 'line_art_loop.dart';
 /// B0 Landing (227:10756) and its email focused state (231:11204): the
 /// providers and "or" step aside, the drawing shrinks and Continue appears
 /// under the box while it has focus or holds text. Continue with a bad
-/// address (480:20014) drops an Error banner in under the headline until the
+/// address (480:20014) drops an Error banner in under the drawing until the
 /// email changes; an existing account goes to Sign in with that message. A
 /// failed Apple or Google try uses the same banner until the box takes focus.
 ///
@@ -42,8 +42,8 @@ import 'line_art_loop.dart';
 /// slot opens as it appears from +120 (fading out in the first 90 on the
 /// way back). On short screens the column scrolls so the box and Continue
 /// stay above the keyboard. The landing comes in with the logo already in
-/// place: the drawing arrives at 0, the headline at +60, then the rows 40
-/// apart from +120. Reduced motion: the focused layout at once with
+/// place: the drawing arrives at 0, then the rows 40 apart from +120.
+/// Reduced motion: the focused layout at once with
 /// Continue fading in over 150, and the entrance fades in together.
 class LandingScreen extends ConsumerStatefulWidget {
   const LandingScreen({super.key, this.invite});
@@ -138,7 +138,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen>
   bool _signingIn = false;
   bool _wasFocused = false;
 
-  /// The error banner under the headline (480:19948, 480:20014, a failed
+  /// The error banner under the drawing (480:19948, 480:20014, a failed
   /// Apple or Google try, a failed lookup): its words, kept while it folds
   /// away, and whether it offers Sign in.
   _Banner? _banner;
@@ -353,7 +353,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen>
     );
   }
 
-  /// T2 Sign up (1854:64811): the headline over the providers, the box and
+  /// T2 Sign up (1854:64811): the providers, the box and
   /// Continue, then the sign in and legal lines, in the split's 400 column.
   /// Nothing steps aside while the box has focus.
   Widget _tabletBody() {
@@ -373,13 +373,6 @@ class _LandingScreenState extends ConsumerState<LandingScreen>
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      'The arena for bold African thinkers.',
-                      style: IqText.display.copyWith(color: IqColors.fg),
-                    ),
-                  ),
                   Semantics(
                     liveRegion: true,
                     child: IqBanner(
@@ -468,35 +461,21 @@ class _LandingScreenState extends ConsumerState<LandingScreen>
       ),
       const IqBrandLogo(width: LandingScreen.logoWidth),
       SizedBox(height: _shrink(_gap, _focusedGap)),
-      Beat(
-        move: BeatMove.arrive,
-        child: SizedBox(
-          width: _drawing,
-          height: drawing,
-          child: OverflowBox(
-            maxHeight: _drawing,
-            alignment: Alignment.topCenter,
-            child: Transform.scale(
-              scale: drawing / _drawing,
+      GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: focused ? _leaveEmail : null,
+        child: Beat(
+          move: BeatMove.arrive,
+          child: SizedBox(
+            width: _drawing,
+            height: drawing,
+            child: OverflowBox(
+              maxHeight: _drawing,
               alignment: Alignment.topCenter,
-              child: const LineArtLoop(size: _drawing),
-            ),
-          ),
-        ),
-      ),
-      SizedBox(height: _shrink(_gap, _focusedGap)),
-      Beat(
-        at: IqLandingTiming.headlineAt,
-        child: SizedBox(
-          width: 300,
-          child: Semantics(
-            header: true,
-            child: GestureDetector(
-              onTap: focused ? _leaveEmail : null,
-              child: Text(
-                'The arena for bold African thinkers.',
-                textAlign: TextAlign.center,
-                style: IqText.headline.copyWith(color: IqColors.fg),
+              child: Transform.scale(
+                scale: drawing / _drawing,
+                alignment: Alignment.topCenter,
+                child: const LineArtLoop(size: _drawing),
               ),
             ),
           ),

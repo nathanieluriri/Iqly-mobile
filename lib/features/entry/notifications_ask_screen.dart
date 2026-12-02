@@ -34,7 +34,7 @@ final notificationsAskedProvider =
 
 /// B0 Notifications (227:11263), reached from onboarding Done. Turn on asks
 /// the phone, whose own prompt is 484:23576 (answer 25); either answer, and
-/// Not now, land on Discover, where the first tip shows once.
+/// Not now, land on Discover.
 ///
 /// Motion (MOTION-SPEC 6.9): it pushes in from Done as the title settles and
 /// the Point figure rises in.

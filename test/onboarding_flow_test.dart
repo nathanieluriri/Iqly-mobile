@@ -24,7 +24,7 @@ import 'package:iqly_mobile/features/onboarding/where_you_live_screen.dart';
 import 'package:iqly_mobile/features/onboarding/where_you_studied_screen.dart';
 import 'package:iqly_mobile/features/onboarding/your_work_screen.dart';
 import 'package:iqly_mobile/ui/button.dart';
-import 'package:iqly_mobile/ui/tip_card.dart';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _RecordingService implements OnboardingService {
@@ -359,9 +359,6 @@ void main() {
     await _launch(tester);
     await _tap(tester, find.text('Skip for now'));
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.byType(IqTipCard), findsOneWidget);
-    await _tap(tester, find.text('OK, got it'));
-    expect(find.byType(IqTipCard), findsNothing);
     expect(find.text('Finish setting up'), findsOneWidget);
     expect(find.text('3 steps left'), findsOneWidget);
     await _tap(tester, find.text('Finish setting up'));

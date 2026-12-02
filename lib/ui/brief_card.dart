@@ -13,9 +13,10 @@ import 'sample_logo.dart';
 enum IqBriefCardKind { feature, carousel, row }
 
 /// Exp/BriefCard: the image-led brief card. Photo first, the business logo
-/// on the image edge, the business name, the ask (two lines), then up to
-/// three [meta] chips. No eyebrows or body copy. [closingSoon] lays a warm
-/// tint under the text and an orange outline; these lead the Briefs list.
+/// on the image edge, the ask (two lines), then one line with the business
+/// name at the left and up to three [meta] chips at the right. No eyebrows
+/// or body copy. [closingSoon] lays a warm tint under the text and an orange
+/// outline; these lead the Briefs list.
 ///
 /// [cover] and [logo] are the Figma instance swaps: any image fills them,
 /// clipped to the Figma frame (the logo to a circle). [time] adds the Time
@@ -137,14 +138,27 @@ class IqBriefCard extends StatelessWidget {
     );
   }
 
-  Widget _metaRow(double top) {
+  Widget _footer() {
     return Padding(
-      padding: EdgeInsets.only(top: top),
-      child: Wrap(
-        spacing: IqSpace.s1p5,
-        runSpacing: IqSpace.s1p5,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: _facts,
+      padding: EdgeInsets.only(top: IqSpace.s2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Text(
+              brand,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: IqText.smallStrong.copyWith(color: IqColors.fg2),
+            ),
+          ),
+          Wrap(
+            spacing: IqSpace.s1p5,
+            runSpacing: IqSpace.s1p5,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: _facts,
+          ),
+        ],
       ),
     );
   }
@@ -167,9 +181,9 @@ class IqBriefCard extends StatelessWidget {
         ),
         Container(
           constraints: BoxConstraints(minHeight: bodyHeight),
-          padding: const EdgeInsets.fromLTRB(
+          padding: EdgeInsets.fromLTRB(
             IqSpace.s4,
-            3,
+            logoSize / 2 + IqSpace.s2,
             IqSpace.s4,
             IqSpace.s4,
           ),
@@ -177,16 +191,6 @@ class IqBriefCard extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: EdgeInsets.only(left: logoSize, bottom: 6),
-                child: Text(
-                  brand,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: IqText.smallStrong.copyWith(color: IqColors.fg2),
-                ),
-              ),
-              const SizedBox(height: IqSpace.s1),
               Text(
                 title,
                 maxLines: 2,
@@ -197,8 +201,7 @@ class IqBriefCard extends StatelessWidget {
                 const SizedBox(height: IqSpace.s1p5),
                 IqProgressLine(value: progress!),
               ],
-              const SizedBox(height: IqSpace.s1),
-              _metaRow(IqSpace.s2),
+              _footer(),
             ],
           ),
         ),
@@ -243,13 +246,6 @@ class IqBriefCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    brand,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: IqText.smallStrong.copyWith(color: IqColors.fg2),
-                  ),
-                  const SizedBox(height: IqSpace.s1),
-                  Text(
                     title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -259,8 +255,7 @@ class IqBriefCard extends StatelessWidget {
                     const SizedBox(height: IqSpace.s1p5),
                     IqProgressLine(value: progress!),
                   ],
-                  const SizedBox(height: IqSpace.s1),
-                  _metaRow(IqSpace.s1),
+                  _footer(),
                 ],
               ),
             ),

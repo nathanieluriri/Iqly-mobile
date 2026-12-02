@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:iqly_mobile/core/edge_haptics.dart';
@@ -28,7 +27,6 @@ import 'package:iqly_mobile/ui/dock.dart';
 import 'package:iqly_mobile/ui/illustration.dart';
 import 'package:iqly_mobile/ui/pull_indicator.dart';
 import 'package:iqly_mobile/ui/switch.dart';
-import 'package:iqly_mobile/ui/tip_card.dart';
 
 import '../golden/screens/app_harness.dart';
 import '../golden/screens/app_harness.dart' as harness;
@@ -162,36 +160,6 @@ double _shown(WidgetTester tester, Finder finder) {
 
 Finder get _chips => find.byType(IqChip).first;
 
-/// How far the first tip's scrim is in; 0 while it is not up.
-double _tipScrim(WidgetTester tester) {
-  final scrim = find.byWidgetPredicate(
-    (w) => w is ColoredBox && w.color == IqScrim.tip,
-  );
-  if (scrim.evaluate().isEmpty) return 0;
-  return tester
-      .widget<FadeTransition>(
-        find.ancestor(of: scrim, matching: find.byType(FadeTransition)).first,
-      )
-      .opacity
-      .value;
-}
-
-/// Whether an item of the feed is still on its way in.
-bool _arriving(WidgetTester tester) {
-  var arriving = false;
-  for (final item in find.byType(ArriveItem).evaluate()) {
-    item.visitChildren(
-      (cue) => cue.visitChildren((move) {
-        final widget = move.widget;
-        if (widget is FadeTransition && widget.opacity.value < 1) {
-          arriving = true;
-        }
-      }),
-    );
-  }
-  return arriving;
-}
-
 double _indicatorOpacity(WidgetTester tester) => tester
     .widget<Opacity>(
       find.descendant(
@@ -321,11 +289,11 @@ void main() {
       await tester.pump();
       expect(_skeletons, findsNWidgets(2));
       await tester.pump(_ms * 600);
-      await holds(tester, [
-        'Quick polls',
-        'Activations',
-        'Briefs',
-      ], land: () => activations.list.complete(DemoActivations(figmaNow).all));
+      await holds(
+        tester,
+        ['Quick polls', 'Activations', 'Briefs'],
+        land: () => activations.list.complete(DemoActivations(figmaNow).all),
+      );
     });
 
     testWidgets('proposals in first: they stand still while the cards fade', (
@@ -758,47 +726,6 @@ void main() {
     expect(find.byType(IqBriefCard), findsOneWidget);
   });
 
-  testWidgets(
-    'the first tip leaves: card drops, scrim fades, Home takes taps',
-    (tester) async {
-      await pumpApp(
-        tester,
-        Routes.home,
-        prefs: signedInPrefs(firstTipSeen: false),
-        reducedMotion: false,
-      );
-      await tester.pump(_ms * 1000);
-      expect(find.byType(IqTipCard), findsOneWidget);
-      await tester.pump();
-      expect(
-        SystemChrome.latestStyle?.statusBarIconBrightness,
-        Brightness.light,
-      );
-
-      final cardTop = tester.getTopLeft(find.byType(IqTipCard)).dy;
-      await tester.tap(find.text('OK, got it'));
-      await tester.pump();
-      await tester.pump(_ms * 80);
-      expect(
-        tester.getTopLeft(find.byType(IqTipCard)).dy,
-        greaterThan(cardTop),
-      );
-      await tester.pump(_ms * 121);
-      await tester.pump();
-      expect(find.byType(IqTipCard), findsNothing);
-      expect(
-        SystemChrome.latestStyle?.statusBarIconBrightness,
-        Brightness.dark,
-      );
-      await tester.tap(find.text('All'));
-      await tester.pumpAndSettle();
-      final all = find.byWidgetPredicate(
-        (widget) => widget is IqChip && widget.label == 'All',
-      );
-      expect(tester.widget<IqChip>(all).state, IqChipState.selected);
-    },
-  );
-
   testWidgets('Filters: "Show N briefs" rolls its count when a pick changes '
       'it (spec 6.21)', (tester) async {
     await pumpApp(tester, Routes.filters, reducedMotion: false, settle: false);
@@ -893,82 +820,5 @@ void main() {
       await rises(tester, IqFigures.thinker);
       expect(find.text('Couldn’t load briefs'), findsOneWidget);
     });
-  });
-
-  testWidgets('the first tip waits for the feed to land and arrive (227:11321 '
-      'shows it over a loaded feed)', (tester) async {
-    final repository = _Controlled(holdFirst: true);
-    await pumpApp(
-      tester,
-      Routes.home,
-      repository: repository,
-      prefs: signedInPrefs(firstTipSeen: false),
-      reducedMotion: false,
-      settle: false,
-    );
-    const frame = Duration(microseconds: 16667);
-    var now = Duration.zero;
-    Duration? landed;
-    Duration? tip;
-    while (now < const Duration(seconds: 3)) {
-      // The prototype's 1.2 s first load.
-      if (now >= _ms * 1200 && !repository.first.isCompleted) {
-        repository.first.complete(repository.data.briefs);
-      }
-      await tester.pump(frame);
-      now += frame;
-      if (landed == null && find.text('Briefs').evaluate().isNotEmpty) {
-        landed = now;
-      }
-      if (tip == null && _tipScrim(tester) > 0) {
-        tip = now;
-        expect(_skeletons, findsNothing);
-        expect(_arriving(tester), isFalse);
-      }
-    }
-    expect(landed, isNotNull);
-    expect(tip, isNotNull);
-    expect(tip! - landed!, greaterThanOrEqualTo(IqDurations.tipWait));
-    expect(find.byType(IqTipCard), findsOneWidget);
-  });
-
-  testWidgets('reduced motion: the tip still waits for the feed', (
-    tester,
-  ) async {
-    final repository = _Controlled(holdFirst: true);
-    await pumpApp(
-      tester,
-      Routes.home,
-      repository: repository,
-      prefs: signedInPrefs(firstTipSeen: false),
-      settle: false,
-    );
-    await tester.pump(_ms * 300);
-    await tester.pump(_ms * 600);
-    expect(_skeletons, findsWidgets);
-    expect(find.byType(IqTipCard), findsNothing);
-    repository.first.complete(repository.data.briefs);
-    await tester.pumpAndSettle();
-    expect(_skeletons, findsNothing);
-    expect(find.byType(IqTipCard), findsOneWidget);
-  });
-
-  testWidgets('reduced motion: the tip fades in and out in place, 150', (
-    tester,
-  ) async {
-    await pumpApp(
-      tester,
-      Routes.home,
-      prefs: signedInPrefs(firstTipSeen: false),
-    );
-    expect(find.byType(IqTipCard), findsOneWidget);
-    final top = tester.getTopLeft(find.byType(IqTipCard)).dy;
-    await tester.tap(find.text('OK, got it'));
-    await tester.pump();
-    await tester.pump(_ms * 75);
-    expect(tester.getTopLeft(find.byType(IqTipCard)).dy, top);
-    await tester.pump(_ms * 76);
-    await tester.pump();
-    expect(find.byType(IqTipCard), findsNothing);
   });
 }

@@ -13,7 +13,7 @@ import 'button.dart';
 ///
 /// Figma over brief: the Danger button keeps its err-soft sticker shadow.
 /// Figma over its note: the buttons stack full width, Remove above Keep it.
-/// Figma over brief: the scrim is ink at 50%, not the TipCard 60%.
+/// Figma over brief: the scrim is ink at 50%, not the tip's 60%.
 /// Figma over brief: the home indicator placeholder becomes the OS inset (34 minimum).
 class IqConfirmSheet extends StatelessWidget {
   const IqConfirmSheet({
