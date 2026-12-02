@@ -11,7 +11,6 @@ import '../../core/edge_haptics.dart';
 import '../../core/motion.dart';
 import '../../core/navigation.dart';
 import '../../core/responsive.dart';
-import '../../core/session.dart';
 import '../../core/transitions.dart';
 import '../../core/updates.dart';
 import '../../router.dart';
@@ -37,7 +36,6 @@ import '../../ui/skeleton.dart';
 import '../activations/activation_format.dart' hide activationCover;
 import '../activations/activations_routes.dart';
 import '../activations/activations_state.dart';
-import '../entry/first_tip.dart';
 import '../entry/notifications_ask_screen.dart';
 import '../kyc/kyc_controller.dart';
 import '../kyc/kyc_nudge.dart';
@@ -74,7 +72,7 @@ import 'tablet_discover.dart';
 /// first load lands, never on a refresh.
 ///
 /// A newer build is offered here only (B · Update · available, 1311:26531),
-/// after the feed has landed and the first tip has had its turn: at once for
+/// after the feed has landed: at once for
 /// a new version, then once a day until it is installed.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -259,14 +257,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     ref.read(discoverFeedProvider.notifier).retry();
   }
 
-  /// The feed is on screen, arriving [after] from now: the first tip may
-  /// follow (spec 3.8). Told after the frame, as it lands mid-build.
+  /// The feed is on screen, arriving [after] from now. Told after the frame,
+  /// as it lands mid-build.
   void _land(Duration after) {
     if (_landed) return;
     _landed = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      ref.read(firstTipCueProvider.notifier).cue(after);
       _offerTimer = Timer(after + IqDurations.tipWait, _offerUpdate);
       if (ref.read(giftShineSpentProvider)) return;
       ref.read(giftShineSpentProvider.notifier).spend();
@@ -278,7 +275,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   void _offerUpdate() {
     if (!mounted || !_landed || !TickerMode.valuesOf(context).enabled) return;
-    if (!ref.read(sessionProvider).firstTipSeen) return;
     unawaited(_offerAfterNotifications());
   }
 

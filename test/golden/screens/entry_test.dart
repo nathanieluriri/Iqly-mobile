@@ -114,18 +114,6 @@ void main() {
     );
   });
 
-  testWidgets('home first tip (227:11321)', (tester) async {
-    await pumpApp(
-      tester,
-      Routes.home,
-      prefs: signedInPrefs(firstTipSeen: false),
-    );
-    await expectMatchesGolden(
-      find.byType(MaterialApp),
-      'goldens/entry_home_first_tip.png',
-    );
-  });
-
   group('errors', () {
     final instant = [
       authServiceProvider.overrideWithValue(

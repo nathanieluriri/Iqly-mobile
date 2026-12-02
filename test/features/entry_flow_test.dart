@@ -18,7 +18,6 @@ import 'package:iqly_mobile/features/onboarding/welcome_screen.dart';
 import 'package:iqly_mobile/router.dart';
 import 'package:iqly_mobile/ui/box_field.dart';
 import 'package:iqly_mobile/ui/provider_button.dart';
-import 'package:iqly_mobile/ui/tip_card.dart';
 
 import 'entry_harness.dart';
 
@@ -116,7 +115,6 @@ void main() {
     await _typeInto(tester, 1, DemoAuthService.password);
     await _next(tester);
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.byType(IqTipCard), findsNothing);
     expect(c.read(sessionProvider).onboardingDone, isTrue);
   });
 
@@ -146,12 +144,9 @@ void main() {
     await tester.tap(find.text('Continue with Google'));
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.byType(IqTipCard), findsNothing);
   });
 
-  testWidgets('notifications ask lands on Discover with the tip, once', (
-    tester,
-  ) async {
+  testWidgets('notifications ask lands on Discover', (tester) async {
     final c = await _boot(
       tester,
       prefs: {'session.signedIn': true, 'session.onboardingDone': true},
@@ -161,19 +156,12 @@ void main() {
     await tester.tap(find.text('Turn on notifications'));
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.byType(IqTipCard), findsOneWidget);
-
-    await tester.tap(find.text('OK, got it'));
-    await tester.pumpAndSettle();
-    expect(find.byType(IqTipCard), findsNothing);
-    expect(c.read(sessionProvider).firstTipSeen, isTrue);
 
     c.read(routerProvider).go(Routes.notificationsAsk);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Not now'));
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.byType(IqTipCard), findsNothing);
   });
 
   testWidgets('the legal links open the shipped pages', (tester) async {

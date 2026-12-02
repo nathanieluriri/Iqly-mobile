@@ -22,7 +22,7 @@ import '../steps.dart';
 /// Fresh install to Discover: splash, landing, sign up with a new email,
 /// name and password, then onboarding (what you do and date of birth, State
 /// and City sheets with a phone number, Where you studied, interests), Done,
-/// the notifications ask and the first tip.
+/// then the notifications ask onto Discover.
 void main() {
   film('first_open_signup', (d) async {
     await d.arrive(find.byType(LandingScreen), hold: 2);
@@ -128,7 +128,6 @@ void main() {
     await d.arrive(find.byType(NotificationsAskScreen));
     await d.tap(button('Turn on notifications'), label: 'turn-on');
 
-    await d.waitFor(find.byType(HomeScreen));
-    await readFirstTip(d);
+    await d.arrive(find.byType(HomeScreen), hold: 2);
   });
 }

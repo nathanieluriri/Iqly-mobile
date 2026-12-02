@@ -284,14 +284,13 @@ void main() {
   group('Discover offers a newer build', () {
     Future<(ProviderContainer, DemoDeviceService)> pumpHome(
       WidgetTester tester, {
-      bool firstTipSeen = true,
       bool notificationsOn = true,
     }) async {
       final device = DemoDeviceService()..notificationsOn = notificationsOn;
       final container = await pumpApp(
         tester,
         Routes.home,
-        prefs: signedInPrefs(firstTipSeen: firstTipSeen),
+        prefs: signedInPrefs(),
         overrides: [
           ...discoverOverrides(),
           appVersionServiceProvider.overrideWithValue(
@@ -334,11 +333,6 @@ void main() {
       await tester.tap(find.text('Update iQLY'));
       await tester.pumpAndSettle();
       expect(device.opened, [_download]);
-    });
-
-    testWidgets('the first tip has its turn first', (tester) async {
-      await pumpHome(tester, firstTipSeen: false);
-      expect(find.text('A new version is available'), findsNothing);
     });
 
     testWidgets('a phone that never asked about notifications asks once, '

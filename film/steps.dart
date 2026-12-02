@@ -12,12 +12,11 @@ import 'package:iqly_mobile/ui/dock.dart';
 import 'package:iqly_mobile/ui/icon.dart';
 import 'package:iqly_mobile/ui/pressable.dart';
 import 'package:iqly_mobile/ui/section_title.dart';
-import 'package:iqly_mobile/ui/tip_card.dart';
 
 import 'harness.dart';
 
-/// A signed-in contributor who has finished onboarding and seen the tip:
-/// the app opens from the splash straight onto Discover.
+/// A signed-in contributor who has finished onboarding: the app opens from
+/// the splash straight onto Discover.
 const returning = <String, Object>{
   'session.signedIn': true,
   'session.onboardingDone': true,
@@ -96,34 +95,6 @@ Future<void> dockTab(Director d, String label) => d.tap(
   find.descendant(of: find.byType(IqDock), matching: find.text(label)),
   label: '${label.toLowerCase()}-tab',
 );
-
-/// The first tip over Discover: waits for its card to finish arriving (it
-/// follows the feed's own arrival), leaves it up to be read, dismisses it
-/// and stays a second on the feed.
-Future<void> readFirstTip(Director d) async {
-  final ok = find.text('OK, got it');
-  await d.waitFor(ok);
-  final card = find
-      .ancestor(
-        of: find.byType(IqTipCard),
-        matching: find.byType(FadeTransition),
-      )
-      .first;
-  for (
-    var i = 0;
-    d.tester.widget<FadeTransition>(card).opacity.value < 1;
-    i++
-  ) {
-    if (i == 180) {
-      throw TestFailure('${d.name}: the first tip never arrived at ${d.time}s');
-    }
-    await d.frames(1);
-  }
-  await d.hold(1.2);
-  await d.tap(ok);
-  await d.gone(ok);
-  await d.hold(1);
-}
 
 /// The close button of the sheet on top. Its semantics merge into the
 /// sheet's own node ("Orchid Foods, Close"), so it is found by its icon.

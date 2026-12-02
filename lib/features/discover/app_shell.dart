@@ -8,7 +8,6 @@ import '../../core/transitions.dart';
 import '../../theme/theme.dart';
 import '../../ui/dock.dart';
 import '../../ui/toast.dart';
-import '../entry/first_tip.dart';
 
 /// A dock switch onto [tab]: a tab that comes back shows what it had and
 /// refreshes quietly behind it (designer answers, 5 Oct).
@@ -33,8 +32,7 @@ final tabEntryProvider = NotifierProvider<TabEntryNotifier, TabEntry?>(
 
 /// The signed-in app: four tabs over the Exp/Dock, a full width bar on the
 /// home indicator (designer doc rev 57), measured from the view padding so
-/// a keyboard passing over it never moves it. The first tip covers the
-/// whole shell, dock too.
+/// a keyboard passing over it never moves it.
 class AppShell extends ConsumerWidget {
   const AppShell({
     super.key,
@@ -60,40 +58,38 @@ class AppShell extends ConsumerWidget {
     final tablet = Layout.isTablet(context);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: IqSystemUi.paper,
-      child: FirstTipOverlay(
-        child: Material(
-          color: tablet ? IqColors.card : IqColors.bg,
-          child: Stack(
-            children: [
-              Positioned.fill(child: LensCrossfade(child: child)),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: tablet
-                    ? const SizedBox.shrink()
-                    : IqToastFloor(
-                        child: ColoredBox(
-                          color: IqColors.bg,
-                          child: Padding(
-                            padding: EdgeInsets.only(bottom: bottom),
-                            child: IqDock(
-                              active: active,
-                              onChanged: onTab == null
-                                  ? null
-                                  : (tab) {
-                                      ref
-                                          .read(tabEntryProvider.notifier)
-                                          .enter(tab);
-                                      onTab(tab);
-                                    },
-                            ),
+      child: Material(
+        color: tablet ? IqColors.card : IqColors.bg,
+        child: Stack(
+          children: [
+            Positioned.fill(child: LensCrossfade(child: child)),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: tablet
+                  ? const SizedBox.shrink()
+                  : IqToastFloor(
+                      child: ColoredBox(
+                        color: IqColors.bg,
+                        child: Padding(
+                          padding: EdgeInsets.only(bottom: bottom),
+                          child: IqDock(
+                            active: active,
+                            onChanged: onTab == null
+                                ? null
+                                : (tab) {
+                                    ref
+                                        .read(tabEntryProvider.notifier)
+                                        .enter(tab);
+                                    onTab(tab);
+                                  },
                           ),
                         ),
                       ),
-              ),
-            ],
-          ),
+                    ),
+            ),
+          ],
         ),
       ),
     );

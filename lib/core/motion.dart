@@ -129,7 +129,7 @@ abstract final class IqDurations {
   /// PullIndicator Done before the row collapses.
   static const doneHold = Duration(milliseconds: 800);
 
-  /// The first-run tip waits for Home to arrive.
+  /// The update offer waits for Home to arrive.
   static const tipWait = Duration(milliseconds: 600);
 
   /// Content arriving behind a skeleton's fade (spec 2.6).
@@ -248,9 +248,6 @@ abstract final class IqLandingTiming {
   /// starts; Continue fades as the focus ends.
   static const clear = Duration(milliseconds: 90);
 
-  /// The headline appears this far into the entrance.
-  static const headlineAt = Duration(milliseconds: 60);
-
   /// The rows start arriving this far into the entrance, 40 apart.
   static const rowsAt = Duration(milliseconds: 120);
 }
@@ -333,7 +330,7 @@ abstract final class IqTravel {
   /// Arrive.
   static const double riseCard = 12;
 
-  /// Illustrations and the TipCard.
+  /// Illustrations and an overlay card.
   static const double riseHero = 16;
 
   /// Push and pop shift.
@@ -381,7 +378,7 @@ abstract final class IqScale {
   /// The page an Android back swipe uncovers, until the finger lets go.
   static const double backPreview = 0.9;
 
-  /// Chat bubble and TipCard on arrival, BrandBubble press.
+  /// Chat bubble on arrival, BrandBubble press.
   static const double soft = 0.96;
 
   /// An avatar part swapping in the editor pops from here back to 1

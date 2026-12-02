@@ -108,8 +108,8 @@ const minPasswordLength = 8;
 /// Where the app goes once signed in, and what that route takes.
 typedef SignInLanding = ({String route, Object? extra});
 
-/// A returning account has done onboarding and seen the first tip on
-/// another install, so it lands on Discover without either. The name typed
+/// A returning account has done onboarding on another install, so it lands
+/// on Discover without it. The name typed
 /// at sign-up wins; any other sign-in keeps the account's [name]. [userId]
 /// keys the person's rows in the local store from the start. What a lost
 /// session left on the phone is its account's again when [userId] is that

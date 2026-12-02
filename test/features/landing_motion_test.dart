@@ -179,7 +179,7 @@ void main() {
       await tester.pump();
       await tester.pump(_ms * 400);
 
-      await tester.tap(find.text('The arena for bold African thinkers.'));
+      await tester.tap(find.byType(LineArtLoop));
       await tester.pump();
       await tester.pump(_ms * 45);
       expect(_opacity(tester, _continue), closeTo(_eo(0.5), 0.03));
@@ -241,7 +241,7 @@ void main() {
   });
 
   group('entrance (spec 6.2)', () {
-    testWidgets('the headline at +60, then the rows 40 apart from +120', (
+    testWidgets('the drawing is in place, then the rows 40 apart from +120', (
       tester,
     ) async {
       SharedPreferences.setMockInitialValues({});
@@ -255,13 +255,10 @@ void main() {
           child: MaterialApp(theme: buildTheme(), home: const LandingScreen()),
         ),
       );
-      final headline = find.text('The arena for bold African thinkers.');
       final legal = find.textContaining('By continuing');
       expect(_opacity(tester, find.byType(IqBrandLogo)), 1);
       await tester.pump(_ms * 50);
-      expect(_opacity(tester, headline), 0);
       await tester.pump(_ms * 120);
-      expect(_opacity(tester, headline), closeTo(_eo(110 / 220), 0.02));
       expect(_opacity(tester, _apple), closeTo(_eo(50 / 260), 0.02));
       expect(_opacity(tester, legal), 0);
       await tester.pump(_ms * 410);
