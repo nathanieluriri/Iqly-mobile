@@ -14,10 +14,10 @@ enum IqBriefCardKind { feature, carousel, row }
 
 /// Exp/BriefCard: the image-led brief card. Photo first, the business logo
 /// on the image edge, the ask (two lines), then one line with the business
-/// name at the left and up to three [meta] chips at the right. The line
-/// splits one part to three so a full set of chips never runs off the card.
-/// No eyebrows or body copy. [closingSoon] lays a warm tint under the text
-/// and an orange outline; these lead the Briefs list.
+/// name at the left and up to three [meta] chips at the right. The two keep
+/// their own width and fall to separate lines when they cannot share one, so
+/// neither is cut off. No eyebrows or body copy. [closingSoon] lays a warm
+/// tint under the text and an orange outline; these lead the Briefs list.
 ///
 /// [cover] and [logo] are the Figma instance swaps: any image fills them,
 /// clipped to the Figma frame (the logo to a circle). [time] adds the Time
@@ -142,29 +142,33 @@ class IqBriefCard extends StatelessWidget {
   Widget _footer() {
     return Padding(
       padding: EdgeInsets.only(top: IqSpace.s2),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Flexible(
-            child: Text(
-              brand,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: IqText.smallStrong.copyWith(color: IqColors.fg2),
+      child: LayoutBuilder(
+        builder: (context, box) => Wrap(
+          spacing: IqSpace.s2,
+          runSpacing: IqSpace.s1,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: box.maxWidth),
+              child: Text(
+                brand,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: IqText.smallStrong.copyWith(color: IqColors.fg2),
+              ),
             ),
-          ),
-          const SizedBox(width: IqSpace.s2),
-          Flexible(
-            flex: 3,
-            child: Wrap(
-              spacing: IqSpace.s1p5,
-              runSpacing: IqSpace.s1p5,
-              alignment: WrapAlignment.end,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: _facts,
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: box.maxWidth),
+              child: Wrap(
+                spacing: IqSpace.s1p5,
+                runSpacing: IqSpace.s1p5,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: _facts,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
