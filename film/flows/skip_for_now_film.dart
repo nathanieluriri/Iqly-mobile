@@ -4,7 +4,6 @@ import 'package:iqly_mobile/features/onboarding/about_you_screen.dart';
 import 'package:iqly_mobile/features/onboarding/welcome_screen.dart';
 
 import '../harness.dart';
-import '../steps.dart';
 
 /// A new sign-up (signed in, nothing answered) skips first run from Welcome,
 /// then the setup nudge leads back to the first unfinished step.
