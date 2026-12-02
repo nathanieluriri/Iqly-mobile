@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:iqly_mobile/router.dart';
 import 'package:iqly_mobile/data/auth.dart';
 import 'package:iqly_mobile/data/invite.dart';
 import 'package:iqly_mobile/features/entry/entry_state.dart';
@@ -16,7 +15,6 @@ import 'package:iqly_mobile/ui/box_field.dart';
 import 'package:iqly_mobile/ui/button.dart';
 
 import '../golden.dart';
-import 'app_harness.dart';
 import 'screen_golden.dart';
 
 void main() {
