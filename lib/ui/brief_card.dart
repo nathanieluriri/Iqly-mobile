@@ -14,9 +14,10 @@ enum IqBriefCardKind { feature, carousel, row }
 
 /// Exp/BriefCard: the image-led brief card. Photo first, the business logo
 /// on the image edge, the ask (two lines), then one line with the business
-/// name at the left and up to three [meta] chips at the right. No eyebrows
-/// or body copy. [closingSoon] lays a warm tint under the text and an orange
-/// outline; these lead the Briefs list.
+/// name at the left and up to three [meta] chips at the right, which share
+/// the line with the name two parts to one so a full set never overflows.
+/// No eyebrows or body copy. [closingSoon] lays a warm tint under the text
+/// and an orange outline; these lead the Briefs list.
 ///
 /// [cover] and [logo] are the Figma instance swaps: any image fills them,
 /// clipped to the Figma frame (the logo to a circle). [time] adds the Time
@@ -144,7 +145,7 @@ class IqBriefCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Expanded(
+          Flexible(
             child: Text(
               brand,
               maxLines: 1,
@@ -152,11 +153,15 @@ class IqBriefCard extends StatelessWidget {
               style: IqText.smallStrong.copyWith(color: IqColors.fg2),
             ),
           ),
-          Wrap(
-            spacing: IqSpace.s1p5,
-            runSpacing: IqSpace.s1p5,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: _facts,
+          Flexible(
+            flex: 2,
+            child: Wrap(
+              spacing: IqSpace.s1p5,
+              runSpacing: IqSpace.s1p5,
+              alignment: WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: _facts,
+            ),
           ),
         ],
       ),
