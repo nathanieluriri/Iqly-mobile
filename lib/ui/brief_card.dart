@@ -14,8 +14,8 @@ enum IqBriefCardKind { feature, carousel, row }
 
 /// Exp/BriefCard: the image-led brief card. Photo first, the business logo
 /// on the image edge, the ask (two lines), then one line with the business
-/// name at the left and up to three [meta] chips at the right, which share
-/// the line with the name two parts to one so a full set never overflows.
+/// name at the left and up to three [meta] chips at the right. The line
+/// splits one part to three so a full set of chips never runs off the card.
 /// No eyebrows or body copy. [closingSoon] lays a warm tint under the text
 /// and an orange outline; these lead the Briefs list.
 ///
@@ -153,8 +153,9 @@ class IqBriefCard extends StatelessWidget {
               style: IqText.smallStrong.copyWith(color: IqColors.fg2),
             ),
           ),
+          const SizedBox(width: IqSpace.s2),
           Flexible(
-            flex: 2,
+            flex: 3,
             child: Wrap(
               spacing: IqSpace.s1p5,
               runSpacing: IqSpace.s1p5,
