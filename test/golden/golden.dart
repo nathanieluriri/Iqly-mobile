@@ -5,6 +5,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:iqly_mobile/theme/theme.dart';
 
+// Stale goldens: phone fields now carry a "+234" chip and group the national
+// digits as "801 234 5678", so every golden of a screen with a phone input or
+// a stored number differs until the next deliberate regeneration — the
+// activations proof frames, onboarding "about you", and the profile details /
+// edit-phone frames, portrait and tablet alike.
+
 /// The test engine only ships a placeholder font; load the bundled ones so
 /// goldens show real type. Call from setUpAll.
 Future<void> loadAppFonts() async {

@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/deadline.dart';
+import '../../core/phone.dart';
 import '../../data/onboarding_service.dart';
 import '../../ui/field.dart';
+import '../../ui/phone_field.dart';
 import '../profile/profile_sheets.dart';
 import 'about_you_screen.dart';
 import 'done_screen.dart';
@@ -22,7 +24,7 @@ class PersonalDetailsScreen extends ConsumerStatefulWidget {
 
 class _PersonalDetailsScreenState extends ConsumerState<PersonalDetailsScreen> {
   late final _phone = TextEditingController(
-    text: ref.read(onboardingDraftProvider).profile.phone,
+    text: ngFieldText(ref.read(onboardingDraftProvider).profile.phone),
   );
 
   @override
@@ -48,14 +50,13 @@ class _PersonalDetailsScreenState extends ConsumerState<PersonalDetailsScreen> {
       onSkip: () => finishOnboarding(context, ref, skipped: true),
       onNext: () => goToNextStep(context, ref, OnboardingStep.personalDetails),
       nextEnabled:
-          !tooYoung && isAdult(born, today) && profile.phone.trim().length >= 7,
+          !tooYoung && isAdult(born, today) && ngE164(profile.phone) != null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          IqField(
+          IqPhoneField(
             label: 'Phone number',
             controller: _phone,
-            keyboardType: TextInputType.phone,
             onChanged: draft.setPhone,
           ),
           IqField(

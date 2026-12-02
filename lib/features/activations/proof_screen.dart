@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -10,6 +9,7 @@ import '../../core/flags.dart';
 import '../../core/money.dart';
 import '../../core/motion.dart';
 import '../../core/navigation.dart';
+import '../../core/phone.dart';
 import '../../core/responsive.dart';
 import '../../core/system_ui.dart';
 import '../../data/activations_data.dart';
@@ -20,6 +20,7 @@ import '../../ui/banner.dart';
 import '../../ui/button.dart';
 import '../../ui/confirm_sheet.dart';
 import '../../ui/field.dart';
+import '../../ui/phone_field.dart';
 import '../../ui/proof_tile.dart';
 import '../../ui/top_bar.dart';
 import '../../ui/video_preview.dart';
@@ -61,8 +62,8 @@ import 'activations_widgets.dart';
 ///
 /// Figma over this build: 141:5492 shows the phone field's placeholder as
 /// "e.g. 0801 234 5678"; the build keeps "0801 234 5678" of the other
-/// frames. The textarea frame is drawn with Exp/Field, the one text entry
-/// component.
+/// frames, less its trunk zero now that the field carries the +234 chip.
+/// The textarea frame is drawn with Exp/Field, the one text entry component.
 class ProofScreen extends ConsumerStatefulWidget {
   const ProofScreen({super.key, required this.id});
 
@@ -97,7 +98,7 @@ class _ProofScreenState extends ConsumerState<ProofScreen> {
   void initState() {
     super.initState();
     final draft = ref.read(proofDraftProvider(widget.id));
-    _phone = TextEditingController(text: draft.phone);
+    _phone = TextEditingController(text: ngFieldText(draft.phone));
     _note = TextEditingController(text: draft.note);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _dropStale(ref.read(activationProvider(widget.id)));
@@ -192,7 +193,7 @@ class _ProofScreenState extends ConsumerState<ProofScreen> {
         step: step,
         uploadId: uploadId,
         video: video,
-        phone: _phone.text.trim(),
+        phone: ngE164(_phone.text) ?? _phone.text.trim(),
         note: _note.text.trim(),
       );
     } on ApiRefused catch (refusal) {
@@ -400,19 +401,12 @@ class _ProofScreenState extends ConsumerState<ProofScreen> {
                                   ),
                                 ],
                                 const SizedBox(height: IqSpace.s4),
-                                IqField(
+                                IqPhoneField(
                                   label:
                                       '${activation.business} account phone '
                                       'number (optional)',
-                                  value: '0801 234 5678',
                                   controller: _phone,
-                                  keyboardType: TextInputType.phone,
                                   textInputAction: TextInputAction.next,
-                                  inputFormatters: [
-                                    FilteringTextInputFormatter.allow(
-                                      RegExp(r'[0-9+ ]'),
-                                    ),
-                                  ],
                                   autofillHints: const [
                                     AutofillHints.telephoneNumber,
                                   ],

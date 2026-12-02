@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/backend.dart';
+import '../../core/phone.dart';
 import '../../core/session.dart';
 import '../../data/auth.dart';
 import '../../data/live/live_account.dart';
@@ -37,7 +38,7 @@ List<({String key, String label})> missingProfileQuestions(
     if (!answered) missing.add((key: key, label: label));
   }
 
-  ask('phone', 'Phone number', profile.phone.trim().length >= 7);
+  ask('phone', 'Phone number', ngE164(profile.phone) != null);
   ask('dateOfBirth', 'Date of birth', isAdult(profile.dateOfBirth));
   ask('country', 'Country', profile.country.trim().isNotEmpty);
   ask(
@@ -209,7 +210,7 @@ class OnboardingDraft {
     'interests': profile.interests,
     'otherInterest': profile.otherInterest,
     'dateOfBirth': profile.dateOfBirth?.toIso8601String(),
-    'phone': profile.phone,
+    'phone': ngE164(profile.phone) ?? profile.phone.trim(),
     'sector': profile.sector,
     'otherSector': profile.otherSector,
     'businessSector': profile.businessSector,

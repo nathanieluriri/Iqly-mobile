@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/backend.dart';
 import '../../core/deadline.dart';
 import '../../core/motion.dart';
+import '../../core/phone.dart';
 import '../../data/app_config.dart';
 import '../../data/onboarding_service.dart';
 import '../../data/phone_service.dart';
@@ -20,6 +21,7 @@ import '../../ui/button.dart';
 import '../../ui/chip.dart';
 import '../../ui/field.dart';
 import '../../ui/option_row.dart';
+import '../../ui/phone_field.dart';
 import '../more/more_widgets.dart';
 import '../onboarding/onboarding_draft.dart';
 import '../onboarding/onboarding_flow.dart';
@@ -176,8 +178,8 @@ class _PhoneEditState extends ConsumerState<_PhoneEdit> {
     ref.listenManual(accountDetailsProvider, (previous, next) {
       final phone = next.value?.phone;
       if (previous?.value == null && phone != null) {
-        _saved = phone;
-        _phone.text = phone;
+        _saved = ngE164(phone) ?? phone;
+        _phone.text = ngFieldText(phone);
       }
     }, fireImmediately: true);
   }
@@ -188,16 +190,14 @@ class _PhoneEditState extends ConsumerState<_PhoneEdit> {
     super.dispose();
   }
 
-  bool get _complete =>
-      _phone.text.replaceAll(RegExp(r'\D'), '').length >= 13 ||
-      _phone.text.replaceAll(RegExp(r'\D'), '').length == 11;
+  bool get _complete => ngE164(_phone.text) != null;
 
   /// A new number is confirmed with the code first; the same number saves
   /// nothing. While the API sends the codes (contract 13.2) it checks the
   /// code and saves the number itself, and a number not yet confirmed can
   /// be confirmed from here; an API without SMS saves it as typed.
   Future<bool> _save() async {
-    final typed = _phone.text.trim();
+    final typed = ngE164(_phone.text) ?? _phone.text.trim();
     final phones = ref.read(phoneServiceProvider);
     final verified =
         ref.read(accountDetailsProvider).value?.phoneVerified ?? false;
@@ -251,7 +251,7 @@ class _PhoneEditState extends ConsumerState<_PhoneEdit> {
   void _confirmed(String phone) {
     final details = ref.read(accountDetailsProvider).value;
     if (details == null) return;
-    _saved = phone;
+    _saved = ngE164(phone) ?? phone;
     ref
         .read(accountDetailsProvider.notifier)
         .edit(details.copyWith(phone: phone, phoneVerified: true));
@@ -266,9 +266,8 @@ class _PhoneEditState extends ConsumerState<_PhoneEdit> {
       onSave: _save,
       body: ListView(
         children: [
-          IqField(
+          IqPhoneField(
             label: 'Phone number',
-            value: '+234 801 234 5678',
             controller: _phone,
             state: error != null
                 ? IqFieldState.error
@@ -277,7 +276,6 @@ class _PhoneEditState extends ConsumerState<_PhoneEdit> {
                 : null,
             help: error ?? '',
             note: 'We send a code to confirm a new number.',
-            keyboardType: TextInputType.phone,
             autofillHints: const [AutofillHints.telephoneNumber],
           ),
           const SizedBox(height: IqSpace.s2),

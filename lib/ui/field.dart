@@ -62,6 +62,7 @@ class IqField extends StatefulWidget {
     this.pickerPlaceholder = 'Select bank',
     this.controller,
     this.focusNode,
+    this.prefix,
     this.onChanged,
     this.onSubmitted,
     this.onTap,
@@ -89,6 +90,9 @@ class IqField extends StatefulWidget {
   final String pickerPlaceholder;
   final TextEditingController? controller;
   final FocusNode? focusNode;
+
+  /// On the value line, ahead of the text: the "+234" chip on a phone field.
+  final Widget? prefix;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final VoidCallback? onTap;
@@ -298,7 +302,16 @@ class _IqFieldState extends State<IqField> {
                     children: [
                       _isText ? ExcludeSemantics(child: label) : label,
                       SizedBox(height: _large ? IqSpace.s1 : IqSpace.s0p5),
-                      valueLine,
+                      if (_isText && widget.prefix != null)
+                        Row(
+                          children: [
+                            widget.prefix!,
+                            const SizedBox(width: IqSpace.s1p5),
+                            Expanded(child: valueLine),
+                          ],
+                        )
+                      else
+                        valueLine,
                     ],
                   ),
                 ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/navigation.dart';
+import '../../core/phone.dart';
 import '../../core/responsive.dart';
 import '../../data/onboarding_service.dart';
 import '../../data/phone_service.dart';
@@ -61,7 +62,7 @@ String detailValue(
   AccountDetails? details,
   OnboardingProfile answers,
 ) => switch (field) {
-  DetailField.phone => details?.phone ?? '',
+  DetailField.phone => formatNgPhone(details?.phone),
   DetailField.dateOfBirth =>
     details?.dateOfBirth == null ? '' : birthDate(details!.dateOfBirth!),
   DetailField.gender =>
