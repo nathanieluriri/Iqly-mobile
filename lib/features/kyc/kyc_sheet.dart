@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../core/session.dart';
 import '../../data/live/live_account.dart' show meProvider;
 import '../../data/kyc_service.dart';
 import '../../theme/theme.dart';
@@ -95,7 +94,7 @@ class _KycSheetState extends ConsumerState<KycSheet> {
     _method = _status?.ninOnly == true
         ? KycMethod.nin
         : _status?.method ?? KycMethod.nin;
-    final name = ref.read(sessionProvider).name?.trim() ?? '';
+    final name = ref.read(meProvider).value?.name.trim() ?? '';
     if (name.isEmpty) return;
     final split = name.split(RegExp(r'\s+'));
     _first.text = split.first;
