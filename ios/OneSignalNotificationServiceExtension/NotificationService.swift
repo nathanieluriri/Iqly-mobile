@@ -12,7 +12,7 @@ class NotificationService: UNNotificationServiceExtension {
   ) {
     self.receivedRequest = request
     self.contentHandler = contentHandler
-    self.bestAttemptContent = request.content.mutableCopy as? UNMutableNotificationContent
+    self.bestAttemptContent = request.content.mutableCopy() as? UNMutableNotificationContent
 
     if let bestAttemptContent = bestAttemptContent {
       OneSignalExtension.didReceiveNotificationExtensionRequest(

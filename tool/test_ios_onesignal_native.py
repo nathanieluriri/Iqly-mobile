@@ -37,6 +37,10 @@ class IosOneSignalNativeTest(unittest.TestCase):
             encoding="utf-8"
         )
         self.assertIn("import OneSignalExtension", source)
+        self.assertIn(
+            "request.content.mutableCopy() as? UNMutableNotificationContent",
+            source,
+        )
         self.assertIn("didReceiveNotificationExtensionRequest", source)
         self.assertIn("serviceExtensionTimeWillExpireRequest", source)
 
