@@ -206,31 +206,10 @@ abstract final class IqPatchFill {
   static const double tau = 2.45;
 }
 
-/// The splash light-up (spec 6.1): the hold before each move, then the move.
+/// The splash hand-off (spec 6.1): the hold, then the moves inside it.
 abstract final class IqSplashTiming {
-  /// Dark holds before the Spark move.
-  static const darkHold = Duration(milliseconds: 300);
-
-  /// Dark to Spark.
-  static const toSpark = Duration(milliseconds: 500);
-
-  /// Spark holds before the Lit move.
-  static const sparkHold = Duration(milliseconds: 400);
-
-  /// Spark to Lit.
-  static const toLit = Duration(milliseconds: 700);
-
-  /// Lit holds before the Settled move.
-  static const litHold = Duration(milliseconds: 500);
-
-  /// Lit to Settled.
-  static const toSettled = Duration(milliseconds: 600);
-
-  /// Settled holds before the hand-off.
-  static const settledHold = Duration(milliseconds: 600);
-
-  /// Dark to Settled in place: reduced motion and later launches.
-  static const settleInPlace = Duration(milliseconds: 400);
+  /// The wordmark holds before the hand-off.
+  static const wordmarkHold = Duration(milliseconds: 600);
 
   /// Into the lockup hand-off: the wordmark starts swapping cream for ink.
   static const logoSwapFrom = Duration(milliseconds: 100);

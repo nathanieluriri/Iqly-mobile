@@ -10,7 +10,6 @@ import 'package:iqly_mobile/data/demo_data.dart';
 import 'package:iqly_mobile/data/repository.dart';
 import 'package:iqly_mobile/features/entry/landing_screen.dart';
 import 'package:iqly_mobile/features/onboarding/welcome_screen.dart';
-import 'package:iqly_mobile/features/splash/splash_mark.dart';
 import 'package:iqly_mobile/features/splash/splash_screen.dart';
 import 'package:iqly_mobile/ui/brand_logo.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -19,11 +18,14 @@ const _ms = Duration(milliseconds: 1);
 const _size = Size(390, 844);
 const _top = 54.0;
 
+/// The wordmark's resting centre: 400 of 844, where the native launch screen
+/// draws it.
+const Offset _start = Offset(195, 400);
+
 double _eio(double t) => IqCurves.easeInOut.transform(t);
 
-Future<SharedPreferences> _launch(
+Future<void> _launch(
   WidgetTester tester, {
-  bool lit = false,
   bool signedIn = false,
   bool reduced = false,
 }) async {
@@ -38,7 +40,6 @@ Future<SharedPreferences> _launch(
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   }
   SharedPreferences.setMockInitialValues({
-    if (lit) SplashScreen.litKey: true,
     if (signedIn) 'session.signedIn': true,
   });
   final prefs = await SharedPreferences.getInstance();
@@ -51,16 +52,25 @@ Future<SharedPreferences> _launch(
       child: const IqlyApp(),
     ),
   );
-  return prefs;
 }
 
-/// How far the progress has filled.
-double _progress(WidgetTester tester) => tester
-    .widget<FractionallySizedBox>(find.byType(FractionallySizedBox))
-    .widthFactor!;
+/// The splash's own wordmark, while the splash is on screen.
+Finder get _splashLogo => find
+    .descendant(
+      of: find.byType(SplashScreen),
+      matching: find.byType(IqBrandLogo),
+    )
+    .first;
 
-/// The centre of the mark's tile.
-Offset _tile(WidgetTester tester) => tester.getCenter(find.byType(SplashMark));
+Rect _wordmark(WidgetTester tester) => tester.getRect(_splashLogo);
+
+/// The splash's cream and ink files, in that order, once the swap has begun.
+Finder _files(int at) => find
+    .descendant(
+      of: find.byType(SplashScreen),
+      matching: find.byType(IqBrandLogo),
+    )
+    .at(at);
 
 double _opacityAbove(WidgetTester tester, Finder finder) {
   var opacity = 1.0;
@@ -89,45 +99,45 @@ SystemUiOverlayStyle? _statusBar(WidgetTester tester) => tester
     .find<SystemUiOverlayStyle>(const Offset(195, _top));
 
 void main() {
-  group('first launch: the Figma light-up (spec 6.1)', () {
-    testWidgets('the progress reads 32, 92 and 120 of 120 at each phase', (
+  group('signed out: the wordmark hand-off (spec 6.1)', () {
+    testWidgets('the wordmark stands where the native splash drew it', (
       tester,
     ) async {
       await _launch(tester);
       await tester.pump();
-      expect(_tile(tester), const Offset(195, 422));
-      expect(_progress(tester), 0);
-      await tester.pump(_ms * 800);
-      expect(_progress(tester), closeTo(32 / 120, 0.0001));
-      expect(_tile(tester).dy, closeTo(844 * 400 / 844, 0.01));
-      await tester.pump(_ms * 1100);
-      expect(_progress(tester), closeTo(92 / 120, 0.0001));
-      await tester.pump(_ms * 1100);
-      expect(_progress(tester), 1);
-      expect(
-        _opacityAbove(tester, find.byType(FractionallySizedBox)),
-        closeTo(0, 0.001),
-      );
+      expect(_wordmark(tester).center, _start);
+      expect(_wordmark(tester).width, 210);
+      expect(_wordmark(tester).height, 52);
+      await tester.pump(_ms * 300);
+      expect(_wordmark(tester).center, _start);
+      await tester.pump(_ms * 300);
+      expect(_wordmark(tester).center, _start);
     });
 
-    testWidgets('halfway into Spark the mark has eased halfway', (
-      tester,
-    ) async {
+    testWidgets('halfway into the hand-off it has eased halfway onto the '
+        'landing logo and halfway to the ink file', (tester) async {
       await _launch(tester);
       await tester.pump();
-      await tester.pump(_ms * 550);
-      expect(_progress(tester), closeTo(32 / 120 * _eio(0.5), 0.0001));
-      expect(_tile(tester).dy, closeTo(422 + (400 - 422) * _eio(0.5), 0.01));
+      await tester.pump(_ms * 800);
+      final t = _eio(0.5);
+      final logoHeight = LandingScreen.logoWidth * 52 / 210;
+      final landing = _top + LandingScreen.logoTop + logoHeight / 2;
+      expect(
+        _wordmark(tester).center.dy,
+        closeTo(400 + (landing - 400) * t, 0.01),
+      );
+      expect(_wordmark(tester).width, closeTo(210 - 90 * t, 0.01));
+      expect(_opacityAbove(tester, _files(0)), closeTo(1 - t, 0.001));
+      expect(_opacityAbove(tester, _files(1)), closeTo(t, 0.001));
     });
 
     testWidgets(
-      'signed out: the wordmark lands on the landing logo, the status bar '
-      'turns dark 200 into the hand-off, the landing takes over at 400',
+      'the status bar turns dark 200 into the hand-off and the landing takes '
+      'over at 400',
       (tester) async {
-        final prefs = await _launch(tester);
+        await _launch(tester);
         await tester.pump();
-        await tester.pump(_ms * 3600);
-        expect(prefs.getBool(SplashScreen.litKey), isTrue);
+        await tester.pump(_ms * 600);
         expect(_statusBar(tester), IqSystemUi.ink);
         await tester.pump(_ms * 150);
         expect(_statusBar(tester), IqSystemUi.ink);
@@ -153,43 +163,15 @@ void main() {
     );
   });
 
-  testWidgets('a later launch crossfades Dark to Settled in place', (
-    tester,
-  ) async {
-    await _launch(tester, lit: true);
-    await tester.pump();
-    final start = _tile(tester);
-    await tester.pump(_ms * 500);
-    expect(_tile(tester), start);
-    final tile = find.ancestor(
-      of: find.byType(SplashMark),
-      matching: find.byType(Opacity),
-    );
-    expect(
-      tester.widget<Opacity>(tile.first).opacity,
-      closeTo(1 - _eio(0.5), 0.001),
-    );
-    await tester.pump(_ms * 800);
-    await tester.pump(_ms * 400);
-    expect(find.byType(LandingScreen), findsNothing);
-    await tester.pump(_ms);
-    await tester.pump();
-    await tester.pump();
-    expect(find.byType(LandingScreen), findsOneWidget);
-    expect(find.byType(SplashScreen), findsNothing);
-  });
-
   testWidgets('reduced motion: nothing travels, then a dissolve', (
     tester,
   ) async {
     await _launch(tester, reduced: true);
     await tester.pump();
-    final start = _tile(tester);
-    for (var i = 0; i < 6; i++) {
+    for (var i = 0; i < 3; i++) {
       await tester.pump(_ms * 200);
-      expect(_tile(tester), start);
+      expect(_wordmark(tester).center, _start);
     }
-    await tester.pump(_ms * 200);
     await tester.pump();
     expect(find.byType(LandingScreen), findsOneWidget);
     await tester.pumpAndSettle();
@@ -200,9 +182,9 @@ void main() {
     'signed in mid first run: Welcome dissolves in 400 under a light status '
     'bar until 200 in',
     (tester) async {
-      await _launch(tester, lit: true, signedIn: true);
+      await _launch(tester, signedIn: true);
       await tester.pump();
-      await tester.pump(_ms * 1300);
+      await tester.pump(_ms * 600);
       await tester.pump();
       expect(find.byType(WelcomeScreen), findsOneWidget);
       await tester.pump(_ms * 100);
