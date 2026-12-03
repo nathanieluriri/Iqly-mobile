@@ -42,8 +42,8 @@ identity_output="$(security find-identity -v -p codesigning)"
 printf '%s\n' "$identity_output" >&2
 identity="$(printf '%s\n' "$identity_output" | awk -F '"' '/Apple Distribution:/ {print $2; exit}')"
 if [ -z "$identity" ]; then
-  echo "::error::No Apple Distribution signing identity was provisioned" >&2
-  exit 1
+  echo "::warning::No Apple Distribution identity is in the default keychain; using ad-hoc archive signing before Xcode re-signs during export" >&2
+  identity="-"
 fi
 
 app="$archive/Products/Applications/Runner.app"
@@ -57,6 +57,7 @@ xcodebuild -exportArchive \
   -archivePath "$archive" \
   -exportOptionsPlist "$export_options" \
   -exportPath "$export_path" \
+  -allowProvisioningUpdates \
   -authenticationKeyPath "$asc_key_path" \
   -authenticationKeyID "$asc_key_id" \
   -authenticationKeyIssuerID "$asc_issuer_id"
