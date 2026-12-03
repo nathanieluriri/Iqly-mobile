@@ -38,7 +38,9 @@ xcodebuild -exportArchive \
   -authenticationKeyID "$asc_key_id" \
   -authenticationKeyIssuerID "$asc_issuer_id"
 
-identity="$(security find-identity -v -p codesigning | sed -n 's/^[[:space:]]*[0-9][0-9]*) [A-F0-9]* "\(Apple Distribution:.*\)"/\1/p' | head -n 1)"
+identity_output="$(security find-identity -v -p codesigning)"
+printf '%s\n' "$identity_output" >&2
+identity="$(printf '%s\n' "$identity_output" | awk -F '"' '/Apple Distribution:/ {print $2; exit}')"
 if [ -z "$identity" ]; then
   echo "::error::No Apple Distribution signing identity was provisioned" >&2
   exit 1
