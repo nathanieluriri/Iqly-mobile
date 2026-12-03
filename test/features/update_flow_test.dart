@@ -55,8 +55,8 @@ class _SlowService implements AppVersionService {
   Future<AppRelease> check() => answer;
 }
 
-/// Launches the real app on the splash, after its first light-up, so the
-/// hand-off comes 1300 in (Dark 300, crossfade 400, hold 600).
+/// Launches the real app on the splash, where the wordmark holds for 600
+/// before the hand-off.
 Future<ProviderContainer> _launch(
   WidgetTester tester,
   AppVersionService versions, {
@@ -103,7 +103,7 @@ Future<ProviderContainer> _launch(
   return container;
 }
 
-const _handoff = Duration(milliseconds: 1300);
+const _handoff = Duration(milliseconds: 600);
 
 Finder get _flyingLogo =>
     find.byWidgetPredicate((w) => w is IqBrandLogo && w.height == null);

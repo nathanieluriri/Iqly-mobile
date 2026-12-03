@@ -22,9 +22,8 @@ import '../golden/screens/discover_harness.dart';
 
 const _ms = Duration(milliseconds: 1);
 
-/// After its first light-up the splash hands off 1300 in (Dark 300,
-/// crossfade 400, hold 600).
-const _handoff = Duration(milliseconds: 1300);
+/// The splash holds the wordmark for 600, then the hand-off runs 400.
+const _handoff = Duration(milliseconds: 600);
 
 class _Health implements HealthService {
   _Health(this.answer);

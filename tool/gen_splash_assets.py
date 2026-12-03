@@ -1,66 +1,57 @@
-"""Derives the splash layers and native splash PNGs from the official logomark.
+"""Derives the native splash PNGs from the official iQLY logo.
 
-The grey boot state is authorised for the splash only (Figma Splash/Mark).
-Geometry is never redrawn: every path is copied from assets/brand/iqly-logomark-cream.svg.
+Geometry is never redrawn: the lockup is copied out of
+assets/brand/iqly-logo-cream.svg onto a square canvas, so the platform
+centering stays what it was for the mark, and rasterised at 4x, which is the
+xxxhdpi bucket flutter_native_splash divides down into the others.
+
+The Android 12 canvas is the system's own icon container, 288 dp masked into a
+circle, so its lockup is inset to 66% and stays well inside the mask.
 
 Run from the repo root:  python3 tool/gen_splash_assets.py   (needs cairosvg)
 """
 
-import re
 from pathlib import Path
 
 import cairosvg
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE = ROOT / "assets/brand/iqly-logomark-cream.svg"
+SOURCE = ROOT / "assets/brand/iqly-logo-cream.svg"
 OUT = ROOT / "assets/splash"
 
-GREY = "#A1A1A1"
-ORANGE = "#F58028"
-CREAM = "#FBF6EE"
-HEAD = '<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000" fill="none">'
+# The logo's own box, in its user units.
+NATURAL = (1990, 492)
+
+# (canvas, lockup width, rise), all at 4x: 210 x 52 logical on the classic
+# window background and the iOS launch screen, 190 x 47 inside the Android 12
+# mask. Each rises 22 dp above the canvas centre, which is where the Dart
+# splash draws it (400 of 844), so Flutter's first frame does not move it.
+CANVASES = {
+    "native-splash.png": (960, 840, 88),
+    "native-splash-android12.png": (1152, 760, 88),
+}
+
+
+def canvas(size: int, width: int, rise: int) -> bytes:
+    inner = SOURCE.read_text().split(">", 1)[1].rsplit("</svg>", 1)[0]
+    height = round(width * NATURAL[1] / NATURAL[0])
+    placed = (
+        f"translate({(size - width) // 2},{(size - height) // 2 - rise}) "
+        f"scale({width / NATURAL[0]})"
+    )
+    svg = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}"'
+        f' viewBox="0 0 {size} {size}">'
+        f'<g transform="{placed}">{inner}</g></svg>'
+    ).encode()
+    return cairosvg.svg2png(bytestring=svg, output_width=size, output_height=size)
 
 
 def main() -> None:
-    src = SOURCE.read_text()
-    tile = re.search(r'<mask[^>]*>\s*<path d="([^"]+)"', src).group(1)
-    paths = re.findall(r'<path d="([^"]+)" fill="#F58028"/>', src)
-    assert len(paths) == 4, "expected the brush path and three bulb paths"
-    brush, bulb = paths[0], paths[1:]
-
-    def glyph(brush_fill: str, bulb_fill: str) -> str:
-        body = f'<path d="{brush}" fill="{brush_fill}"/>' + "".join(
-            f'<path d="{p}" fill="{bulb_fill}"/>' for p in bulb
-        )
-        mask = (
-            '<mask id="m" style="mask-type:alpha" maskUnits="userSpaceOnUse" '
-            f'x="0" y="0" width="1000" height="1000"><path d="{tile}" fill="#FFFFFF"/></mask>'
-        )
-        return f'{HEAD}{mask}<g mask="url(#m)">{body}</g></svg>\n'
-
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "mark-base.svg").write_text(f'{HEAD}<path d="{tile}" fill="{CREAM}"/></svg>\n')
-    (OUT / "mark-glyph-dark.svg").write_text(glyph(GREY, GREY))
-    (OUT / "mark-glyph-spark.svg").write_text(glyph(GREY, ORANGE))
-    (OUT / "mark-glyph-lit.svg").write_text(glyph(ORANGE, ORANGE))
-
-    # Native splash: the Dark state (base at 90%, grey glyph), mark 88 of a 240 tile, at 4x.
-    inner = src.split(">", 1)[1].rsplit("</svg>", 1)[0]
-    dark = inner.replace('fill="#F58028"', f'fill="{GREY}"').replace(
-        f'<path d="M0 0H1000V1000H0V0Z" fill="{CREAM}"/>',
-        f'<path d="M0 0H1000V1000H0V0Z" fill="{CREAM}" fill-opacity="0.9"/>',
-    )
-
-    def canvas(size: int, mark: int) -> bytes:
-        scale = mark / 1000
-        off = (size - mark) / 2
-        return (
-            f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 {size} {size}">'
-            f'<g transform="translate({off},{off}) scale({scale})">{dark}</g></svg>'
-        ).encode()
-
-    cairosvg.svg2png(bytestring=canvas(960, 352), write_to=str(OUT / "native-splash.png"))
-    cairosvg.svg2png(bytestring=canvas(1152, 352), write_to=str(OUT / "native-splash-android12.png"))
+    for name, (size, width, rise) in CANVASES.items():
+        (OUT / name).write_bytes(canvas(size, width, rise))
+        print(f"wrote assets/splash/{name} at {size} x {size}")
 
 
 if __name__ == "__main__":
