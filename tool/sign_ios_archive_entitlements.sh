@@ -47,10 +47,22 @@ if [ -z "$identity" ]; then
 fi
 
 app="$archive/Products/Applications/Runner.app"
+extension="$app/PlugIns/OneSignalNotificationServiceExtension.appex"
+extension_entitlements="$(dirname "$entitlements")/OneSignalNotificationServiceExtension/OneSignalNotificationServiceExtension.entitlements"
+if [[ ! -d "$extension" ]]; then
+  echo "::error::OneSignal Notification Service Extension is missing from the archive" >&2
+  exit 1
+fi
+if [[ ! -f "$extension_entitlements" ]]; then
+  echo "::error::OneSignal Notification Service Extension entitlements are missing" >&2
+  exit 1
+fi
+
 # App Store profiles use production push, while debug builds keep development.
 signing_entitlements="$work/Runner.entitlements"
 sed 's#<string>development</string>#<string>production</string>#' "$entitlements" > "$signing_entitlements"
 codesign --force --sign "$identity" --entitlements "$signing_entitlements" "$app"
+codesign --force --sign "$identity" --entitlements "$extension_entitlements" "$extension"
 
 rm -rf "$export_path"
 xcodebuild -exportArchive \

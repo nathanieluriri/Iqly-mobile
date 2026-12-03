@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "tool" / "check_ios_app_entitlements.sh"
 GIT_BASH = Path(r"C:\Program Files\Git\bin\bash.exe")
 BASH = str(GIT_BASH) if GIT_BASH.exists() else "bash"
+APP_GROUP = "group.net.iqly.app"
 
 APPLE_SIGNIN_ENTITLEMENT = """<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0">
@@ -61,6 +62,29 @@ NO_APPLE_SIGNIN_ENTITLEMENT = """<?xml version="1.0" encoding="UTF-8"?>
 </plist>
 """
 
+EXTENSION_ENTITLEMENT = """<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+    <key>application-identifier</key>
+    <string>TEAMID.net.iqly.app.OneSignalNotificationServiceExtension</string>
+    <key>com.apple.security.application-groups</key>
+    <array>
+        <string>group.net.iqly.app</string>
+    </array>
+    <key>get-task-allow</key>
+    <false/>
+</dict>
+</plist>
+"""
+
+EXTENSION_WITHOUT_APP_GROUP = EXTENSION_ENTITLEMENT.replace(
+    "    <key>com.apple.security.application-groups</key>\n"
+    "    <array>\n"
+    "        <string>group.net.iqly.app</string>\n"
+    "    </array>\n",
+    "",
+)
+
 PROFILE_WITH_APPLE_SIGNIN = """<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0">
 <dict>
@@ -107,7 +131,16 @@ PROFILE_WITHOUT_APP_GROUP = PROFILE_WITH_APPLE_SIGNIN.replace(
 
 
 class IosAppEntitlementsTest(unittest.TestCase):
-    def run_checker(self, entitlements, profile, identifier="net.iqly.app"):
+    def run_checker(
+        self,
+        entitlements,
+        profile,
+        identifier="net.iqly.app",
+        with_extension=True,
+        runner_app_group=APP_GROUP,
+        extension_app_group=APP_GROUP,
+        extension_entitlements=EXTENSION_ENTITLEMENT,
+    ):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             app = root / "Runner.app"
@@ -115,18 +148,42 @@ class IosAppEntitlementsTest(unittest.TestCase):
             (app / "embedded.mobileprovision").write_text(
                 "provisioning profile", encoding="utf-8"
             )
+            (app / "Info.plist").write_text(
+                "<plist><dict></dict></plist>", encoding="utf-8"
+            )
+            extension = (
+                app / "PlugIns" / "OneSignalNotificationServiceExtension.appex"
+            )
+            if with_extension:
+                extension.mkdir(parents=True)
+                (extension / "Info.plist").write_text(
+                    "<plist><dict></dict></plist>", encoding="utf-8"
+                )
 
             bin_dir = root / "bin"
             bin_dir.mkdir()
             entitlements_path = root / "entitlements.plist"
+            extension_entitlements_path = root / "extension-entitlements.plist"
             profile_path = root / "profile.plist"
             entitlements_path.write_text(entitlements, encoding="utf-8")
+            extension_entitlements_path.write_text(
+                extension_entitlements, encoding="utf-8"
+            )
             profile_path.write_text(profile, encoding="utf-8")
 
             codesign = bin_dir / "codesign"
             codesign.write_text(
                 "#!/usr/bin/env bash\n"
-                "if [[ \"$1\" == \"-d\" && \"$2\" == \"--entitlements\" ]]; then\n"
+                "target=\"${@: -1}\"\n"
+                "if [[ \"$target\" == *OneSignalNotificationServiceExtension.appex ]]; then\n"
+                "  if [[ \"$1\" == \"-d\" && \"$2\" == \"--entitlements\" ]]; then\n"
+                "    cat \"$FAKE_EXTENSION_ENTITLEMENTS\"\n"
+                "  elif [[ \"$1\" == \"-dv\" ]]; then\n"
+                "    echo \"Identifier=$FAKE_EXTENSION_IDENTIFIER\"\n"
+                "  else\n"
+                "    exit 2\n"
+                "  fi\n"
+                "elif [[ \"$1\" == \"-d\" && \"$2\" == \"--entitlements\" ]]; then\n"
                 "  cat \"$FAKE_ENTITLEMENTS\"\n"
                 "elif [[ \"$1\" == \"-dv\" ]]; then\n"
                 "  echo \"Identifier=$FAKE_IDENTIFIER\"\n"
@@ -140,16 +197,32 @@ class IosAppEntitlementsTest(unittest.TestCase):
                 '#!/usr/bin/env bash\ncat "$FAKE_PROFILE"\n',
                 encoding="utf-8",
             )
+            plutil = bin_dir / "plutil"
+            plutil.write_text(
+                "#!/usr/bin/env bash\n"
+                "if [[ \"${@: -1}\" == *OneSignalNotificationServiceExtension.appex/* ]]; then\n"
+                "  echo \"$FAKE_EXTENSION_APP_GROUP\"\n"
+                "else\n"
+                "  echo \"$FAKE_RUNNER_APP_GROUP\"\n"
+                "fi\n",
+                encoding="utf-8",
+            )
             codesign.chmod(0o755)
             security.chmod(0o755)
+            plutil.chmod(0o755)
 
             env = os.environ.copy()
             env.update(
                 {
                     "PATH": str(bin_dir) + os.pathsep + env["PATH"],
                     "FAKE_ENTITLEMENTS": str(entitlements_path),
+                    "FAKE_EXTENSION_ENTITLEMENTS": str(extension_entitlements_path),
                     "FAKE_PROFILE": str(profile_path),
                     "FAKE_IDENTIFIER": identifier,
+                    "FAKE_EXTENSION_IDENTIFIER": identifier
+                    + ".OneSignalNotificationServiceExtension",
+                    "FAKE_RUNNER_APP_GROUP": runner_app_group,
+                    "FAKE_EXTENSION_APP_GROUP": extension_app_group,
                 }
             )
             return subprocess.run(
@@ -219,6 +292,54 @@ class IosAppEntitlementsTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(
             "provisioning profile is missing the iqly app group",
+            (result.stdout + result.stderr).lower(),
+        )
+
+    def test_fails_when_notification_service_extension_is_missing(self):
+        result = self.run_checker(
+            APPLE_SIGNIN_ENTITLEMENT,
+            PROFILE_WITH_APPLE_SIGNIN,
+            with_extension=False,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(
+            "notification service extension is missing",
+            (result.stdout + result.stderr).lower(),
+        )
+
+    def test_fails_when_runner_info_plist_lacks_onesignal_app_group(self):
+        result = self.run_checker(
+            APPLE_SIGNIN_ENTITLEMENT,
+            PROFILE_WITH_APPLE_SIGNIN,
+            runner_app_group="",
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(
+            "runner info.plist is missing the onesignal app group",
+            (result.stdout + result.stderr).lower(),
+        )
+
+    def test_fails_when_extension_info_plist_lacks_onesignal_app_group(self):
+        result = self.run_checker(
+            APPLE_SIGNIN_ENTITLEMENT,
+            PROFILE_WITH_APPLE_SIGNIN,
+            extension_app_group="",
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(
+            "notification service extension info.plist is missing the onesignal app group",
+            (result.stdout + result.stderr).lower(),
+        )
+
+    def test_fails_when_extension_lacks_the_iqly_app_group(self):
+        result = self.run_checker(
+            APPLE_SIGNIN_ENTITLEMENT,
+            PROFILE_WITH_APPLE_SIGNIN,
+            extension_entitlements=EXTENSION_WITHOUT_APP_GROUP,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(
+            "notification service extension is missing the iqly app group",
             (result.stdout + result.stderr).lower(),
         )
 

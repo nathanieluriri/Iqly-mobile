@@ -65,6 +65,8 @@
 		<string>To send a notification that is relevant to where you are. You can change this later in Settings.</string>
 		<key>NSSupportsLiveActivities</key>
 		<true/>
+		<key>OneSignal_app_groups_key</key>
+		<string>group.net.iqly.app</string>
 		<key>UIBackgroundModes</key>
 		<array>
 			<string>remote-notification</string>
