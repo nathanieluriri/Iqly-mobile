@@ -46,6 +46,8 @@ class IosArchiveEntitlementsSigningTest(unittest.TestCase):
                 'printf "security %s\\n" "$*" >> "$FAKE_LOG"\n'
                 'if [[ "$FAKE_IDENTITIES" == "none" ]]; then\n'
                 '  echo "  0 valid identities found"\n'
+                'elif [[ "$FAKE_IDENTITIES" == "lowercase" ]]; then\n'
+                '  echo \'  1) abcdef  "Apple Distribution: IQLY GLOBAL LTD (W59KXW4H89)"\'\n'
                 'else\n'
                 '  echo \'  1) ABCDEF "Apple Distribution: IQLY GLOBAL LTD (W59KXW4H89)"\'\n'
                 'fi\n',
@@ -114,6 +116,14 @@ class IosArchiveEntitlementsSigningTest(unittest.TestCase):
         self.assertIn("--entitlements", lines[2])
         self.assertTrue(lines[3].startswith("xcodebuild "), commands)
         self.assertIn("ExportOptions.plist", lines[3])
+
+    def test_extracts_distribution_identity_with_lowercase_hash_and_spacing(self):
+        result, commands, _ = self.run_signer(identities="lowercase")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(
+            "--sign Apple Distribution: IQLY GLOBAL LTD (W59KXW4H89)",
+            commands,
+        )
 
     def test_release_signing_uses_production_push_environment(self):
         result, _, signed = self.run_signer()
