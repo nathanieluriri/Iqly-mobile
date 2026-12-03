@@ -61,8 +61,8 @@ fi
 # App Store profiles use production push, while debug builds keep development.
 signing_entitlements="$work/Runner.entitlements"
 sed 's#<string>development</string>#<string>production</string>#' "$entitlements" > "$signing_entitlements"
-codesign --force --sign "$identity" --entitlements "$signing_entitlements" "$app"
 codesign --force --sign "$identity" --entitlements "$extension_entitlements" "$extension"
+codesign --force --sign "$identity" --entitlements "$signing_entitlements" "$app"
 
 rm -rf "$export_path"
 xcodebuild -exportArchive \
