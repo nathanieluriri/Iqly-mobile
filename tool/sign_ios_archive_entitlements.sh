@@ -48,7 +48,7 @@ fi
 
 app="$archive/Products/Applications/Runner.app"
 extension="$app/PlugIns/OneSignalNotificationServiceExtension.appex"
-extension_entitlements="$(dirname "$entitlements")/OneSignalNotificationServiceExtension/OneSignalNotificationServiceExtension.entitlements"
+extension_entitlements="$(dirname "$entitlements")/../OneSignalNotificationServiceExtension/OneSignalNotificationServiceExtension.entitlements"
 if [[ ! -d "$extension" ]]; then
   echo "::error::OneSignal Notification Service Extension is missing from the archive" >&2
   exit 1

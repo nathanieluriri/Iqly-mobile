@@ -24,7 +24,8 @@ class IosArchiveEntitlementsSigningTest(unittest.TestCase):
                 / "OneSignalNotificationServiceExtension.appex"
             )
             extension.mkdir(parents=True)
-            entitlements = root / "Runner.entitlements"
+            entitlements = root / "Runner" / "Runner.entitlements"
+            entitlements.parent.mkdir()
             extension_entitlements = (
                 root
                 / "OneSignalNotificationServiceExtension"
