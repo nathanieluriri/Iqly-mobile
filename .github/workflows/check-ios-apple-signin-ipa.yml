@@ -70,17 +70,17 @@ jobs:
 
       - name: Sign and export without uploading
         env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
-          xcodebuild -exportArchive \
-            -archivePath build/ios/archive/Runner.xcarchive \
-            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
-            -exportPath build/ios/ipa \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$ASC_KEY_PATH" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          bash tool/sign_ios_archive_entitlements.sh \
+            build/ios/archive/Runner.xcarchive \
+            "$RUNNER_TEMP/ExportOptions.plist" \
+            build/ios/ipa \
+            ios/Runner/Runner.entitlements \
+            "$RUNNER_TEMP/provision-ipa" \
+            "$ASC_KEY_PATH" "$ASC_KEY_ID" "$ASC_ISSUER_ID"
 
       - name: Inspect the signed IPA
         shell: bash

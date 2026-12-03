@@ -320,22 +320,24 @@ jobs:
         run: |
           version=$(sed -n 's/^version: *//p' pubspec.yaml)
           shorebird releases delete --release-version "$version" --platform ios --yes
-      # Unsigned here; the export below signs with the API key, which also
-      # creates the distribution certificate and profile on first run.
+      # Unsigned here; the shared signer provisions the API-key certificate and
+      # profile, signs the archived app with its entitlements, then exports it.
       # Flutter version must match the Android 1.0 line on the same release.
       - run: shorebird release ios --no-codesign --flutter-version=3.50.1
       - name: Write the export options
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          DESTINATION: ${{ inputs.upload && 'upload' || 'export' }}
         run: |
-          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          write_options() {
+            destination="$1"
+            path="$2"
+            cat > "$path" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0">
           <dict>
             <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>$DESTINATION</string>
+            <key>destination</key><string>$destination</string>
             <key>teamID</key><string>$APPLE_TEAM_ID</string>
             <key>signingStyle</key><string>automatic</string>
             <key>uploadSymbols</key><true/>
@@ -343,15 +345,55 @@ jobs:
           </dict>
           </plist>
           EOF
-      - name: Sign, export and send to App Store Connect
+          }
+          write_options export "$RUNNER_TEMP/ExportOptions.plist"
+          write_options upload "$RUNNER_TEMP/UploadOptions.plist"
+      - name: Sign and export the IPA
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          bash tool/sign_ios_archive_entitlements.sh \
+            build/ios/archive/Runner.xcarchive \
+            "$RUNNER_TEMP/ExportOptions.plist" \
+            build/ios/ipa \
+            ios/Runner/Runner.entitlements \
+            "$RUNNER_TEMP/provision-ipa" \
+            "$ASC_KEY_PATH" "$ASC_KEY_ID" "$ASC_ISSUER_ID"
+      - name: Inspect the signed IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          ipas=(build/ios/ipa/*.ipa)
+          test "${#ipas[@]}" -eq 1
+          ipa="${ipas[0]}"
+          rm -rf build/ios/ipa-check
+          mkdir -p build/ios/ipa-check
+          unzip -q "$ipa" -d build/ios/ipa-check
+          apps=(build/ios/ipa-check/Payload/*.app)
+          test "${#apps[@]}" -eq 1
+          app="${apps[0]}"
+          bash tool/check_ios_app_entitlements.sh "$app" | tee build/ios/ipa-check/report.txt
+      - name: Upload the entitlement report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iqly-release-ios-entitlements
+          path: build/ios/ipa-check/report.txt
+          retention-days: 30
+          if-no-files-found: warn
+      - name: Send the verified archive to App Store Connect
+        if: ${{ inputs.upload }}
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
           xcodebuild -exportArchive \
             -archivePath build/ios/archive/Runner.xcarchive \
-            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
-            -exportPath build/ios/ipa \
+            -exportOptionsPlist "$RUNNER_TEMP/UploadOptions.plist" \
+            -exportPath build/ios/ipa-upload \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$ASC_KEY_PATH" \
             -authenticationKeyID "$ASC_KEY_ID" \
