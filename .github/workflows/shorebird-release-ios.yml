@@ -348,6 +348,16 @@ jobs:
           }
           write_options export "$RUNNER_TEMP/ExportOptions.plist"
           write_options upload "$RUNNER_TEMP/UploadOptions.plist"
+      - name: Register the OneSignal extension bundle ID
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          python3 -m pip install --quiet 'pyjwt[crypto]'
+          python3 tool/ensure_ios_extension_bundle.py \
+            --key-path "$ASC_KEY_PATH" \
+            --key-id "$ASC_KEY_ID" \
+            --issuer-id "$ASC_ISSUER_ID"
       - name: Sign and export the IPA
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
