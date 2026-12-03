@@ -1,12 +1,19 @@
 import plistlib
 from pathlib import Path
+import re
 import unittest
+
+import yaml
 
 
 ROOT = Path(__file__).resolve().parents[1]
 IOS = ROOT / "ios"
 EXTENSION = IOS / "OneSignalNotificationServiceExtension"
 APP_GROUP = "group.net.iqly.app"
+WORKFLOWS = (
+    (ROOT / ".github" / "workflows" / "check-ios-apple-signin-ipa.yml", "check"),
+    (ROOT / ".github" / "workflows" / "shorebird-release-ios.yml", "release"),
+)
 
 
 class IosOneSignalNativeTest(unittest.TestCase):
@@ -54,6 +61,53 @@ class IosOneSignalNativeTest(unittest.TestCase):
         self.assertIn("PBXCopyFilesBuildPhase", project)
         self.assertIn("Embed App Extensions", project)
         self.assertIn("OneSignalExtension", project)
+
+    def test_runner_embeds_extensions_before_the_flutter_run_script(self):
+        project = (IOS / "Runner.xcodeproj" / "project.pbxproj").read_text(
+            encoding="utf-8"
+        )
+        runner = re.search(
+            r"97C146ED1CF9000F007C117D /\* Runner \*/ = \{(.*?)\n\t\t\};",
+            project,
+            re.DOTALL,
+        )
+        self.assertIsNotNone(runner)
+        phases = re.search(
+            r"buildPhases = \((.*?)\);", runner.group(1), re.DOTALL
+        )
+        self.assertIsNotNone(phases)
+        names = re.findall(r"/\* (.*?) \*/", phases.group(1))
+        self.assertIn("Embed App Extensions", names)
+        self.assertIn("Run Script", names)
+        self.assertLess(
+            names.index("Embed App Extensions"), names.index("Run Script")
+        )
+
+    def test_macos_workflows_install_python_dependencies_in_a_virtualenv(self):
+        for path, job_name in WORKFLOWS:
+            with self.subTest(workflow=path.name):
+                workflow = yaml.load(
+                    path.read_text(encoding="utf-8"), Loader=yaml.BaseLoader
+                )
+                steps = workflow["jobs"][job_name]["steps"]
+                registration = next(
+                    step
+                    for step in steps
+                    if step.get("name")
+                    == "Register the OneSignal extension bundle ID"
+                )
+                script = registration["run"]
+                self.assertIn(
+                    'python3 -m venv "$RUNNER_TEMP/asc-venv"', script
+                )
+                self.assertIn(
+                    'source "$RUNNER_TEMP/asc-venv/bin/activate"', script
+                )
+                self.assertIn("python -m pip install", script)
+                self.assertIn(
+                    "python tool/ensure_ios_extension_bundle.py", script
+                )
+                self.assertNotIn("python3 -m pip install", script)
 
 
 if __name__ == "__main__":

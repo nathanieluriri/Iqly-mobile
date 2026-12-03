@@ -15,6 +15,15 @@ if [[ ! -d "$extension" ]]; then
   exit 1
 fi
 
+if ! codesign --verify --strict --verbose=2 "$app"; then
+  echo "::error::signed app failed signature verification" >&2
+  exit 1
+fi
+if ! codesign --verify --strict --verbose=2 "$extension"; then
+  echo "::error::notification service extension failed signature verification" >&2
+  exit 1
+fi
+
 runner_app_group="$(plutil -extract OneSignal_app_groups_key raw -o - "$app/Info.plist" 2>/dev/null || true)"
 extension_app_group="$(plutil -extract OneSignal_app_groups_key raw -o - "$extension/Info.plist" 2>/dev/null || true)"
 
@@ -63,6 +72,10 @@ if ! grep -Fq 'Identifier=net.iqly.app' "$signing"; then
   echo "::error::expected identifier net.iqly.app in signed app" >&2
   exit 1
 fi
+if ! grep -Fq 'Authority=Apple Distribution' "$signing"; then
+  echo "::error::signed app is not Apple Distribution signed" >&2
+  exit 1
+fi
 if [[ "$runner_app_group" != "group.net.iqly.app" ]]; then
   echo "::error::Runner Info.plist is missing the OneSignal App Group declaration" >&2
   exit 1
@@ -79,5 +92,9 @@ if ! grep -Fq 'Identifier=net.iqly.app.OneSignalNotificationServiceExtension' "$
   echo "::error::expected OneSignal Notification Service Extension identifier in signed extension" >&2
   exit 1
 fi
+if ! grep -Fq 'Authority=Apple Distribution' "$extension_signing"; then
+  echo "::error::notification service extension is not Apple Distribution signed" >&2
+  exit 1
+fi
 
-echo "PASS: signed app and extension include Apple Sign In, production push, the iQLY App Group and OneSignal native setup"
+echo "PASS: signed app includes Apple Sign In, production push and the iQLY App Group; the embedded OneSignal extension is distribution signed with the same App Group"

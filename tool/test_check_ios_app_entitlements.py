@@ -140,6 +140,10 @@ class IosAppEntitlementsTest(unittest.TestCase):
         runner_app_group=APP_GROUP,
         extension_app_group=APP_GROUP,
         extension_entitlements=EXTENSION_ENTITLEMENT,
+        app_signature_valid=True,
+        extension_signature_valid=True,
+        app_authority="Apple Distribution",
+        extension_authority="Apple Distribution",
     ):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -175,11 +179,18 @@ class IosAppEntitlementsTest(unittest.TestCase):
             codesign.write_text(
                 "#!/usr/bin/env bash\n"
                 "target=\"${@: -1}\"\n"
-                "if [[ \"$target\" == *OneSignalNotificationServiceExtension.appex ]]; then\n"
+                "if [[ \"$1\" == \"--verify\" ]]; then\n"
+                "  if [[ \"$target\" == *OneSignalNotificationServiceExtension.appex ]]; then\n"
+                "    [[ \"$FAKE_EXTENSION_SIGNATURE_VALID\" == \"1\" ]]\n"
+                "  else\n"
+                "    [[ \"$FAKE_APP_SIGNATURE_VALID\" == \"1\" ]]\n"
+                "  fi\n"
+                "elif [[ \"$target\" == *OneSignalNotificationServiceExtension.appex ]]; then\n"
                 "  if [[ \"$1\" == \"-d\" && \"$2\" == \"--entitlements\" ]]; then\n"
                 "    cat \"$FAKE_EXTENSION_ENTITLEMENTS\"\n"
                 "  elif [[ \"$1\" == \"-dv\" ]]; then\n"
                 "    echo \"Identifier=$FAKE_EXTENSION_IDENTIFIER\"\n"
+                "    echo \"Authority=$FAKE_EXTENSION_AUTHORITY\"\n"
                 "  else\n"
                 "    exit 2\n"
                 "  fi\n"
@@ -187,6 +198,7 @@ class IosAppEntitlementsTest(unittest.TestCase):
                 "  cat \"$FAKE_ENTITLEMENTS\"\n"
                 "elif [[ \"$1\" == \"-dv\" ]]; then\n"
                 "  echo \"Identifier=$FAKE_IDENTIFIER\"\n"
+                "  echo \"Authority=$FAKE_APP_AUTHORITY\"\n"
                 "else\n"
                 "  exit 2\n"
                 "fi\n",
@@ -223,6 +235,14 @@ class IosAppEntitlementsTest(unittest.TestCase):
                     + ".OneSignalNotificationServiceExtension",
                     "FAKE_RUNNER_APP_GROUP": runner_app_group,
                     "FAKE_EXTENSION_APP_GROUP": extension_app_group,
+                    "FAKE_APP_SIGNATURE_VALID": "1"
+                    if app_signature_valid
+                    else "0",
+                    "FAKE_EXTENSION_SIGNATURE_VALID": "1"
+                    if extension_signature_valid
+                    else "0",
+                    "FAKE_APP_AUTHORITY": app_authority,
+                    "FAKE_EXTENSION_AUTHORITY": extension_authority,
                 }
             )
             return subprocess.run(
@@ -352,6 +372,54 @@ class IosAppEntitlementsTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(
             "expected identifier net.iqly.app", (result.stdout + result.stderr).lower()
+        )
+
+    def test_fails_when_the_app_signature_is_invalid(self):
+        result = self.run_checker(
+            APPLE_SIGNIN_ENTITLEMENT,
+            PROFILE_WITH_APPLE_SIGNIN,
+            app_signature_valid=False,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(
+            "signed app failed signature verification",
+            (result.stdout + result.stderr).lower(),
+        )
+
+    def test_fails_when_the_extension_signature_is_invalid(self):
+        result = self.run_checker(
+            APPLE_SIGNIN_ENTITLEMENT,
+            PROFILE_WITH_APPLE_SIGNIN,
+            extension_signature_valid=False,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(
+            "notification service extension failed signature verification",
+            (result.stdout + result.stderr).lower(),
+        )
+
+    def test_fails_when_the_app_is_not_distribution_signed(self):
+        result = self.run_checker(
+            APPLE_SIGNIN_ENTITLEMENT,
+            PROFILE_WITH_APPLE_SIGNIN,
+            app_authority="Apple Development",
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(
+            "signed app is not apple distribution signed",
+            (result.stdout + result.stderr).lower(),
+        )
+
+    def test_fails_when_the_extension_is_not_distribution_signed(self):
+        result = self.run_checker(
+            APPLE_SIGNIN_ENTITLEMENT,
+            PROFILE_WITH_APPLE_SIGNIN,
+            extension_authority="Apple Development",
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(
+            "notification service extension is not apple distribution signed",
+            (result.stdout + result.stderr).lower(),
         )
 
 
