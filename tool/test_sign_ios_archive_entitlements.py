@@ -116,6 +116,7 @@ class IosArchiveEntitlementsSigningTest(unittest.TestCase):
         self.assertIn("--entitlements", lines[2])
         self.assertTrue(lines[3].startswith("xcodebuild "), commands)
         self.assertIn("ExportOptions.plist", lines[3])
+        self.assertIn("-allowProvisioningUpdates", lines[3])
 
     def test_extracts_distribution_identity_with_lowercase_hash_and_spacing(self):
         result, commands, _ = self.run_signer(identities="lowercase")
@@ -131,12 +132,14 @@ class IosArchiveEntitlementsSigningTest(unittest.TestCase):
         self.assertIn("<string>production</string>", signed)
         self.assertNotIn("<string>development</string>", signed)
 
-    def test_stops_when_no_distribution_identity_exists(self):
-        result, commands, _ = self.run_signer(identities="none")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("No Apple Distribution signing identity", result.stderr)
-        self.assertEqual(len(commands.splitlines()), 2, commands)
-        self.assertFalse(any(line.startswith("codesign ") for line in commands.splitlines()))
+    def test_uses_ad_hoc_signing_when_no_distribution_identity_exists(self):
+        result, commands, signed = self.run_signer(identities="none")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("<string>production</string>", signed)
+        self.assertEqual(len(commands.splitlines()), 4, commands)
+        self.assertTrue(commands.splitlines()[2].startswith("codesign "), commands)
+        self.assertIn("--sign -", commands.splitlines()[2])
+        self.assertTrue(commands.splitlines()[3].startswith("xcodebuild "), commands)
 
     def test_stops_when_provisioning_export_fails(self):
         result, commands, _ = self.run_signer(xcode_fail=True)
