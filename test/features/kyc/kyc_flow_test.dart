@@ -71,7 +71,7 @@ Me meNamed(String name) => Me(id: 'u1', name: name, email: 'ada@example.com');
 
 List<String> legalNameFields(WidgetTester tester) {
   final fields = tester.widgetList<EditableText>(find.byType(EditableText));
-  return [for (final field in fields) field.text.text];
+  return [for (final field in fields) field.controller?.text.text ?? ''];
 }
 
 void main() {
