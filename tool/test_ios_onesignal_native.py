@@ -83,6 +83,31 @@ class IosOneSignalNativeTest(unittest.TestCase):
             names.index("Embed App Extensions"), names.index("Run Script")
         )
 
+    def test_macos_workflows_register_the_extension_bundle_before_building(self):
+        build_markers = {
+            "check": "flutter build ipa",
+            "release": "shorebird release ios",
+        }
+        for path, job_name in WORKFLOWS:
+            with self.subTest(workflow=path.name):
+                workflow = yaml.load(
+                    path.read_text(encoding="utf-8"), Loader=yaml.BaseLoader
+                )
+                steps = workflow["jobs"][job_name]["steps"]
+                registration = next(
+                    index
+                    for index, step in enumerate(steps)
+                    if step.get("name")
+                    == "Register the OneSignal extension bundle ID"
+                )
+                build = next(
+                    index
+                    for index, step in enumerate(steps)
+                    if build_markers[job_name]
+                    in f"{step.get('uses', '')}\n{step.get('run', '')}"
+                )
+                self.assertLess(registration, build)
+
     def test_macos_workflows_install_python_dependencies_in_a_virtualenv(self):
         for path, job_name in WORKFLOWS:
             with self.subTest(workflow=path.name):

@@ -46,6 +46,19 @@ jobs:
           echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8"
           echo "ASC_KEY_PATH=$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_ENV"
 
+      - name: Register the OneSignal extension bundle ID
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/asc-venv"
+          source "$RUNNER_TEMP/asc-venv/bin/activate"
+          python -m pip install --quiet 'pyjwt[crypto]'
+          python tool/ensure_ios_extension_bundle.py \
+            --key-path "$ASC_KEY_PATH" \
+            --key-id "$ASC_KEY_ID" \
+            --issuer-id "$ASC_ISSUER_ID"
+
       - name: Build an unsigned IPA
         run: flutter build ipa --release --no-codesign
 
@@ -67,19 +80,6 @@ jobs:
           </dict>
           </plist>
           EOF
-
-      - name: Register the OneSignal extension bundle ID
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-        run: |
-          python3 -m venv "$RUNNER_TEMP/asc-venv"
-          source "$RUNNER_TEMP/asc-venv/bin/activate"
-          python -m pip install --quiet 'pyjwt[crypto]'
-          python tool/ensure_ios_extension_bundle.py \
-            --key-path "$ASC_KEY_PATH" \
-            --key-id "$ASC_KEY_ID" \
-            --issuer-id "$ASC_ISSUER_ID"
 
       - name: Sign and export without uploading
         env:

@@ -320,6 +320,18 @@ jobs:
         run: |
           version=$(sed -n 's/^version: *//p' pubspec.yaml)
           shorebird releases delete --release-version "$version" --platform ios --yes
+      - name: Register the OneSignal extension bundle ID
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/asc-venv"
+          source "$RUNNER_TEMP/asc-venv/bin/activate"
+          python -m pip install --quiet 'pyjwt[crypto]'
+          python tool/ensure_ios_extension_bundle.py \
+            --key-path "$ASC_KEY_PATH" \
+            --key-id "$ASC_KEY_ID" \
+            --issuer-id "$ASC_ISSUER_ID"
       # Unsigned here; the shared signer provisions the API-key certificate and
       # profile, signs the archived app with its entitlements, then exports it.
       # Flutter version must match the Android 1.0 line on the same release.
@@ -348,18 +360,6 @@ jobs:
           }
           write_options export "$RUNNER_TEMP/ExportOptions.plist"
           write_options upload "$RUNNER_TEMP/UploadOptions.plist"
-      - name: Register the OneSignal extension bundle ID
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-        run: |
-          python3 -m venv "$RUNNER_TEMP/asc-venv"
-          source "$RUNNER_TEMP/asc-venv/bin/activate"
-          python -m pip install --quiet 'pyjwt[crypto]'
-          python tool/ensure_ios_extension_bundle.py \
-            --key-path "$ASC_KEY_PATH" \
-            --key-id "$ASC_KEY_ID" \
-            --issuer-id "$ASC_ISSUER_ID"
       - name: Sign and export the IPA
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
