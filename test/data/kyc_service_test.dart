@@ -1,5 +1,12 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:iqly_mobile/data/api_client.dart';
 import 'package:iqly_mobile/data/kyc_service.dart';
+import 'package:iqly_mobile/data/token_store.dart';
 
 import 'live/live_data_fixtures.dart';
 
@@ -222,6 +229,141 @@ void main() {
       ['key-2', 'key-2'],
     );
     expect(keys, 2);
+  });
+
+  const identity = KycCheck(
+    method: KycMethod.nin,
+    number: '12345678901',
+    firstName: 'Ada',
+    lastName: 'Obi',
+  );
+
+  for (final code in [
+    'KYC_MISMATCH',
+    'KYC_FAILED',
+    'KYC_BANK_MISMATCH',
+    'KYC_NOT_CONFIGURED',
+  ]) {
+    test('$code allows an identical identity check with a fresh key', () async {
+      final api = FakeApi();
+      api.on('POST', '/me/kyc', (_) => refused(422, code));
+      var keys = 0;
+      final service = KycService(api.api(), newKey: () => 'key-${++keys}');
+      await expectLater(service.verify(identity), throwsA(isA<KycRefused>()));
+      api.data('POST', '/me/kyc', statusJson());
+      await service.verify(identity);
+      expect(api.to('/me/kyc').map((r) => r.headers['idempotency-key']), [
+        'key-1',
+        'key-2',
+      ]);
+    });
+  }
+
+  for (final code in [
+    'KYC_PENDING',
+    'KYC_REVIEW',
+    'KYC_REVIEW_REQUIRED',
+    'KYC_REJECTED',
+    'VERIFICATION_IN_PROGRESS',
+    'KYC_UNAVAILABLE',
+    'INTERNAL_ERROR',
+  ]) {
+    test(
+      '$code without a terminal marker preserves the identity key',
+      () async {
+        final api = FakeApi();
+        api.on('POST', '/me/kyc', (_) => refused(503, code));
+        var keys = 0;
+        final service = KycService(api.api(), newKey: () => 'key-${++keys}');
+        await expectLater(service.verify(identity), throwsA(isA<KycRefused>()));
+        await expectLater(service.verify(identity), throwsA(isA<KycRefused>()));
+        expect(api.to('/me/kyc').map((r) => r.headers['idempotency-key']), [
+          'key-1',
+          'key-1',
+        ]);
+      },
+    );
+  }
+
+  test('a confirmed terminal provider error permits a fresh attempt', () async {
+    final api = FakeApi();
+    api.on(
+      'POST',
+      '/me/kyc',
+      (_) => http.Response(
+        jsonEncode({
+          'success': false,
+          'error': {
+            'code': 'KYC_UNAVAILABLE',
+            'message': 'Provider response could not be read.',
+            'details': {'attemptComplete': true},
+          },
+        }),
+        422,
+        headers: {'content-type': 'application/json'},
+      ),
+    );
+    var keys = 0;
+    final service = KycService(api.api(), newKey: () => 'key-${++keys}');
+    await expectLater(service.verify(identity), throwsA(isA<KycRefused>()));
+    api.data('POST', '/me/kyc', statusJson());
+    await service.verify(identity);
+    expect(api.to('/me/kyc').map((r) => r.headers['idempotency-key']), [
+      'key-1',
+      'key-2',
+    ]);
+  });
+
+  test('a dropped identity response preserves the key for recovery', () async {
+    final api = FakeApi()..offline = true;
+    var keys = 0;
+    final service = KycService(api.api(), newKey: () => 'key-${++keys}');
+    await expectLater(service.verify(identity), throwsA(isA<KycRefused>()));
+    api.offline = false;
+    api.data('POST', '/me/kyc', statusJson());
+    await service.verify(identity);
+    expect(api.to('/me/kyc').map((r) => r.headers['idempotency-key']), [
+      'key-1',
+      'key-1',
+    ]);
+  });
+
+  test('a late refusal cannot clear a newer identity attempt key', () async {
+    final response = Completer<http.Response>();
+    final started = Completer<void>();
+    final sent = <String?>[];
+    final client = MockClient((request) async {
+      sent.add(request.headers['idempotency-key']);
+      if (sent.length == 1) {
+        started.complete();
+        return response.future;
+      }
+      return ok(statusJson());
+    });
+    final api = ApiClient(
+      tokens: MemoryTokenStore('test-session'),
+      client: client,
+      baseUrl: 'https://api.test',
+    );
+    var keys = 0;
+    final service = KycService(api, newKey: () => 'key-${++keys}');
+    final first = expectLater(
+      service.verify(identity),
+      throwsA(isA<KycRefused>()),
+    );
+    await started.future;
+    const changed = KycCheck(
+      method: KycMethod.nin,
+      number: '12345678901',
+      firstName: 'Ada',
+      lastName: 'Okafor',
+    );
+    await service.verify(changed);
+    response.complete(refused(422, 'KYC_MISMATCH'));
+    await first;
+    await service.verify(changed);
+    expect(sent, ['key-1', 'key-2', 'key-2']);
+    client.close();
   });
 
   test(
