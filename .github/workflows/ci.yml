@@ -24,7 +24,7 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed lib test tool
       - run: flutter analyze --no-fatal-infos
       - name: Verify KYC flow
-        run: flutter test test/features/kyc/kyc_flow_test.dart
+        run: flutter test test/data/kyc_service_test.dart test/features/kyc/kyc_flow_test.dart test/features/kyc/kyc_submission_state_test.dart
       - name: Verify withdrawal flow
         run: flutter test test/features/wallet_flow_test.dart
       - name: Generate KYC screenshots
