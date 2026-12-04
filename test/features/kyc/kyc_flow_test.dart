@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:iqly_mobile/core/session.dart';
 import 'package:iqly_mobile/data/kyc_service.dart';
+import 'package:iqly_mobile/data/live/live_account.dart' show Me, meProvider;
 import 'package:iqly_mobile/features/kyc/kyc_controller.dart';
 import 'package:iqly_mobile/features/kyc/kyc_nudge.dart';
 import 'package:iqly_mobile/features/kyc/kyc_sheet.dart';
@@ -64,6 +65,13 @@ class _QueuedKyc extends FakeKyc {
     if (fallback != null) return fallback!.future;
     return current;
   }
+}
+
+Me meNamed(String name) => Me(id: 'u1', name: name, email: 'ada@example.com');
+
+List<String> legalNameFields(WidgetTester tester) {
+  final fields = tester.widgetList<EditableText>(find.byType(EditableText));
+  return [for (final field in fields) field.controller.text];
 }
 
 void main() {
@@ -154,6 +162,47 @@ void main() {
       isFalse,
     );
   });
+
+  Future<void> openLegalName(WidgetTester tester, String accountName) async {
+    const identity = KycStatus(
+      required: true,
+      requiredTier: 1,
+      nextCheck: KycCheckKind.identity,
+    );
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          meProvider.overrideWith((ref) async => meNamed(accountName)),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(body: KycSheet(initialStatus: identity)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText).first, '12345678901');
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a two word account name prefills the legal name', (
+    tester,
+  ) async {
+    await openLegalName(tester, 'Ada Obi');
+    expect(legalNameFields(tester), ['Ada', 'Obi']);
+  });
+
+  testWidgets(
+    'an account name with a middle name leaves the legal name blank',
+    (tester) async {
+      await openLegalName(tester, 'Nathaniel Elo-Oghene Uriri');
+      expect(legalNameFields(tester), ['', '']);
+    },
+  );
 
   testWidgets('KYC states show their launch illustrations', (tester) async {
     const states = [

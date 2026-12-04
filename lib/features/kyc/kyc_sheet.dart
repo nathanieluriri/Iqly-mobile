@@ -96,9 +96,16 @@ class _KycSheetState extends ConsumerState<KycSheet> {
         : _status?.method ?? KycMethod.nin;
     final name = ref.read(meProvider).value?.name.trim() ?? '';
     if (name.isEmpty) return;
-    final split = name.split(RegExp(r'\s+'));
+    _prefillLegalName(name);
+  }
+
+  /// A display name is not a legal name. Only an unambiguous two word name is
+  /// worth prefilling. A middle name would land in one of the two fields.
+  void _prefillLegalName(String name) {
+    final split = name.trim().split(RegExp(r'\s+'));
+    if (split.length != 2) return;
     _first.text = split.first;
-    _last.text = split.skip(1).join(' ');
+    _last.text = split.last;
   }
 
   @override
@@ -277,11 +284,7 @@ class _KycSheetState extends ConsumerState<KycSheet> {
       if (name.isEmpty || _first.text.isNotEmpty || _last.text.isNotEmpty) {
         return;
       }
-      final split = name.split(RegExp(r'\s+'));
-      setState(() {
-        _first.text = split.first;
-        _last.text = split.skip(1).join(' ');
-      });
+      setState(() => _prefillLegalName(name));
     });
     final status = _current;
     final loading = widget.initialStatus == null && (_live?.loading ?? true);
