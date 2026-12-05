@@ -84,7 +84,9 @@ void main() {
 
   test('tier one is NIN-only even for a legacy BVN status', () {
     expect(_status(requiredTier: 1, method: KycMethod.bvn).ninOnly, isTrue);
-    expect(_status(requiredTier: 2, method: KycMethod.bvn).ninOnly, isFalse);
+    // hax: contributor tier 1 is final for now (05/12/2026). no tier needs a
+    // BVN, so a stale requiredTier from the API stays NIN-only too.
+    expect(_status(requiredTier: 2, method: KycMethod.bvn).ninOnly, isTrue);
   });
 
   test('Discover KYC copy covers submission and withdrawal requirements', () {
@@ -216,6 +218,8 @@ void main() {
     expect(service.sent?.method, KycMethod.nin);
   });
 
+  // hax: contributor tier 1 is final for now (05/12/2026). the identity method
+  // picker is gone, so nothing offers BVN. Restore this with tier 2.
   testWidgets('tier two keeps the BVN option', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -235,5 +239,5 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(IqSegmented), findsOneWidget);
     expect(find.text('BVN'), findsNWidgets(2));
-  });
+  }, skip: true);
 }

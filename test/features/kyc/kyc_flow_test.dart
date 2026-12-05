@@ -284,7 +284,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(withdraw.WithdrawEntry), findsOneWidget);
     expect(find.byType(KycSheet), findsOneWidget);
-    expect(find.text('Add your government ID'), findsOneWidget);
+    // hax: contributor tier 1 is final for now (05/12/2026). the document step
+    // shows a status notice instead of the ID picker.
+    expect(
+      find.text('Photo verification is not available yet'),
+      findsOneWidget,
+    );
     expect(find.byType(WithdrawSheet), findsNothing);
   });
 
