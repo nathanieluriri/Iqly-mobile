@@ -1,11 +1,7 @@
-import 'dart:io';
-
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../../data/live/live_account.dart' show meProvider;
 import '../../data/kyc_service.dart';
@@ -19,43 +15,45 @@ import '../../ui/top_bar.dart';
 import '../wallet/wallet_sheet.dart';
 import 'kyc_controller.dart';
 
-class KycPicker {
-  Future<KycEvidence?> document() async {
-    final file = await FilePicker.pickFile(
-      type: FileType.custom,
-      allowedExtensions: ['jpg', 'jpeg', 'png', 'webp', 'pdf'],
-    );
-    if (file == null) return null;
-    return KycEvidence(
-      filename: file.name,
-      bytes: await file.readAsBytes(),
-      contentType: _contentType(file.name),
-    );
-  }
+// hax: contributor tier 1 is final for now (05/12/2026). evidence picking
+// returns with tier 2.
+// class KycPicker {
+//   Future<KycEvidence?> document() async {
+//     final file = await FilePicker.pickFile(
+//       type: FileType.custom,
+//       allowedExtensions: ['jpg', 'jpeg', 'png', 'webp', 'pdf'],
+//     );
+//     if (file == null) return null;
+//     return KycEvidence(
+//       filename: file.name,
+//       bytes: await file.readAsBytes(),
+//       contentType: _contentType(file.name),
+//     );
+//   }
+//
+//   Future<KycEvidence?> selfie() async {
+//     final photo = await ImagePicker().pickImage(source: ImageSource.camera);
+//     if (photo == null) return null;
+//     final bytes = await File(photo.path).readAsBytes();
+//     return KycEvidence(
+//       filename: 'selfie.jpg',
+//       bytes: bytes,
+//       contentType: 'image/jpeg',
+//     );
+//   }
+// }
+//
+// String _contentType(String name) =>
+//     switch (name.split('.').last.toLowerCase()) {
+//       'jpg' || 'jpeg' => 'image/jpeg',
+//       'webp' => 'image/webp',
+//       'pdf' => 'application/pdf',
+//       _ => 'image/png',
+//     };
+//
+// final kycPickerProvider = Provider<KycPicker>((ref) => KycPicker());
 
-  Future<KycEvidence?> selfie() async {
-    final photo = await ImagePicker().pickImage(source: ImageSource.camera);
-    if (photo == null) return null;
-    final bytes = await File(photo.path).readAsBytes();
-    return KycEvidence(
-      filename: 'selfie.jpg',
-      bytes: bytes,
-      contentType: 'image/jpeg',
-    );
-  }
-}
-
-String _contentType(String name) =>
-    switch (name.split('.').last.toLowerCase()) {
-      'jpg' || 'jpeg' => 'image/jpeg',
-      'webp' => 'image/webp',
-      'pdf' => 'application/pdf',
-      _ => 'image/png',
-    };
-
-final kycPickerProvider = Provider<KycPicker>((ref) => KycPicker());
-
-/// Reusable progressive identity, document and biometric flow.
+/// Contributor Tier 1 identity flow.
 class KycSheet extends ConsumerStatefulWidget {
   const KycSheet({
     super.key,
@@ -79,7 +77,6 @@ class _KycSheetState extends ConsumerState<KycSheet> {
   KycMethod _method = KycMethod.nin;
   var _identityStep = 'number';
   var _confirmedName = false;
-  KycEvidence? _evidence;
   KycStatus? _status;
   KycRefused? _error;
   String? _numberError;
@@ -131,15 +128,6 @@ class _KycSheetState extends ConsumerState<KycSheet> {
     } else if (context.canPop()) {
       context.pop();
     }
-  }
-
-  Future<void> _pick(KycCheckKind check) async {
-    setState(() => _error = null);
-    final picker = ref.read(kycPickerProvider);
-    final file = check == KycCheckKind.document
-        ? await picker.document()
-        : await picker.selfie();
-    if (file != null && mounted) setState(() => _evidence = file);
   }
 
   Future<void> _submit() async {
@@ -203,22 +191,11 @@ class _KycSheetState extends ConsumerState<KycSheet> {
                       lastName: last,
                     ),
                   );
-      } else if (status.nextCheck == KycCheckKind.bankMatch) {
+      } else {
         next = widget.initialStatus == null
             ? await ref.read(kycControllerProvider.notifier).refresh()
             : await ref.read(kycServiceProvider).status();
         next ??= status;
-      } else {
-        final file = _evidence;
-        if (file == null) {
-          setState(() => _busy = false);
-          return;
-        }
-        next = widget.initialStatus == null
-            ? await ref
-                  .read(kycControllerProvider.notifier)
-                  .upload(status.nextCheck, file)
-            : await ref.read(kycServiceProvider).upload(status.nextCheck, file);
       }
       if (!mounted) return;
       if (next == null) {
@@ -228,7 +205,6 @@ class _KycSheetState extends ConsumerState<KycSheet> {
       setState(() {
         _status = next;
         _error = null;
-        _evidence = null;
         _busy = false;
       });
       if (!next.needsCheck) widget.onComplete?.call(next);
@@ -290,11 +266,14 @@ class _KycSheetState extends ConsumerState<KycSheet> {
     final loading = widget.initialStatus == null && (_live?.loading ?? true);
     final refused = _refused;
     final notConfigured = refused?.problem == KycProblem.notConfigured;
+    final duplicate = refused?.problem == KycProblem.duplicate;
     final fields = status == null
         ? _loading()
         : status.nextCheck == KycCheckKind.identity
         ? _identity(status)
-        : _evidenceStep(status);
+        : !status.needsCheck
+        ? _complete(status)
+        : _statusStep(status);
     return WalletSheet(
       children: [
         IqTopBar(
@@ -321,8 +300,12 @@ class _KycSheetState extends ConsumerState<KycSheet> {
               child: IqBanner(
                 kind: notConfigured ? IqBannerKind.urgent : IqBannerKind.error,
                 title: kycError(refused),
-                action: notConfigured ? 'Check again' : 'Try again',
-                onAction: _refresh,
+                action: duplicate
+                    ? 'Close'
+                    : notConfigured
+                    ? 'Check again'
+                    : 'Try again',
+                onAction: duplicate ? _close : _refresh,
               ),
             ),
           Flexible(
@@ -401,6 +384,22 @@ class _KycSheetState extends ConsumerState<KycSheet> {
       padding: EdgeInsets.all(IqSpace.s6),
       child: IqSpinner(color: IqColors.brand, size: 24),
     ),
+  );
+
+  Widget _complete(KycStatus status) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _illustration(status),
+      Text(
+        'Your account is verified',
+        style: IqText.title.copyWith(color: IqColors.fg),
+      ),
+      const SizedBox(height: IqSpace.s2),
+      Text(
+        'Tier 1 is all you need to submit and withdraw for now.',
+        style: IqText.body.copyWith(color: IqColors.fg2),
+      ),
+    ],
   );
 
   Widget _identity(KycStatus status) {
@@ -497,47 +496,34 @@ class _KycSheetState extends ConsumerState<KycSheet> {
     );
   }
 
-  Widget _evidenceStep(KycStatus status) {
-    final document = status.nextCheck == KycCheckKind.document;
+  Widget _statusStep(KycStatus status) {
     final review =
         status.checks[status.nextCheck] == KycCheckState.review ||
         status.checks[status.nextCheck] == KycCheckState.pending ||
         status.inReview;
+    final photo =
+        status.nextCheck == KycCheckKind.document ||
+        status.nextCheck == KycCheckKind.selfie ||
+        status.nextCheck == KycCheckKind.liveness;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _illustration(status),
         Text(
-          _copy(status.nextCheck),
+          photo
+              ? 'Photo verification is not available yet'
+              : _copy(status.nextCheck),
           style: IqText.title.copyWith(color: IqColors.fg),
         ),
         const SizedBox(height: IqSpace.s2),
         Text(
           review
               ? 'Your details are being reviewed. Check back soon.'
-              : document
-              ? 'Add a clear photo or PDF of your government ID.'
-              : status.nextCheck == KycCheckKind.liveness
-              ? 'Take a live selfie to complete the liveness check.'
-              : _ninOnly
-              ? 'Take a selfie so we can match it to your NIN photo.'
-              : 'Take a selfie so we can match it to your NIN or BVN photo.',
+              : photo
+              ? 'Tier 1 is all you need to submit and withdraw for now.'
+              : 'We’re finishing your checks. Check back soon.',
           style: IqText.body.copyWith(color: IqColors.fg2),
         ),
-        if (!review && status.nextCheck != KycCheckKind.bankMatch) ...[
-          const SizedBox(height: IqSpace.s4),
-          IqField(
-            kind: IqFieldKind.picker,
-            pickerLabel: document ? 'Government ID' : 'Selfie',
-            pickerValue: _evidence?.filename ?? '',
-            pickerPlaceholder: document ? 'Choose file' : 'Open camera',
-            state: _evidence == null ? IqFieldState.empty : IqFieldState.valid,
-            help: document ? 'JPEG, PNG, WebP or PDF.' : 'Use good lighting.',
-            showNote: false,
-            showStatus: false,
-            onTap: () => _pick(status.nextCheck),
-          ),
-        ],
       ],
     );
   }
