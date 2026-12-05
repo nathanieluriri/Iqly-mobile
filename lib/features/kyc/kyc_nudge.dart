@@ -15,11 +15,19 @@ KycNudgeCopy? kycNudgeCopy({
   KycRefused? error,
   KycNudgeSurface surface = KycNudgeSurface.discover,
 }) {
+  if (status?.canSubmit == true && status?.canWithdraw == true) return null;
   if (error != null) {
-    return (
-      title: 'KYC status unavailable',
-      body: 'We couldn’t refresh your verification status. Tap to check.',
-    );
+    final body = kycError(error);
+    return switch (error.problem) {
+      KycProblem.duplicate => (title: 'Identity already linked', body: body),
+      KycProblem.mismatch ||
+      KycProblem.failed => (title: 'Couldn’t verify identity', body: body),
+      KycProblem.unavailable => (
+        title: 'KYC status unavailable',
+        body: 'We couldn’t refresh your verification status. Tap to check.',
+      ),
+      _ => (title: 'Verification needs attention', body: body),
+    };
   }
   if (status == null) return null;
   if (status.inReview) {

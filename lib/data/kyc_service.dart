@@ -39,6 +39,7 @@ class KycEvidence {
 
 enum KycProblem {
   mismatch,
+  duplicate,
   unavailable,
   notConfigured,
   review,
@@ -53,6 +54,7 @@ class KycRefused implements Exception {
 
   factory KycRefused.of(ApiResponse res) => KycRefused(switch (res.code) {
     'KYC_MISMATCH' => KycProblem.mismatch,
+    'KYC_DUPLICATE' => KycProblem.duplicate,
     'KYC_REVIEW' || 'KYC_PENDING' => KycProblem.review,
     'KYC_FAILED' => KycProblem.failed,
     'KYC_NOT_CONFIGURED' => KycProblem.notConfigured,
@@ -143,6 +145,8 @@ class ApiKycService implements KycService {
     )).data,
   );
 
+  // hax: contributor tier 1 is final for now (05/12/2026). no tier 1 UI
+  // calls this; evidence uploads return when tier 2 is enabled.
   Future<KycStatus> upload(KycCheckKind check, KycEvidence file) async {
     if (file.bytes.isEmpty) {
       throw const KycRefused(KycProblem.invalid, message: 'Choose a file.');
@@ -232,6 +236,8 @@ final kycServiceProvider = Provider<KycService>((ref) {
 String kycError(KycRefused refused) => switch (refused.problem) {
   KycProblem.mismatch =>
     'That name does not match this ID. Check the name and the number.',
+  KycProblem.duplicate =>
+    refused.message ?? 'This identity is already linked to another account.',
   KycProblem.notConfigured =>
     'Account verification isn’t set up yet. Please try again later.',
   KycProblem.unavailable => 'The identity check did not complete. Try again.',

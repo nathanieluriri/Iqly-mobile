@@ -118,22 +118,22 @@ class KycStatus {
   /// higher tier needed for a larger withdrawal.
   bool get canSubmit => verified && tier >= 1;
 
-  /// Mobile contributor Tier 1 deliberately exposes NIN only.
-  bool get ninOnly => requiredTier == 1;
+  // hax: contributor tier 1 is final for now (05/12/2026).
+  bool get ninOnly => true;
 
   bool get canWithdraw {
-    if (!verified || tier < requiredTier || nextCheck != KycCheckKind.none) {
+    if (!verified || tier < 1 || nextCheck != KycCheckKind.none) {
       return false;
     }
     final required = [
       KycCheckKind.identity,
       KycCheckKind.bankMatch,
       KycCheckKind.amlIndividual,
-      if (requiredTier >= 2) KycCheckKind.document,
-      if (requiredTier >= 3) ...[
-        KycCheckKind.selfie,
-        if (limits.livenessRequired) KycCheckKind.liveness,
-      ],
+      // if (requiredTier >= 2) KycCheckKind.document,
+      // if (requiredTier >= 3) ...[
+      //   KycCheckKind.selfie,
+      //   if (limits.livenessRequired) KycCheckKind.liveness,
+      // ],
     ];
     return required.every((check) => checks[check] == KycCheckState.passed);
   }
