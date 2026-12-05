@@ -90,12 +90,9 @@ void main() {
       'checks': checks,
     };
     expect(KycStatus.fromJson(ready).canWithdraw, isTrue);
-    for (final check in [
-      'identity',
-      'bank_match',
-      'aml_individual',
-      'document',
-    ]) {
+    // hax: contributor tier 1 is final for now (05/12/2026). document is not
+    // part of the withdrawal gate until tier 2 returns.
+    for (final check in ['identity', 'bank_match', 'aml_individual']) {
       for (final value in ['pending', 'failed', 'review', 'not_started']) {
         expect(
           KycStatus.fromJson({
