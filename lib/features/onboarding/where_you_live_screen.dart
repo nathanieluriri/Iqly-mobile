@@ -74,6 +74,7 @@ class _WhereYouLiveScreenState extends ConsumerState<WhereYouLiveScreen> {
       nextEnabled: _state.text.trim().isNotEmpty,
       child: IqField(
         label: 'State or region',
+        value: 'e.g. Lagos',
         controller: _state,
         textInputAction: TextInputAction.done,
         onChanged: (value) {
