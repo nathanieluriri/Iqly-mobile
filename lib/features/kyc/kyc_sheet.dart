@@ -414,6 +414,7 @@ class _KycSheetState extends ConsumerState<KycSheet> {
           const SizedBox(height: IqSpace.s3),
           IqField(
             label: 'First name',
+            value: 'e.g. Adaeze',
             controller: _first,
             state: _firstError == null ? null : IqFieldState.error,
             help: _firstError ?? '',
@@ -425,6 +426,7 @@ class _KycSheetState extends ConsumerState<KycSheet> {
           const SizedBox(height: IqSpace.s2),
           IqField(
             label: 'Last name',
+            value: 'e.g. Okafor',
             controller: _last,
             state: _lastError == null ? null : IqFieldState.error,
             help: _lastError ?? '',
@@ -486,11 +488,6 @@ class _KycSheetState extends ConsumerState<KycSheet> {
             FilteringTextInputFormatter.digitsOnly,
             LengthLimitingTextInputFormatter(11),
           ],
-        ),
-        const SizedBox(height: IqSpace.s3),
-        Text(
-          'We keep the last 4 digits, not the full number.',
-          style: IqText.small.copyWith(color: IqColors.fg3),
         ),
       ],
     );

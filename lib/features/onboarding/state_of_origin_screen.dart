@@ -71,6 +71,7 @@ class _StateOfOriginScreenState extends ConsumerState<StateOfOriginScreen> {
       nextEnabled: _origin.text.trim().isNotEmpty,
       child: IqField(
         label: 'State or region of origin',
+        value: 'e.g. Lagos',
         controller: _origin,
         textInputAction: TextInputAction.done,
         onChanged: (value) {
