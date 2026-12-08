@@ -24,6 +24,7 @@ import 'data/local/memory_local_store.dart';
 import 'data/biometric_service.dart';
 import 'data/patches.dart';
 import 'data/profile_service.dart';
+import 'data/share_service.dart';
 import 'data/token_store.dart';
 import 'data/voice_recorder.dart' show VoiceNotes;
 import 'features/discover/discover_state.dart';
@@ -64,6 +65,7 @@ Future<void> main() async {
       patchServiceProvider.overrideWithValue(ShorebirdPatchService()),
       biometricServiceProvider.overrideWithValue(DeviceBiometrics()),
       pinVaultProvider.overrideWithValue(SecurePinVault()),
+      shareServiceProvider.overrideWithValue(const DeviceShareService()),
       buildInfoProvider.overrideWith((ref) async {
         final info = await PackageInfo.fromPlatform();
         return BuildInfo(
