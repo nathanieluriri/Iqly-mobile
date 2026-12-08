@@ -13,6 +13,7 @@ import '../../ui/icon.dart';
 import '../../ui/list_row.dart';
 import '../../ui/share_card.dart';
 import '../../ui/share_target.dart';
+import '../../ui/toast.dart';
 import '../../ui/top_bar.dart';
 import '../submissions/row_card.dart';
 import 'outcomes_state.dart';
@@ -20,9 +21,9 @@ import 'result_screen.dart';
 
 /// B13 · Share sheet (193:9621) over the Winner, on the brand .35 scrim. The
 /// card flies into the 0.62 preview (MOTION-SPEC §4.4) and the targets pop
-/// in 40 apart. A target hands the card, rendered at 3x, to that app (More…
-/// to the system sheet) through ShareService; Copy link copies the brief's
-/// page, Save image keeps the card in the photo library; each closes the
+/// in 40 apart. A target hands the card, rendered at 3x, to the system
+/// share sheet through ShareService; Copy link copies the brief's page, Save
+/// image keeps the card in the photo library; each closes the
 /// sheet, as the scrim, the close button and WhatsApp do in Figma.
 class ShareSheet extends ConsumerStatefulWidget {
   const ShareSheet({super.key, required this.id});
@@ -55,17 +56,29 @@ class _ShareSheetState extends ConsumerState<ShareSheet> {
     return bytes?.buffer.asUint8List();
   }
 
-  Future<void> _hand(Future<bool> Function(Uint8List png) to) async {
+  Future<void> _hand(
+    Future<bool> Function(Uint8List png) to, {
+    String failure = 'Couldn’t share. Try again.',
+  }) async {
     if (_busy) return;
-    _busy = true;
-    final png = await _png();
-    final done = png != null && await to(png);
-    if (!mounted) return;
-    _busy = false;
-    if (done) {
-      context.pop();
-    } else {
+    setState(() => _busy = true);
+    try {
+      final png = await _png();
+      if (png == null) throw StateError('Share image was not captured');
+      final done = await to(png);
+      if (!mounted) return;
+      if (done) {
+        context.pop();
+      } else {
+        IqHaptics.error.play();
+        IqToast.show(context, failure, kind: IqToastKind.error);
+      }
+    } catch (_) {
+      if (!mounted) return;
       IqHaptics.error.play();
+      IqToast.show(context, failure, kind: IqToastKind.error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -84,18 +97,30 @@ class _ShareSheetState extends ConsumerState<ShareSheet> {
 
   void _save(ResultData data) {
     final share = ref.read(shareServiceProvider);
-    _hand((png) async {
-      final saved = await share.saveImage(png, name: data.shareName);
-      if (saved) IqHaptics.success.play();
-      return saved;
-    });
+    _hand(
+      (png) async {
+        final saved = await share.saveImage(png, name: data.shareName);
+        if (saved) IqHaptics.success.play();
+        return saved;
+      },
+      failure: 'Couldn’t save image. Try again.',
+    );
   }
 
   /// Pops true, so the result says so above its own buttons.
   Future<void> _copy(String link) async {
-    await Clipboard.setData(ClipboardData(text: link));
-    IqHaptics.success.play();
-    if (mounted) context.pop(true);
+    try {
+      await Clipboard.setData(ClipboardData(text: link));
+      IqHaptics.success.play();
+      if (mounted) context.pop(true);
+    } catch (_) {
+      if (!mounted) return;
+      IqToast.show(
+        context,
+        'Couldn’t copy the link. Try again.',
+        kind: IqToastKind.error,
+      );
+    }
   }
 
   @override
@@ -158,7 +183,7 @@ class _ShareSheetState extends ConsumerState<ShareSheet> {
                                         delay: IqDurations.stagger * (4 + i),
                                         child: IqShareTarget(
                                           kind: kind,
-                                          onTap: () => _share(data, app),
+                                          onTap: _busy ? null : () => _share(data, app),
                                         ),
                                       ),
                                   ],
@@ -179,7 +204,7 @@ class _ShareSheetState extends ConsumerState<ShareSheet> {
                                         icon: IqIcons.link,
                                         showDescription: false,
                                         showChevron: false,
-                                        onTap: () => _copy(link),
+                                        onTap: _busy ? null : () => _copy(link),
                                       ),
                                     IqListRow(
                                       label: 'Save image',
@@ -187,7 +212,7 @@ class _ShareSheetState extends ConsumerState<ShareSheet> {
                                       showDescription: false,
                                       showChevron: false,
                                       divider: false,
-                                      onTap: () => _save(data),
+                                      onTap: _busy ? null : () => _save(data),
                                     ),
                                   ],
                                 ),
