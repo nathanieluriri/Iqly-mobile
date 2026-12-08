@@ -158,7 +158,7 @@ class _TabletDiscoverState extends ConsumerState<TabletDiscover> {
               children: [
                 KycNudge(
                   status: kyc,
-                  error: kycState.error,
+                  error: kycState.statusError,
                   gap: IqSpace.s3,
                   showNow: false,
                 ),

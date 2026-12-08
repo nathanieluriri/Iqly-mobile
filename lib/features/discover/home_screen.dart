@@ -414,7 +414,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final payout = ref.watch(recentPayoutProvider);
     final kycState = ref.watch(kycControllerProvider);
     final kyc = kycState.status;
-    final needKyc = kycNudgeCopy(status: kyc, error: kycState.error) != null;
+    final needKyc =
+        kycNudgeCopy(status: kyc, error: kycState.statusError) != null;
     _proposalsPending = proposalsPending;
     final loading = (data == null && !failed) || proposalsPending;
     if (!_built) {
@@ -609,7 +610,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         if (data == null)
           ..._emptySlivers(_failed(), standing: standing)
         else if (_emptyFeed(data) case final empty?)
-          ..._emptySlivers(empty, standing: standing)
+          ..._emptySlivers(empty, standing: standing, pageEmpty: true)
         else
           SliverList.list(
             key: const ValueKey('feed'),
@@ -812,8 +813,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   /// The empty briefs state under any Quick polls and Activations, so those
   /// still show when there is nothing in the brief list.
-  List<Widget> _emptySlivers(Widget empty, {required bool standing}) {
+  ///
+  /// When [pageEmpty] is set the [empty] child is a whole-page empty state
+  /// ("No open briefs right now" and its figure). If Quick polls or
+  /// Activations already fill the page it is not empty, so the illustration is
+  /// dropped and only the proposals remain — the "computer" must not show over
+  /// live content. The failed case leaves [pageEmpty] false so its message
+  /// still appears even beside proposals.
+  List<Widget> _emptySlivers(
+    Widget empty, {
+    required bool standing,
+    bool pageEmpty = false,
+  }) {
     final proposals = _proposals();
+    final bottom = AppShell.contentInset(context);
+    if (proposals.isNotEmpty && pageEmpty) {
+      return [
+        SliverPadding(
+          padding: EdgeInsets.only(bottom: bottom),
+          sliver: SliverList.list(
+            key: const ValueKey('proposals'),
+            children: _spaced(proposals, standing: standing),
+          ),
+        ),
+      ];
+    }
     return [
       if (proposals.isNotEmpty)
         SliverList.list(
@@ -822,7 +846,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         ),
       IqSliverEmptyFill(
         key: const ValueKey('feed'),
-        bottom: AppShell.contentInset(context),
+        bottom: bottom,
         child: empty,
       ),
     ];
@@ -962,7 +986,7 @@ class _DiscoverNudgeSlot extends ConsumerWidget {
         children: [
           KycNudge(
             status: kyc.status,
-            error: kyc.error,
+            error: kyc.statusError,
             gap: IqSpace.s3,
             showNow: false,
           ),
