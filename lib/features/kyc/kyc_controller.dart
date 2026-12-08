@@ -46,7 +46,16 @@ class KycController extends Notifier<KycState> {
       return status;
     } on KycRefused catch (error) {
       if (_current(request)) {
-        state = state.copyWith(loading: false, busy: false, error: error);
+        // A status *fetch* failed: the nudge may say "unavailable", but only
+        // because we genuinely could not read the status, not because a
+        // verification attempt was rejected. `statusError` is the single
+        // channel the nudge watches; `error` also feeds the sheet banner.
+        state = state.copyWith(
+          loading: false,
+          busy: false,
+          error: error,
+          statusError: error,
+        );
       }
     } on Object {
       if (_current(request)) {
@@ -54,6 +63,7 @@ class KycController extends Notifier<KycState> {
           loading: false,
           busy: false,
           error: const KycRefused(KycProblem.unavailable),
+          statusError: const KycRefused(KycProblem.unavailable),
         );
       }
     }
@@ -84,6 +94,11 @@ class KycController extends Notifier<KycState> {
       return status;
     } on KycRefused catch (error) {
       if (_current(request)) {
+        // A verify / upload attempt was rejected (mismatch, failed check, etc.).
+        // This is NOT a status outage: we deliberately leave `statusError`
+        // untouched so the Discover nudge keeps showing the last good step
+        // ("Complete KYC") instead of flipping to "KYC status unavailable".
+        // The sheet still surfaces `error` inline with its "Try again" banner.
         state = state.copyWith(busy: false, error: error);
       }
     } on Object {
@@ -104,13 +119,23 @@ class KycState {
     this.loading = true,
     this.busy = false,
     this.error,
+    this.statusError,
     this.fetchedAt,
   });
 
   final KycStatus? status;
   final bool loading;
   final bool busy;
+
+  /// Any last failure — status fetch or a rejected verify / upload. Only the
+  /// KYC sheet reads this so a failed attempt can still show "Try again".
   final KycRefused? error;
+
+  /// A failure to *read* the status. This is the only error the nudge watches:
+  /// when it is set we genuinely do not know where the user stands, so the
+  /// nudge collapses to "KYC status unavailable". A rejected verification
+  /// attempt never sets this, so the nudge keeps its last good step copy.
+  final KycRefused? statusError;
   final DateTime? fetchedAt;
 
   KycState copyWith({
@@ -118,12 +143,14 @@ class KycState {
     bool? loading,
     bool? busy,
     KycRefused? error,
+    KycRefused? statusError,
     DateTime? fetchedAt,
   }) => KycState(
     status: status ?? this.status,
     loading: loading ?? this.loading,
     busy: busy ?? this.busy,
     error: error ?? this.error,
+    statusError: statusError ?? this.statusError,
     fetchedAt: fetchedAt ?? this.fetchedAt,
   );
 }

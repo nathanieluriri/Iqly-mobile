@@ -10,6 +10,22 @@ enum KycNudgeSurface { discover, submission, withdrawal }
 
 typedef KycNudgeCopy = ({String title, String body});
 
+/// Decides the single line Discover shows about KYC. Two inputs, both optional:
+///
+/// * [status] — the last status we successfully read. It is null only before
+///   the first fetch, while offline with nothing cached, or when the API is not
+///   wired up. Null means "we do not know yet", so it must NOT be read as
+///   "nothing to do": it is handled explicitly on line `if (status == null)`.
+/// * [error] — hand in the *status-fetch* error (`KycState.statusError`), not
+///   the write error. A rejected verification attempt is not an outage, so it
+///   never reaches here; only a genuine inability to read the status does.
+///
+/// State machine, top to bottom, so each requirement folds into one copy:
+///  1. fully satisfied (can submit AND withdraw) -> no nudge, even on error.
+///  2. status-fetch error -> the matching "couldn't read / unavailable" copy.
+///  3. status null -> no nudge (unknown, nothing safe to prompt yet).
+///  4. in review -> "in review".
+///  5. per surface -> satisfied hides the nudge, otherwise names the next step.
 KycNudgeCopy? kycNudgeCopy({
   KycStatus? status,
   KycRefused? error,
