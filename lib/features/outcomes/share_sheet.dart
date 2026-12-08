@@ -97,14 +97,11 @@ class _ShareSheetState extends ConsumerState<ShareSheet> {
 
   void _save(ResultData data) {
     final share = ref.read(shareServiceProvider);
-    _hand(
-      (png) async {
-        final saved = await share.saveImage(png, name: data.shareName);
-        if (saved) IqHaptics.success.play();
-        return saved;
-      },
-      failure: 'Couldn’t save image. Try again.',
-    );
+    _hand((png) async {
+      final saved = await share.saveImage(png, name: data.shareName);
+      if (saved) IqHaptics.success.play();
+      return saved;
+    }, failure: 'Couldn’t save image. Try again.');
   }
 
   /// Pops true, so the result says so above its own buttons.
@@ -183,7 +180,9 @@ class _ShareSheetState extends ConsumerState<ShareSheet> {
                                         delay: IqDurations.stagger * (4 + i),
                                         child: IqShareTarget(
                                           kind: kind,
-                                          onTap: _busy ? null : () => _share(data, app),
+                                          onTap: _busy
+                                              ? null
+                                              : () => _share(data, app),
                                         ),
                                       ),
                                   ],

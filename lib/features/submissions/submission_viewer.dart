@@ -15,11 +15,11 @@ import 'deliverable_body.dart';
 import 'submissions_state.dart';
 
 /// The original brief and the complete answer without leaving the result.
-Future<void> showSubmissionViewer(BuildContext context, SubmissionItem item) async {
-  await context.push<void>(
-    '/submissions/${item.id}/result/view',
-    extra: item,
-  );
+Future<void> showSubmissionViewer(
+  BuildContext context,
+  SubmissionItem item,
+) async {
+  await context.push<void>('/submissions/${item.id}/result/view', extra: item);
 }
 
 class SubmissionViewer extends StatelessWidget {
@@ -69,9 +69,7 @@ class SubmissionViewer extends StatelessWidget {
                   child: _body(pairs),
                 ),
               ),
-              SizedBox(
-                height: math.max(media.viewPadding.bottom, IqSpace.s4),
-              ),
+              SizedBox(height: math.max(media.viewPadding.bottom, IqSpace.s4)),
             ],
           ),
         ),
