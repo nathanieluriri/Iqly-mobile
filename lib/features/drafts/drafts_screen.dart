@@ -20,6 +20,7 @@ import '../../ui/illustration.dart';
 import '../../ui/sample_logo.dart';
 import '../../ui/section_title.dart';
 import '../../ui/top_bar.dart';
+import '../discover/discover_widgets.dart';
 import '../submit/submit_parts.dart';
 import 'draft_sheets.dart';
 import 'drafts_state.dart';
@@ -140,7 +141,7 @@ class _DraftsScreenState extends ConsumerState<DraftsScreen> {
                               title: 'No drafts yet',
                               body: 'Briefs you start land here.',
                               action: 'Browse briefs',
-                              onAction: () => context.open(Routes.pickBrief),
+                              onAction: () => browseForYou(context, ref),
                             ),
                           )
                         : ListView(

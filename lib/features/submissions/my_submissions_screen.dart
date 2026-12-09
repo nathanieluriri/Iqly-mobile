@@ -28,6 +28,7 @@ import '../../ui/chip.dart';
 import '../../ui/submission_card.dart';
 import '../../ui/top_bar.dart';
 import '../discover/app_shell.dart';
+import '../discover/discover_widgets.dart';
 import '../drafts/drafts_state.dart';
 import 'brief_art.dart';
 import 'row_card.dart';
@@ -487,11 +488,11 @@ class _Loading extends StatelessWidget {
   }
 }
 
-class _Empty extends StatelessWidget {
+class _Empty extends ConsumerWidget {
   const _Empty({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return IqEmptyFill(
       bottom: AppShell.contentInset(context),
       child: IqEmptyState(
@@ -499,7 +500,7 @@ class _Empty extends StatelessWidget {
         title: 'No submissions yet',
         body: 'Find a brief that fits you.',
         action: 'Browse briefs',
-        onAction: () => context.open(Routes.pickBrief),
+        onAction: () => browseForYou(context, ref),
       ),
     );
   }
