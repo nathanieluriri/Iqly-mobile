@@ -1,3 +1,6 @@
+// Originally this was part of the design system, but testing showed this page
+// was redundant, including showing activations. It will eventually be removed;
+// for now users are redirected to Discover. This page is retained, unused.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,12 +27,11 @@ import '../../ui/icon.dart';
 import '../../ui/illustration.dart';
 import '../../ui/meta.dart';
 import '../../ui/sample_cover.dart';
-import '../../ui/sample_logo.dart';
 import '../../ui/section_title.dart';
 import '../../ui/top_bar.dart';
 import '../activations/activation_format.dart';
 import '../activations/activations_state.dart';
-import '../discover/business_art.dart' show businessCover;
+import '../discover/business_art.dart' show businessCover, businessLogo;
 import '../discover/discover_state.dart';
 import '../discover/filters_sheet.dart';
 import 'submit_parts.dart';
@@ -319,7 +321,6 @@ class _BriefCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final brand = sampleBrandOf(brief);
     final left = timeLeft(brief.deadline, now);
     final soon =
         left != null &&
@@ -328,8 +329,8 @@ class _BriefCard extends StatelessWidget {
     return IqBriefCard(
       brand: brief.businessName ?? 'Private business',
       title: brief.title,
-      cover: IqSampleCover(brand),
-      logo: IqSampleLogo(brand),
+      cover: businessCover(brief.cover),
+      logo: businessLogo(brief.logo),
       closingSoon: soon,
       showBookmark: Flags.savedBriefs,
       bookmark: saved ? IqBookmarkState.on : IqBookmarkState.off,

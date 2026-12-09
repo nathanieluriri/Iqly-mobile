@@ -2,7 +2,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/transitions.dart';
 import '../../router.dart';
-import 'pick_brief_screen.dart';
 import 'submit_screen.dart';
 
 /// Under Brief detail (/briefs/:id/submit), pushed. The steps and the sent
@@ -21,6 +20,6 @@ final submitRoutes = <RouteBase>[
 final pickBriefRoutes = <RouteBase>[
   GoRoute(
     path: Routes.pickBrief,
-    pageBuilder: (context, state) => pushPage(state, const PickBriefScreen()),
+    redirect: (context, state) => Routes.home,
   ),
 ];

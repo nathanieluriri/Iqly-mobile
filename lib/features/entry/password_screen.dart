@@ -78,7 +78,8 @@ class _PasswordScreenState extends ConsumerState<PasswordScreen> {
     final failure = result.failure;
     if (failure != null) setState(() => _busy = false);
     if (failure == AuthFailure.emailTaken) {
-      context.open(Routes.signIn, extra: EntryCopy.emailRegistered);
+      // No banner: an existing account flows into sign in without scaring.
+      context.open(Routes.signIn);
       return;
     }
     if (failure != null) {
