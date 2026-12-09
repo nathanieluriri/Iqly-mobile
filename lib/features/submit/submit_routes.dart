@@ -18,8 +18,5 @@ final submitRoutes = <RouteBase>[
 
 /// Pick a brief (409:75), a sub page over the tabs.
 final pickBriefRoutes = <RouteBase>[
-  GoRoute(
-    path: Routes.pickBrief,
-    redirect: (context, state) => Routes.home,
-  ),
+  GoRoute(path: Routes.pickBrief, redirect: (context, state) => Routes.home),
 ];
