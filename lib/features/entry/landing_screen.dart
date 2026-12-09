@@ -248,7 +248,9 @@ class _LandingScreenState extends ConsumerState<LandingScreen>
     // Any other lookup failure goes on to sign up, which sends a taken email
     // to Sign in anyway.
     if (result.ok && !result.newAccount) {
-      context.open(Routes.signIn, extra: EntryCopy.emailRegistered);
+      // No banner: users often treat the email entry as sign-in, and an
+      // existing-account error scares them. Let the sign-in flow continue.
+      context.open(Routes.signIn);
       return;
     }
     context.open(Routes.yourName);
@@ -506,6 +508,8 @@ class _LandingScreenState extends ConsumerState<LandingScreen>
   /// child of another kind there would rebuild the box below it and close
   /// its keyboard.
   Widget _stepAside(Widget child) {
+    // A closed keyboard restores the sign-in options, focus or text aside.
+    if (MediaQuery.viewInsetsOf(context).bottom == 0) return _slot(1, child);
     if (_focus.isCompleted) return _slot(0, const SizedBox.shrink());
     return _slot(
       1 - _layout.value,
