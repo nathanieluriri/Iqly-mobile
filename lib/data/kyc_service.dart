@@ -128,12 +128,13 @@ class ApiKycService implements KycService {
   Future<KycStatus> status() async =>
       KycStatus.fromJson((await _call(() => api.get('/me/kyc'))).data);
 
-  Future<KycStatus> verify(KycCheck check) async => KycStatus.fromJson(
-    (await _call(
-      () => api.send(
+  Future<KycStatus> verify(KycCheck check) async {
+    final key = _keyForVerify(check);
+    final response = await _call(() async {
+      final res = await api.send(
         'POST',
         '/me/kyc',
-        idempotencyKey: _keyForVerify(check),
+        idempotencyKey: key,
         body: {
           'method': check.method.name,
           'number': check.number,
@@ -141,9 +142,24 @@ class ApiKycService implements KycService {
           'lastName': check.lastName,
           'dob': ?check.dob,
         },
-      ),
-    )).data,
-  );
+      );
+      final complete = switch (res.code) {
+        'KYC_MISMATCH' ||
+        'KYC_FAILED' ||
+        'KYC_BANK_MISMATCH' ||
+        'KYC_NOT_CONFIGURED' => true,
+        'KYC_UNAVAILABLE' => res.details?['attemptComplete'] == true,
+        _ => false,
+      };
+      // Keep uncertain and in-flight requests replayable without another charge.
+      if (!res.ok && complete && _verifyKey == key) {
+        _verifyAttempt = null;
+        _verifyKey = null;
+      }
+      return res;
+    });
+    return KycStatus.fromJson(response.data);
+  }
 
   // hax: contributor tier 1 is final for now (05/12/2026). no tier 1 UI
   // calls this; evidence uploads return when tier 2 is enabled.
