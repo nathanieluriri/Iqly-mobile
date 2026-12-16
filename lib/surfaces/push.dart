@@ -29,10 +29,12 @@ class ApiPushDevices implements PushDevices {
   final ApiClient api;
 
   @override
-  Future<void> register(String subscriptionId, String platform) => api.post(
-    '/notifications/devices',
-    {'subscriptionId': subscriptionId, 'platform': platform},
-  );
+  Future<void> register(String subscriptionId, String platform) =>
+      api.post('/notifications/devices', {
+        'subscriptionId': subscriptionId,
+        'platform': platform,
+        'nativeMediaVersion': 1,
+      });
 
   @override
   Future<void> unregister(String subscriptionId) => api.post(

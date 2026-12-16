@@ -23,6 +23,7 @@
 		7D7E72E93D0078DC88F26949 /* iqly_siren_wail.caf in Resources */ = {isa = PBXBuildFile; fileRef = 549D9F6DB6528A793665130C /* iqly_siren_wail.caf */; };
 		8F9DCD3C7C2158137FC177F9 /* iqly_siren_chirp.caf in Resources */ = {isa = PBXBuildFile; fileRef = BE855D0FA69BFEADB1C32E6E /* iqly_siren_chirp.caf */; };
 		9A11E0062E10000000000001 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A11E0032E10000000000001 /* NotificationService.swift */; };
+		9A11E0212E10000000000001 /* PushArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A11E0202E10000000000001 /* PushArtwork.swift */; };
 		9A11E0152E10000000000001 /* OneSignalExtension in Frameworks */ = {isa = PBXBuildFile; productRef = 9A11E0142E10000000000001 /* OneSignalExtension */; };
 		9A11E0122E10000000000001 /* OneSignalNotificationServiceExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 9A11E0012E10000000000001 /* OneSignalNotificationServiceExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
@@ -94,6 +95,7 @@
 		BE855D0FA69BFEADB1C32E6E /* iqly_siren_chirp.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = iqly_siren_chirp.caf; sourceTree = "<group>"; };
 		9A11E0012E10000000000001 /* OneSignalNotificationServiceExtension.appex */ = {isa = PBXFileReference; explicitFileType = wrapper.app-extension; includeInIndex = 0; path = OneSignalNotificationServiceExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		9A11E0032E10000000000001 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
+		9A11E0202E10000000000001 /* PushArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushArtwork.swift; sourceTree = "<group>"; };
 		9A11E0042E10000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		9A11E0052E10000000000001 /* OneSignalNotificationServiceExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = OneSignalNotificationServiceExtension.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -193,6 +195,7 @@
 			isa = PBXGroup;
 			children = (
 				9A11E0032E10000000000001 /* NotificationService.swift */,
+				9A11E0202E10000000000001 /* PushArtwork.swift */,
 				9A11E0042E10000000000001 /* Info.plist */,
 				9A11E0052E10000000000001 /* OneSignalNotificationServiceExtension.entitlements */,
 			);
@@ -403,6 +406,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				9A11E0062E10000000000001 /* NotificationService.swift in Sources */,
+				9A11E0212E10000000000001 /* PushArtwork.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
