@@ -306,6 +306,7 @@ Poll? pollFromJson(Object? json, {bool questions = false}) {
     completed: json['answered'] is bool ? json['answered'] as bool : null,
     changes: apiInt(json['changes']) ?? 0,
     canChange: json['canChange'] is bool ? json['canChange'] as bool : null,
+    imageUrl: apiText(json['imageUrl']),
   );
 }
 

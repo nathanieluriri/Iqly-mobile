@@ -25,6 +25,11 @@ class QuickPollTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final closed = pollsClosed(business, ref.watch(clockProvider)());
+    // Each Completed poll shows its own artwork; fall back to the business
+    // cover when a poll carries none.
+    final cover = business.polls.isEmpty
+        ? business.cover
+        : business.polls.first.imageUrl ?? business.cover;
     final tile = IqPollTile(
       layout: IqPollTileLayout.horizontal,
       state: business.allAnswered
@@ -34,7 +39,7 @@ class QuickPollTile extends ConsumerWidget {
       meta: business.allAnswered
           ? 'Answered'
           : questions(business.questionCount),
-      cover: businessCover(business.cover),
+      cover: businessCover(cover),
       logo: businessLogo(business.logo),
       progress: business.inProgress ? business.progress : null,
       onTap: closed && !showResults ? null : onTap,

@@ -59,7 +59,10 @@ abstract final class DeepLinks {
     }
     final segments = parsed.pathSegments.where((s) => s.isNotEmpty).toList();
     if (segments.isEmpty) return null;
-    final route = '/${segments.join('/')}';
+    // Match on the path only, but keep any query (e.g. ?poll=<id>&history=1) so
+    // the target screen can focus one poll or open its history section.
+    final query = parsed.query;
+    final route = '/${segments.join('/')}${query.isEmpty ? '' : '?$query'}';
     return patterns.any((p) => _matches(p, segments)) ? route : null;
   }
 

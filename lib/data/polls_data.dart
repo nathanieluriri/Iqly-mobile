@@ -105,6 +105,7 @@ class Poll {
     this.completed,
     this.changes = 0,
     this.canChange,
+    this.imageUrl,
   });
 
   final String id;
@@ -120,6 +121,10 @@ class Poll {
   final bool? completed;
   final int changes;
   final bool? canChange;
+
+  /// This poll's own artwork URL from the API (asset path in the demo). When
+  /// null the tile falls back to the business cover.
+  final String? imageUrl;
 
   /// Every question, the first included.
   List<PollQuestion> get questions => [
@@ -212,6 +217,7 @@ class Poll {
     completed: completed,
     changes: changes,
     canChange: canChange,
+    imageUrl: imageUrl,
     followUps: [
       for (final (i, q) in followUps.indexed)
         i + 1 == question
@@ -248,6 +254,7 @@ class Poll {
       completed: completed,
       changes: changes + 1,
       canChange: changes + 1 < 10,
+      imageUrl: imageUrl,
       followUps: [
         for (final (i, q) in followUps.indexed)
           i + 1 == question ? q.withVote(choice) : q,
@@ -269,6 +276,7 @@ class Poll {
       completed: completed,
       changes: changes,
       canChange: canChange,
+      imageUrl: imageUrl,
       followUps: [
         for (final (i, q) in followUps.indexed)
           i + 1 == question ? q.withChange(choice) : q,
