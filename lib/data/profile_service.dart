@@ -85,8 +85,8 @@ enum NotificationTopic {
   newBriefs,
   polls;
 
-  /// Every switch but Polls starts on (contract 3.3).
-  bool get onByDefault => this != polls;
+  /// Saved choices override the default for every topic.
+  bool get onByDefault => true;
 }
 
 /// The account side of Profile: Your details, notification preferences and

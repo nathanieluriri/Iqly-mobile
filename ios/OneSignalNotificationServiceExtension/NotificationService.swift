@@ -5,6 +5,8 @@ class NotificationService: UNNotificationServiceExtension {
   var contentHandler: ((UNNotificationContent) -> Void)?
   var receivedRequest: UNNotificationRequest!
   var bestAttemptContent: UNMutableNotificationContent?
+  private let completionLock = NSLock()
+  private var completed = false
 
   override func didReceive(
     _ request: UNNotificationRequest,
@@ -18,19 +20,56 @@ class NotificationService: UNNotificationServiceExtension {
       OneSignalExtension.didReceiveNotificationExtensionRequest(
         self.receivedRequest,
         with: bestAttemptContent,
-        withContentHandler: self.contentHandler
+        withContentHandler: { [weak self] content in
+          guard let self = self else { return }
+          guard let metadata = PushArtwork.metadata(request.content.userInfo) else {
+            self.finish(content)
+            return
+          }
+          DispatchQueue.global(qos: .userInitiated).async {
+            let updated = content.mutableCopy() as? UNMutableNotificationContent
+            if let updated = updated, let attachment = PushArtwork.attachment(metadata) {
+              updated.attachments = [attachment]
+              self.completionLock.lock()
+              self.bestAttemptContent = updated
+              self.completionLock.unlock()
+              self.finish(updated)
+            } else {
+              NSLog("[IqlyPush] native artwork unavailable; displaying original")
+              self.finish(content)
+            }
+          }
+        }
       )
+    } else {
+      finish(request.content)
     }
   }
 
+  private func finish(_ content: UNNotificationContent) {
+    completionLock.lock()
+    if completed {
+      completionLock.unlock()
+      return
+    }
+    completed = true
+    let handler = contentHandler
+    contentHandler = nil
+    completionLock.unlock()
+    NSLog("[IqlyPush] notification completed attachments=%d", content.attachments.count)
+    handler?(content)
+  }
+
   override func serviceExtensionTimeWillExpire() {
-    if let contentHandler = contentHandler,
-       let bestAttemptContent = bestAttemptContent {
+    completionLock.lock()
+    let content = bestAttemptContent
+    completionLock.unlock()
+    if let content = content {
       OneSignalExtension.serviceExtensionTimeWillExpireRequest(
         self.receivedRequest,
-        with: bestAttemptContent
+        with: content
       )
-      contentHandler(bestAttemptContent)
+      finish(content)
     }
   }
 }
