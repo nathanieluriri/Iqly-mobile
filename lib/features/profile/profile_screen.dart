@@ -44,7 +44,7 @@ class ProfileScreen extends ConsumerWidget {
     final pass = ref.watch(contributorPassProvider).value;
     final referrals = ref.watch(referralsShownProvider);
     final code = pass?.code;
-    final email = ref.watch(meProvider).valueOrNull?.email;
+    final email = ref.watch(meProvider).value?.email;
     final avatar = ref.watch(avatarProvider.select((a) => a.spec));
     return SubPage(
       title: 'Your profile',
