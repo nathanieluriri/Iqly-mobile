@@ -233,6 +233,18 @@ class LiveProfileService implements ProfileService {
     }
   }
 
+  /// Straight to the account rather than the outbox: once KYC has succeeded
+  /// the name belongs to the verified identity and the API refuses the write
+  /// (CONTRIBUTOR_NAME_LOCKED), and that answer has to reach the Edit page.
+  @override
+  Future<String> saveName(String name) async {
+    final res = await link.scope.guard(
+      link.api.send('PATCH', '/me/name', body: {'name': name.trim()}),
+    );
+    if (!res.ok) throw ApiRefused.of(res);
+    return apiText(res.data['name']) ?? name.trim();
+  }
+
   @override
   Future<void> deleteAccount() =>
       account?.close() ??

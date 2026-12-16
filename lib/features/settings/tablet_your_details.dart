@@ -11,6 +11,7 @@ import '../../ui/pressable.dart';
 import '../avatar/avatar_state.dart';
 import '../avatar/choose_avatar.dart';
 import '../entry/entry_widgets.dart' show EntryLink;
+import '../kyc/kyc_controller.dart';
 import '../more/more_state.dart';
 import '../onboarding/gender_screen.dart' show genderHelp;
 import '../onboarding/onboarding_draft.dart';
@@ -64,6 +65,10 @@ class _TabletYourDetailsState extends ConsumerState<TabletYourDetails> {
     final answers = ref.watch(profileAnswersProvider);
     final pass = ref.watch(contributorPassProvider).value;
     final name = ref.watch(accountNameProvider) ?? pass?.user.name ?? '';
+    // Same lock as the phone shell: past a successful KYC the name is the
+    // verified identity's and only the verification flow writes it.
+    final nameLocked =
+        ref.watch(kycControllerProvider).status?.verified ?? false;
     final avatar = ref.watch(avatarProvider.select((a) => a.spec));
     final held = profileGender(details, answers);
     return LayoutBuilder(
@@ -86,8 +91,9 @@ class _TabletYourDetailsState extends ConsumerState<TabletYourDetails> {
                     )
                   : _Row(
                       label: field.label,
-                      value: detailValue(field, details, answers),
+                      value: detailValue(field, details, answers, name: name),
                       wide: wide,
+                      locked: field == DetailField.displayName && nameLocked,
                       onTap: field == DetailField.gender
                           ? () => setState(() => _editing = true)
                           : () => context.open(editDetailPath(field)),
@@ -172,20 +178,26 @@ class _Row extends StatelessWidget {
     required this.label,
     required this.value,
     required this.wide,
-    required this.onTap,
+    this.locked = false,
+    this.onTap,
   });
 
   final String label;
   final String value;
   final bool wide;
-  final VoidCallback onTap;
+
+  /// A row that reports a value the account no longer lets the person change.
+  final bool locked;
+  final VoidCallback? onTap;
+
+  String get _line => locked ? '$value · Locked after verification' : value;
 
   @override
   Widget build(BuildContext context) {
     return IqPressable(
-      onTap: onTap,
+      onTap: locked ? null : onTap,
       tactile: false,
-      semanticLabel: '$label, $value',
+      semanticLabel: '$label, $_line',
       builder: (context, pressed) => ColoredBox(
         color: pressed ? IqColors.secondary : IqColors.card,
         child: ConstrainedBox(
@@ -206,14 +218,16 @@ class _Row extends StatelessWidget {
                 ),
                 Expanded(
                   child: Text(
-                    value,
+                    _line,
                     maxLines: wide ? 1 : 3,
                     overflow: TextOverflow.ellipsis,
                     style: IqText.body.copyWith(color: IqColors.fg),
                   ),
                 ),
-                const SizedBox(width: IqSpace.s3),
-                const IqIcon(IqIcons.forward, size: 16, color: IqColors.fg3),
+                if (!locked) ...[
+                  const SizedBox(width: IqSpace.s3),
+                  const IqIcon(IqIcons.forward, size: 16, color: IqColors.fg3),
+                ],
               ],
             ),
           ),

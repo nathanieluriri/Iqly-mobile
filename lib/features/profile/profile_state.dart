@@ -144,6 +144,19 @@ Future<void> saveProfile(
       );
 }
 
+/// Edit · Name's Save: the account's own name, sent and waited for rather
+/// than queued with the detail edits, so a name the account has locked after
+/// verification comes back as a refusal the page can show. The session keeps
+/// the new name for the greeting and the profile header, and the account's
+/// copy is re-read so anything else showing it catches up.
+Future<String> saveAccountName(WidgetRef ref, String name) async {
+  if (!ref.read(accountScopeProvider).open) throw const AccountChanged();
+  final saved = await ref.read(profileServiceProvider).saveName(name);
+  await ref.read(sessionProvider.notifier).setName(saved);
+  ref.invalidate(meProvider);
+  return saved;
+}
+
 final profileBankProvider = FutureProvider<SavedBank?>(
   (ref) => ref.watch(repositoryProvider).savedBank(),
 );

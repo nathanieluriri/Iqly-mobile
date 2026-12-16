@@ -11,14 +11,18 @@ import '../../data/reference_data.dart';
 import '../../theme/theme.dart';
 import '../../ui/icon.dart';
 import '../../ui/list_row.dart';
+import '../kyc/kyc_controller.dart';
 import '../more/more_widgets.dart';
+import '../onboarding/onboarding_draft.dart';
 import '../settings/tablet_your_details.dart';
 import 'profile_routes.dart';
 import '../onboarding/onboarding_flow.dart';
 import 'profile_state.dart';
 
-/// One row of Your details and the Edit page it opens.
+/// One row of Your details and the Edit page it opens. The name is the
+/// sign-up one, editable until KYC succeeds, so it is listed with the rest.
 enum DetailField {
+  displayName('name', 'Name', IqIcons.profile),
   phone('phone', 'Phone number', IqIcons.phone),
   dateOfBirth('date-of-birth', 'Date of birth', IqIcons.cake),
   gender('gender', 'Gender', IqIcons.profile),
@@ -56,12 +60,15 @@ const educationOptions = Reference.education;
 
 String? educationLabel(String? value) => optionLabel(educationOptions, value);
 
-/// What each row reads, from the account and the first-run answers.
+/// What each row reads, from the account and the first-run answers. [name]
+/// is the account's own, which the details endpoint does not carry.
 String detailValue(
   DetailField field,
   AccountDetails? details,
-  OnboardingProfile answers,
-) => switch (field) {
+  OnboardingProfile answers, {
+  String? name,
+}) => switch (field) {
+  DetailField.displayName => name ?? '',
   DetailField.phone => formatNgPhone(details?.phone),
   DetailField.dateOfBirth =>
     details?.dateOfBirth == null ? '' : birthDate(details!.dateOfBirth!),
@@ -117,6 +124,8 @@ bool detailShown(DetailField field, OnboardingProfile answers) =>
 /// (designer answer, 5 Oct) and the value under the label. A row opens its
 /// Edit page; edits come back here on Save. While the API sends SMS codes
 /// a number its code confirmed reads "· Verified" (no frame draws it).
+/// The name is the one exception that can close: once KYC has succeeded it is
+/// the verified identity's, so the row stays but no longer opens an editor.
 class YourDetailsScreen extends ConsumerWidget {
   const YourDetailsScreen({super.key});
 
@@ -125,24 +134,35 @@ class YourDetailsScreen extends ConsumerWidget {
     if (Layout.isTablet(context)) return const TabletYourDetails();
     final details = ref.watch(accountDetailsProvider).value;
     final answers = ref.watch(profileAnswersProvider);
-    final verified =
+    final name = ref.watch(accountNameProvider) ?? '';
+    final nameLocked =
+        ref.watch(kycControllerProvider).status?.verified ?? false;
+    final phoneVerified =
         ref.watch(phoneServiceProvider) != null &&
         (details?.phoneVerified ?? false);
+    Widget row(DetailField field) {
+      final locked = field == DetailField.displayName && nameLocked;
+      final value = detailValue(field, details, answers, name: name);
+      return IqListRow(
+        label: field.label,
+        description: locked
+            ? '$value · Locked after verification'
+            : field == DetailField.phone && phoneVerified
+            ? '$value · Verified'
+            : value,
+        icon: field.icon,
+        showChevron: !locked,
+        onTap: locked ? null : () => context.open(editDetailPath(field)),
+      );
+    }
+
     return SubPage(
       title: 'Your details',
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: IqSpace.s4),
         children: [
           for (final field in DetailField.values)
-            if (detailShown(field, answers))
-              IqListRow(
-                label: field.label,
-                description: field == DetailField.phone && verified
-                    ? '${detailValue(field, details, answers)} · Verified'
-                    : detailValue(field, details, answers),
-                icon: field.icon,
-                onTap: () => context.open(editDetailPath(field)),
-              ),
+            if (detailShown(field, answers)) row(field),
           const SizedBox(height: IqSpace.s2),
           Text(
             'Tap a row to change it. Your email stays as your sign-in.',
