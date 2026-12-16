@@ -108,6 +108,12 @@ abstract class ProfileService {
   Future<Map<NotificationTopic, bool>> notificationPreferences();
   Future<void> setNotificationPreference(NotificationTopic topic, bool on);
 
+  /// The sign-up name, editable until KYC succeeds. Unlike the detail edits
+  /// this goes to the account on the spot rather than through the outbox, so
+  /// a locked identity answers the Edit page instead of vanishing in a queue.
+  /// Answers with the name the account kept.
+  Future<String> saveName(String name);
+
   /// Closes the account. Signing in within [undoWindow] reopens it.
   Future<void> deleteAccount();
 
@@ -180,6 +186,12 @@ class DemoProfileService implements ProfileService {
   }
 
   @override
+  Future<String> saveName(String name) async {
+    await _wait();
+    return name.trim();
+  }
+
+  @override
   Future<void> deleteAccount() async {
     await _wait();
     deletions++;
@@ -217,6 +229,9 @@ class PausedProfileService implements ProfileService {
   @override
   Future<void> setNotificationPreference(NotificationTopic topic, bool on) =>
       _paused();
+
+  @override
+  Future<String> saveName(String name) => _paused();
 
   @override
   Future<void> deleteAccount() => _paused();

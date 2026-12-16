@@ -9,6 +9,7 @@ import '../../core/backend.dart';
 import '../../core/deadline.dart';
 import '../../core/motion.dart';
 import '../../core/phone.dart';
+import '../../data/api_client.dart';
 import '../../data/app_config.dart';
 import '../../data/onboarding_service.dart';
 import '../../data/phone_service.dart';
@@ -50,6 +51,7 @@ class EditDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (field) {
+    DetailField.displayName => const _NameEdit(),
     DetailField.phone => const _PhoneEdit(),
     DetailField.dateOfBirth => const _DateOfBirthEdit(),
     DetailField.interests => const _InterestsEdit(),
@@ -154,6 +156,89 @@ class _EditPageState extends State<_EditPage> {
       ],
     );
   }
+}
+
+/// Edit · Name (40:141's first row): the name given at sign-up, which the
+/// person may correct until KYC succeeds. From there it is the verified
+/// identity's name, the account refuses the write, and the row no longer
+/// opens; a lock that lands while this page is open is said on the field.
+class _NameEdit extends ConsumerStatefulWidget {
+  const _NameEdit();
+
+  @override
+  ConsumerState<_NameEdit> createState() => _NameEditState();
+}
+
+class _NameEditState extends ConsumerState<_NameEdit> {
+  final _name = TextEditingController();
+  String _saved = '';
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _saved = ref.read(accountNameProvider) ?? '';
+    _name.text = _saved;
+    _name.addListener(() {
+      if (_error != null) _error = null;
+      setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  /// Two characters, as the account's own identity fields ask for a name.
+  bool get _complete => _name.text.trim().length >= 2;
+
+  Future<bool> _save() async {
+    final typed = _name.text.trim();
+    if (typed == _saved) return true;
+    try {
+      await saveAccountName(ref, typed);
+    } on ApiRefused catch (refused) {
+      // The race the account won: verification finished while this page was
+      // open, so the name is the identity's now. Any other refusal goes to
+      // the page's banner with the rest.
+      if (refused.code != 'CONTRIBUTOR_NAME_LOCKED') rethrow;
+      if (!mounted) return false;
+      setState(() => _error = 'Locked after verification.');
+      errorHaptic();
+      return false;
+    }
+    if (!mounted) return false;
+    _saved = typed;
+    return true;
+  }
+
+  @override
+  Widget build(BuildContext context) => _EditPage(
+    title: DetailField.displayName.label,
+    canSave: _complete,
+    onSave: _save,
+    body: ListView(
+      children: [
+        IqField(
+          label: 'Name',
+          controller: _name,
+          state: _error != null ? IqFieldState.error : null,
+          help: _error ?? '',
+          showNote: false,
+          textInputAction: TextInputAction.done,
+          autofillHints: const [AutofillHints.name],
+        ),
+        const SizedBox(height: IqSpace.s2),
+        Text(
+          'Brands see this on your entries. It becomes your verified name '
+          'once identity checks pass, and cannot be changed afterwards.',
+          style: IqText.small.copyWith(color: IqColors.fg2),
+        ),
+      ],
+    ),
+  );
 }
 
 class _PhoneEdit extends ConsumerStatefulWidget {
