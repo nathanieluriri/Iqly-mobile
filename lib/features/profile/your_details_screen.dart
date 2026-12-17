@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/navigation.dart';
 import '../../core/phone.dart';
 import '../../core/responsive.dart';
+import '../../data/live/live_account.dart';
 import '../../data/onboarding_service.dart';
 import '../../data/phone_service.dart';
 import '../../data/profile_service.dart';
@@ -120,12 +121,13 @@ bool detailShown(DetailField field, OnboardingProfile answers) =>
       _ => true,
     };
 
-/// B7 · Your details (40:141, Gender row 1599:33173): nine rows, each with its own filled icon
-/// (designer answer, 5 Oct) and the value under the label. A row opens its
-/// Edit page; edits come back here on Save. While the API sends SMS codes
-/// a number its code confirmed reads "· Verified" (no frame draws it).
-/// The name is the one exception that can close: once KYC has succeeded it is
-/// the verified identity's, so the row stays but no longer opens an editor.
+/// B7 · Your details (40:141, Gender row 1599:33173): the sign-in email over
+/// the detail rows, each with its own filled icon (designer answer, 5 Oct)
+/// and the value under the label. A row opens its Edit page; edits come back
+/// here on Save. While the API sends SMS codes a number its code confirmed
+/// reads "· Verified" (no frame draws it).
+/// Not drawing the chevron is how a row says it cannot be changed: the email
+/// never can, and the name cannot once KYC has made it the verified one.
 class YourDetailsScreen extends ConsumerWidget {
   const YourDetailsScreen({super.key});
 
@@ -135,6 +137,7 @@ class YourDetailsScreen extends ConsumerWidget {
     final details = ref.watch(accountDetailsProvider).value;
     final answers = ref.watch(profileAnswersProvider);
     final name = ref.watch(accountNameProvider) ?? '';
+    final email = ref.watch(meProvider).value?.email ?? '';
     final nameLocked =
         ref.watch(kycControllerProvider).status?.verified ?? false;
     final phoneVerified =
@@ -145,9 +148,7 @@ class YourDetailsScreen extends ConsumerWidget {
       final value = detailValue(field, details, answers, name: name);
       return IqListRow(
         label: field.label,
-        description: locked
-            ? '$value · Locked after verification'
-            : field == DetailField.phone && phoneVerified
+        description: field == DetailField.phone && phoneVerified
             ? '$value · Verified'
             : value,
         icon: field.icon,
@@ -161,11 +162,20 @@ class YourDetailsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: IqSpace.s4),
         children: [
+          // First because it is the one thing here that never changes: it is
+          // how the account signs in, so it gets no chevron and no Edit page.
+          if (email.isNotEmpty)
+            IqListRow(
+              label: 'Email',
+              description: email,
+              icon: IqIcons.mail,
+              showChevron: false,
+            ),
           for (final field in DetailField.values)
             if (detailShown(field, answers)) row(field),
           const SizedBox(height: IqSpace.s2),
           Text(
-            'Tap a row to change it. Your email stays as your sign-in.',
+            'Tap a row to change it.',
             style: IqText.small.copyWith(color: IqColors.fg3),
           ),
         ],

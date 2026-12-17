@@ -144,11 +144,6 @@ class _TabletYourDetailsState extends ConsumerState<TabletYourDetails> {
                 'Your details',
                 style: IqText.title.copyWith(color: IqColors.fg),
               ),
-              const SizedBox(height: IqSpace.s1),
-              Text(
-                'Your email stays as your sign-in.',
-                style: IqText.small.copyWith(color: IqColors.fg2),
-              ),
               const SizedBox(height: IqSpace.s6),
               TabletCard(
                 child: Column(
@@ -186,18 +181,18 @@ class _Row extends StatelessWidget {
   final String value;
   final bool wide;
 
-  /// A row that reports a value the account no longer lets the person change.
+  /// A row that reports a value the account no longer lets the person change:
+  /// it keeps its place in the table but loses the forward chevron, the same
+  /// signal the phone list uses.
   final bool locked;
   final VoidCallback? onTap;
-
-  String get _line => locked ? '$value · Locked after verification' : value;
 
   @override
   Widget build(BuildContext context) {
     return IqPressable(
       onTap: locked ? null : onTap,
       tactile: false,
-      semanticLabel: '$label, $_line',
+      semanticLabel: '$label, $value',
       builder: (context, pressed) => ColoredBox(
         color: pressed ? IqColors.secondary : IqColors.card,
         child: ConstrainedBox(
@@ -218,7 +213,7 @@ class _Row extends StatelessWidget {
                 ),
                 Expanded(
                   child: Text(
-                    _line,
+                    value,
                     maxLines: wide ? 1 : 3,
                     overflow: TextOverflow.ellipsis,
                     style: IqText.body.copyWith(color: IqColors.fg),
