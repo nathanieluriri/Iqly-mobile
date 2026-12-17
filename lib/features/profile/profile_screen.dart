@@ -5,7 +5,6 @@ import '../../core/flags.dart';
 import '../../core/haptics.dart';
 import '../../core/motion.dart';
 import '../../core/navigation.dart';
-import '../../data/live/live_account.dart';
 import '../../data/referrals_service.dart';
 import '../../router.dart';
 import '../../theme/theme.dart';
@@ -26,9 +25,10 @@ import '../referrals/referrals_state.dart' show referralTermsProvider;
 
 /// B7 · Your profile (40:24; 7 Oct, settings style): the big centred avatar
 /// with its pencil (both open Choose your avatar), the name and the invite
-/// code with copy, then one card: the sign-in email (read-only), Invite
-/// friends, Your details, Notification preferences (Flags.notificationPreferences)
-/// and Sign out, which asks on the Sign out? sheet first. No wins. Under it,
+/// code with copy, then one card: Invite friends, Your details (which leads
+/// with the sign-in email), Notification preferences
+/// (Flags.notificationPreferences) and Sign out, which asks on the Sign out?
+/// sheet first. No wins. Under it,
 /// the Haptics switch, kept on this phone only (not in Figma).
 ///
 /// A live launch without referrals ([referralsShownProvider]): the invite
@@ -44,7 +44,6 @@ class ProfileScreen extends ConsumerWidget {
     final pass = ref.watch(contributorPassProvider).value;
     final referrals = ref.watch(referralsShownProvider);
     final code = pass?.code;
-    final email = ref.watch(meProvider).value?.email;
     final avatar = ref.watch(avatarProvider.select((a) => a.spec));
     return SubPage(
       title: 'Your profile',
@@ -160,14 +159,6 @@ class ProfileScreen extends ConsumerWidget {
                   },
                   icon: IqIcons.gift,
                   onTap: () => context.open(Routes.referrals),
-                ),
-              if (email != null && email.isNotEmpty)
-                IqListRow(
-                  label: 'Email',
-                  description: email,
-                  showChevron: false,
-                  icon: IqIcons.mail,
-                  divider: true,
                 ),
               IqListRow(
                 label: 'Your details',
