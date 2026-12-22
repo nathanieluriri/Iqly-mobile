@@ -162,31 +162,33 @@ void main() {
     await _tap(tester, _labelled('Close'));
   });
 
-  testWidgets('B2: the Zobo pick shows the Sparkle Unlock overlay for the beat',
-      (tester) async {
-    // Full motion path: the celebration plays in place while Next stays
-    // disabled, and the walk only advances once the 800 ms window is done.
-    await pumpApp(
-      tester,
-      pollsOf('orchid-foods'),
-      overrides: pollsLane(),
-      reducedMotion: false,
-    );
-    await tester.ensureVisible(find.text('Zobo and ginger'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Zobo and ginger'));
-    await tester.pump();
-    expect(find.byKey(IqSparkleUnlock.overlayKey), findsOneWidget);
-    // The walk is held mid-celebration: the revealed follow-up is not on
-    // screen yet even though the burst overlay covers the current card.
-    expect(find.text('Because you picked Zobo and ginger'), findsNothing);
+  testWidgets(
+    'B2: the Zobo pick shows the Sparkle Unlock overlay for the beat',
+    (tester) async {
+      // Full motion path: the celebration plays in place while Next stays
+      // disabled, and the walk only advances once the 800 ms window is done.
+      await pumpApp(
+        tester,
+        pollsOf('orchid-foods'),
+        overrides: pollsLane(),
+        reducedMotion: false,
+      );
+      await tester.ensureVisible(find.text('Zobo and ginger'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Zobo and ginger'));
+      await tester.pump();
+      expect(find.byKey(IqSparkleUnlock.overlayKey), findsOneWidget);
+      // The walk is held mid-celebration: the revealed follow-up is not on
+      // screen yet even though the burst overlay covers the current card.
+      expect(find.text('Because you picked Zobo and ginger'), findsNothing);
 
-    await tester.pump(IqSparkleUnlock.duration);
-    await tester.pumpAndSettle();
-    expect(find.byKey(IqSparkleUnlock.overlayKey), findsNothing);
-    expect(find.text('Because you picked Zobo and ginger'), findsOneWidget);
-    expect(find.text('Back'), findsNothing);
-  });
+      await tester.pump(IqSparkleUnlock.duration);
+      await tester.pumpAndSettle();
+      expect(find.byKey(IqSparkleUnlock.overlayKey), findsNothing);
+      expect(find.text('Because you picked Zobo and ginger'), findsOneWidget);
+      expect(find.text('Back'), findsNothing);
+    },
+  );
 
   testWidgets('B2: a Discover tile raises its business over Discover', (
     tester,

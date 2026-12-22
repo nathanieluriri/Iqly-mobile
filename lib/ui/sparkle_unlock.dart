@@ -109,17 +109,9 @@ class _Burst extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const IqIcon(
-              IqIcons.sparkles,
-              size: 16,
-              color: IqColors.brand,
-            ),
+            const IqIcon(IqIcons.sparkles, size: 16, color: IqColors.brand),
             const SizedBox(width: 4),
-            const IqIcon(
-              IqIcons.sparkles,
-              size: 11,
-              color: IqColors.brand,
-            ),
+            const IqIcon(IqIcons.sparkles, size: 11, color: IqColors.brand),
             const SizedBox(width: IqSpace.s2),
             Text(
               'Another question, just for you',

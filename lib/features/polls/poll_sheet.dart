@@ -320,8 +320,7 @@ class _PollsState extends ConsumerState<_Polls> {
       final steps = <({String pollId, int q})>[
         if (business != null)
           for (final p in business.polls)
-            for (final q in _view(p).walkQuestions)
-              (pollId: p.id, q: q),
+            for (final q in _view(p).walkQuestions) (pollId: p.id, q: q),
       ];
       final current = steps.indexWhere(
         (s) => s.pollId == pollId && s.q == fromQuestion,
@@ -647,7 +646,8 @@ class _PollsState extends ConsumerState<_Polls> {
             Stack(
               children: [
                 _card(step.sent, now, question: step.q, walking: step.poll),
-                if (_celebrating) const Positioned.fill(child: IqSparkleUnlock()),
+                if (_celebrating)
+                  const Positioned.fill(child: IqSparkleUnlock()),
               ],
             ),
           ),
