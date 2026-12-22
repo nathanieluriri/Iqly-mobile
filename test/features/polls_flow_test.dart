@@ -80,16 +80,14 @@ void main() {
     expect(find.text(_size), findsNothing);
     expect(_card(tester, _flavour).state, IqPollCardState.open);
 
+    // The pick commits and the SparkleUnlock celebration plays in place;
+    // under the harness's reduced-motion setting the wait collapses, so by
+    // the time the tap settles the walk has already advanced onto the
+    // revealed follow-up and the flavour card is off screen. The pick is
+    // still visible in the follow-up's "Because you picked" line.
     await _tap(tester, find.text('Zobo and ginger'));
     expect(haptics, [_light, _light, _select]);
-    expect(_card(tester, _flavour).selected, 0);
     expect(find.text('214 votes'), findsNothing);
-
-    // The pick unlocks the hidden follow-up: the SparkleUnlock plays and
-    // the walk lands on the revealed question with no Next tap. Under the
-    // test harness reduced motion is on, so the wait collapses and a single
-    // pump is enough to settle.
-    await tester.pump();
     await tester.pumpAndSettle();
     expect(find.text('QUESTION 2 OF 3'), findsOneWidget);
     expect(find.text('Because you picked Zobo and ginger'), findsOneWidget);
