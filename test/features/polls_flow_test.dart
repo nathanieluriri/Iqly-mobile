@@ -56,7 +56,7 @@ void main() {
       overrides: pollsLane(),
     );
     expect(find.text('Quick polls'), findsOneWidget);
-    expect(_tile(tester, _flavour).meta, '3 questions');
+    expect(_tile(tester, _flavour).meta, '2 questions');
     expect(_tile(tester, _flavour).state, IqPollTileState.open);
     expect(_tile(tester, _books).meta, '1 question');
     expect(_tile(tester, _kiosk).state, IqPollTileState.answered);

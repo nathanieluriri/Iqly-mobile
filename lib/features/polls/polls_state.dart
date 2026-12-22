@@ -295,7 +295,7 @@ String questions(int count) => '$count question${count == 1 ? '' : 's'}';
 /// The poll sheet's BrandHeader line: "1 poll · 3 questions · about 15
 /// seconds", five seconds a question.
 String pollDetail(PollBusiness business) {
-  final count = business.questionCount;
+  final count = business.walkQuestionCount;
   return '1 poll · ${questions(count)} · about ${count * 5} seconds';
 }
 

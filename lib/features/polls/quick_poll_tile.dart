@@ -38,7 +38,7 @@ class QuickPollTile extends ConsumerWidget {
       question: business.headline,
       meta: business.allAnswered
           ? 'Answered'
-          : questions(business.questionCount),
+          : questions(business.walkQuestionCount),
       cover: businessCover(cover),
       logo: businessLogo(business.logo),
       progress: business.inProgress ? business.progress : null,

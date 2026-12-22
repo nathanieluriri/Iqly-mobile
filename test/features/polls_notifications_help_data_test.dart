@@ -102,12 +102,12 @@ void main() {
     test('the tiles read as the frames do', () {
       final [orchid, unibooks, sunline] = demoPolls(figmaNow);
       expect(orchid.headline, 'Which flavour should we launch first?');
-      expect(questions(orchid.questionCount), '3 questions');
+      expect(questions(orchid.walkQuestionCount), '2 questions');
       expect(unibooks.headline, 'Where do you buy your course books?');
       expect(questions(unibooks.questionCount), '1 question');
       expect(sunline.headline, 'When should a kiosk open in the morning?');
       expect(sunline.allAnswered, isTrue);
-      expect(pollDetail(orchid), '1 poll · 3 questions · about 15 seconds');
+      expect(pollDetail(orchid), '1 poll · 2 questions · about 10 seconds');
       final poll = orchid.polls.single;
       expect(poll.asks(1), isFalse);
       final zobo = poll.withVote(0);
