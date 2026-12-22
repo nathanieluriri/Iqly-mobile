@@ -50,8 +50,7 @@ class _IqSparkleUnlockState extends State<IqSparkleUnlock>
         liveRegion: true,
         child: KeyedSubtree(
           key: IqSparkleUnlock.overlayKey,
-          child: Container(
-            color: const Color(0x00000000),
+          child: Align(
             alignment: Alignment.center,
             child: reduced
                 ? chip
