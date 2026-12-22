@@ -19,6 +19,7 @@ import '../../ui/brand_header.dart';
 import '../../ui/button.dart';
 import '../../ui/poll_card.dart';
 import '../../ui/skeleton.dart';
+import '../../ui/sparkle_unlock.dart';
 import '../../ui/toast.dart';
 import '../../ui/step_mark.dart';
 import '../../ui/top_bar.dart';
@@ -241,6 +242,11 @@ class _PollsState extends ConsumerState<_Polls> {
   /// The question on screen while the polls are walked one at a time.
   ({String poll, int question})? _at;
 
+  /// The 800 ms beat that plays the moment a pick unlocks a hidden
+  /// follow-up: the SparkleUnlock shows, the walk waits, and then the
+  /// revealed question takes the current slot. Not user-skippable.
+  bool _celebrating = false;
+
   static String _key(Poll poll, int question) => '${poll.id}#$question';
 
   /// The walk's picks by poll and question, sent together with Done
@@ -288,6 +294,47 @@ class _PollsState extends ConsumerState<_Polls> {
       setState(() => _picks.remove(_key(poll, 0)));
       await _counted(outcome);
     }
+  }
+
+  /// Records a walk pick on the held answers, and when the pick just
+  /// unlocked a hidden follow-up, plays the Sparkle Unlock and moves the
+  /// walk onto the revealed question. Under reduced motion the wait
+  /// collapses so the reveal happens at once.
+  void _pick(Poll poll, int question, int choice) {
+    final before = _view(poll);
+    final after = before.withPick(choice, question: question);
+    final justUnlocked = before.unlockedBranchIn(after);
+    setState(() => (_held[poll.id] ??= {})[question] = choice);
+    if (justUnlocked) _celebrate(poll.id, question);
+  }
+
+  void _celebrate(String pollId, int fromQuestion) {
+    setState(() => _celebrating = true);
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    final wait = reduced ? Duration.zero : IqSparkleUnlock.duration;
+    Future<void>.delayed(wait, () {
+      if (!mounted) return;
+      final business = widget.business;
+      // Recompute the walk now that the branch is open so we can jump onto
+      // the newly revealed question.
+      final steps = <({String pollId, int q})>[
+        if (business != null)
+          for (final p in business.polls)
+            for (final q in _view(p).walkQuestions) (pollId: p.id, q: q),
+      ];
+      final current = steps.indexWhere(
+        (s) => s.pollId == pollId && s.q == fromQuestion,
+      );
+      final nextIdx = current >= 0 && current + 1 < steps.length
+          ? current + 1
+          : null;
+      setState(() {
+        _celebrating = false;
+        if (nextIdx != null) {
+          _at = (poll: steps[nextIdx].pollId, question: steps[nextIdx].q);
+        }
+      });
+    });
   }
 
   /// Done: each poll's answers go together; the results show once in.
@@ -453,10 +500,9 @@ class _PollsState extends ConsumerState<_Polls> {
         chosen: 0,
         selected: walking.questions[question].chosen,
         hint: 'Pick one',
-        onVote: closed || _sending
+        onVote: closed || _sending || _celebrating
             ? null
-            : (choice) =>
-                  setState(() => (_held[poll.id] ??= {})[question] = choice),
+            : (choice) => _pick(poll, question, choice),
       );
     }
     final changeable = poll.changeableAt(now);
@@ -503,7 +549,10 @@ class _PollsState extends ConsumerState<_Polls> {
   /// it, and why a branched question is asked. Next question waits for the
   /// vote; Back returns to the question before (a skipped one is passed
   /// over, and counts as done on the mark); the last question's Done shows
-  /// every result (1600:34175).
+  /// every result (1600:34175). A hidden follow-up joins the walk only once
+  /// an answer unlocks its branch, and the pick that unlocked it is then
+  /// locked: Back disappears so the answer that revealed the new question
+  /// cannot be taken back.
   Widget _stepper(
     PollBusiness business,
     DateTime now,
@@ -511,7 +560,7 @@ class _PollsState extends ConsumerState<_Polls> {
   ) {
     final steps = [
       for (final poll in business.polls)
-        for (var q = 0; q < poll.questions.length; q++)
+        for (final q in _view(poll).walkQuestions)
           (poll: _view(poll), sent: poll, q: q),
     ];
     bool skipped(int i) => steps[i].poll.skips(steps[i].q);
@@ -534,7 +583,12 @@ class _PollsState extends ConsumerState<_Polls> {
     int? find(Iterable<int> order) =>
         order.where((i) => !skipped(i)).firstOrNull;
     final next = find([for (var i = at + 1; i < steps.length; i++) i]);
-    final back = find([for (var i = at - 1; i >= 0; i--) i]);
+    // Once the current poll has unlocked a branch, the answers that did it
+    // are final: hide Back even if a previous step is still there.
+    final branchLocked = step.poll.hasUnlockedBranch;
+    final back = branchLocked
+        ? null
+        : find([for (var i = at - 1; i >= 0; i--) i]);
     final branch = asked.showIf;
     final picked = branch == null
         ? null
@@ -551,7 +605,7 @@ class _PollsState extends ConsumerState<_Polls> {
       label: next == null ? 'Done' : 'Next question',
       showIcon: false,
       width: double.infinity,
-      disabled: !ready,
+      disabled: !ready || _celebrating,
       loading: next == null && _sending,
       onTap: () => next == null ? _sendWalk(business) : go(next),
     );
@@ -588,7 +642,15 @@ class _PollsState extends ConsumerState<_Polls> {
             ),
           ],
           const SizedBox(height: IqSpace.s3),
-          inset(_card(step.sent, now, question: step.q, walking: step.poll)),
+          inset(
+            Stack(
+              children: [
+                _card(step.sent, now, question: step.q, walking: step.poll),
+                if (_celebrating)
+                  const Positioned.fill(child: IqSparkleUnlock()),
+              ],
+            ),
+          ),
         ],
       ),
     );
