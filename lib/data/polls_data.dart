@@ -343,6 +343,11 @@ class PollBusiness {
   /// Every question its polls can ask, the ones a branch may skip included.
   int get questionCount => polls.fold(0, (sum, p) => sum + p.questions.length);
 
+  /// The questions the voter will actually see, given their answers so far.
+  /// Hidden branch follow-ups join only once unlocked.
+  int get walkQuestionCount =>
+      polls.fold(0, (sum, p) => sum + p.walkQuestions.length);
+
   /// The polls still to finish.
   int get unanswered => polls.where((p) => !p.voted).length;
 

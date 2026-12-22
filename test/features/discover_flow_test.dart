@@ -287,7 +287,7 @@ void main() {
     expect(find.byType(PollSheet), findsOneWidget);
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(
-      find.text('1 poll · 3 questions · about 15 seconds'),
+      find.text('1 poll · 2 questions · about 10 seconds'),
       findsOneWidget,
     );
     await _tap(tester, find.bySemanticsLabel(RegExp('Close')));

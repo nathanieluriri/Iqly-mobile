@@ -19,7 +19,7 @@ void main() {
           child: IqWebPollRow(
             business: 'Orchid Foods',
             question: 'Which flavour should we launch first?',
-            detail: '1 poll · 3 questions · about 15 seconds',
+            detail: '1 poll · 2 questions · about 10 seconds',
             closes: '2 days left',
             cover: const IqSampleCover(IqSampleLogoBrand.orchidFoods),
             logo: const IqSampleLogo(IqSampleLogoBrand.orchidFoods),

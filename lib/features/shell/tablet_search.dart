@@ -81,7 +81,7 @@ class _TabletSearchState extends ConsumerState<TabletSearch> {
               title: p.headline,
               meta: [
                 p.name,
-                '${p.questionCount} ${p.questionCount == 1 ? 'question' : 'questions'}',
+                '${p.walkQuestionCount} ${p.walkQuestionCount == 1 ? 'question' : 'questions'}',
                 if (p.allAnswered) 'Answered',
               ].join(' · '),
               logo: ClipOval(child: businessLogo(p.logo, size: 28)),
