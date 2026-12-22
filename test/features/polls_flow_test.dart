@@ -220,7 +220,9 @@ void main() {
     expect(find.byType(PollSheet), findsNothing);
     expect(find.byType(PollPage), findsOneWidget);
     await _tap(tester, find.text('Zobo and ginger'));
-    expect(_card(tester, _flavour).selected, 0);
+    // The pick auto-advances onto the revealed follow-up, so the flavour
+    // card is off screen; the follow-up's copy proves the pick landed.
+    expect(find.text('Because you picked Zobo and ginger'), findsOneWidget);
   });
 
   group('B2: the sheet dragged up', () {
