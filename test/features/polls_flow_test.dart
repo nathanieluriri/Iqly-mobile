@@ -10,6 +10,7 @@ import 'package:iqly_mobile/ui/poll_card.dart';
 import 'package:iqly_mobile/ui/poll_option.dart';
 import 'package:iqly_mobile/ui/poll_tile.dart';
 import 'package:iqly_mobile/ui/pressable.dart';
+import 'package:iqly_mobile/ui/sparkle_unlock.dart';
 
 import '../golden/screens/app_harness.dart';
 import '../golden/screens/discover_harness.dart';
@@ -73,7 +74,7 @@ void main() {
       find.text('Your answers are valuable. Please answer honestly.'),
       findsOneWidget,
     );
-    expect(find.text('QUESTION 1 OF 3'), findsOneWidget);
+    expect(find.text('QUESTION 1 OF 2'), findsOneWidget);
     expect(find.text('Pick one'), findsOneWidget);
     expect(find.text('Back'), findsNothing);
     expect(find.text(_size), findsNothing);
@@ -84,13 +85,16 @@ void main() {
     expect(_card(tester, _flavour).selected, 0);
     expect(find.text('214 votes'), findsNothing);
 
-    await _tap(tester, find.text('Next question'));
+    // The pick unlocks the hidden follow-up: the SparkleUnlock plays and
+    // the walk lands on the revealed question with no Next tap. Under the
+    // test harness reduced motion is on, so the wait collapses and a single
+    // pump is enough to settle.
+    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('QUESTION 2 OF 3'), findsOneWidget);
     expect(find.text('Because you picked Zobo and ginger'), findsOneWidget);
-    await _tap(tester, find.text('Back'));
-    expect(find.text('QUESTION 1 OF 3'), findsOneWidget);
-    expect(_card(tester, _flavour).selected, 0);
-    await _tap(tester, find.text('Next question'));
+    // The answer that unlocked the branch is final: Back is gone.
+    expect(find.text('Back'), findsNothing);
 
     await _tap(tester, find.text('A little'));
     await _tap(tester, find.text('Next question'));
@@ -142,19 +146,46 @@ void main() {
     expect(_tile(tester, _books).state, IqPollTileState.open);
   });
 
-  testWidgets('B2: Tiger nut skips the ginger question to the last one', (
-    tester,
-  ) async {
+  testWidgets('B2: Tiger nut leaves the ginger branch hidden', (tester) async {
     await pumpApp(tester, pollsOf('orchid-foods'), overrides: pollsLane());
     await _tap(tester, find.text('Tiger nut'));
+    // Tiger nut is not the branch's unlocking choice, so no celebration and
+    // the walk stays at two visible questions.
+    expect(find.text('QUESTION 1 OF 2'), findsOneWidget);
     await _tap(tester, find.text('Next question'));
-    expect(find.text('LAST QUESTION'), findsOneWidget);
+    expect(find.text('QUESTION 2 OF 2'), findsOneWidget);
     expect(find.text('How much ginger should it have?'), findsNothing);
     expect(find.text(_size), findsOneWidget);
     await _tap(tester, find.text('50cl can'));
     await _tap(tester, find.text('Done'));
     expect(find.text('45% chose the same as you.'), findsOneWidget);
     await _tap(tester, _labelled('Close'));
+  });
+
+  testWidgets('B2: the Zobo pick shows the Sparkle Unlock overlay for the beat',
+      (tester) async {
+    // Full motion path: the celebration plays in place while Next stays
+    // disabled, and the walk only advances once the 800 ms window is done.
+    await pumpApp(
+      tester,
+      pollsOf('orchid-foods'),
+      overrides: pollsLane(),
+      reducedMotion: false,
+    );
+    await tester.ensureVisible(find.text('Zobo and ginger'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Zobo and ginger'));
+    await tester.pump();
+    expect(find.byKey(IqSparkleUnlock.overlayKey), findsOneWidget);
+    // The walk is held mid-celebration: the revealed follow-up is not on
+    // screen yet even though the burst overlay covers the current card.
+    expect(find.text('Because you picked Zobo and ginger'), findsNothing);
+
+    await tester.pump(IqSparkleUnlock.duration);
+    await tester.pumpAndSettle();
+    expect(find.byKey(IqSparkleUnlock.overlayKey), findsNothing);
+    expect(find.text('Because you picked Zobo and ginger'), findsOneWidget);
+    expect(find.text('Back'), findsNothing);
   });
 
   testWidgets('B2: a Discover tile raises its business over Discover', (

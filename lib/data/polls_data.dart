@@ -161,6 +161,31 @@ class Poll {
     return picked != null && !branch.choices.contains(picked);
   }
 
+  /// Whether one of the poll's answers has revealed a follow-up that was
+  /// hidden behind a branch. Derived from the answers, so it survives a
+  /// reload: the API's lock and the walk's step list both read it.
+  bool get hasUnlockedBranch {
+    final all = questions;
+    for (var i = 0; i < all.length; i++) {
+      if (all[i].showIf == null) continue;
+      if (asks(i)) return true;
+    }
+    return false;
+  }
+
+  /// Whether answering this poll's [next] state just revealed a branch it
+  /// had not opened yet: false -> true on [hasUnlockedBranch]. Same poll id
+  /// assumed; the walk uses it to fire the Sparkle Unlock exactly once.
+  bool unlockedBranchIn(Poll next) =>
+      !hasUnlockedBranch && next.hasUnlockedBranch;
+
+  /// The indices the walk shows for this poll's current picks, in order: a
+  /// conditional question joins only once its branch unlocks.
+  List<int> get walkQuestions => [
+    for (var i = 0; i < questions.length; i++)
+      if (asks(i)) i,
+  ];
+
   /// The questions asked and answered.
   int get answered => [
     for (var i = 0; i < questions.length; i++)

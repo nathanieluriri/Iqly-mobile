@@ -88,6 +88,9 @@ void main() {
     await _golden(tester, 'orchid_q1', pollsOf('orchid-foods'));
   });
 
+  // The Zobo pick unlocks the hidden follow-up, so the walk auto-advances
+  // once the Sparkle Unlock beat finishes: no Next tap between Q1 voted and
+  // the follow-up. PNGs regenerate under CI.
   testWidgets('Orchid Foods · 3 questions · Q1 voted (1600:33231)', (
     tester,
   ) async {
@@ -95,7 +98,9 @@ void main() {
       tester,
       'orchid_q1_voted',
       pollsOf('orchid-foods'),
-      act: (tester) => _vote(tester, 'Zobo and ginger'),
+      // Tiger nut does not unlock the branch, so the walk stays on Q1 with
+      // the pick in place — that is what this baseline captures.
+      act: (tester) => _vote(tester, 'Tiger nut'),
     );
   });
 
@@ -105,8 +110,8 @@ void main() {
       'orchid_q2',
       pollsOf('orchid-foods'),
       act: (tester) async {
+        // Zobo unlocks the follow-up; the celebration auto-advances the walk.
         await _vote(tester, 'Zobo and ginger');
-        await tapText(tester, 'Next question');
       },
     );
   });
@@ -120,7 +125,6 @@ void main() {
       pollsOf('orchid-foods'),
       act: (tester) async {
         await _vote(tester, 'Zobo and ginger');
-        await tapText(tester, 'Next question');
         await _vote(tester, 'A little');
       },
     );
@@ -133,7 +137,6 @@ void main() {
       pollsOf('orchid-foods'),
       act: (tester) async {
         await _vote(tester, 'Zobo and ginger');
-        await tapText(tester, 'Next question');
         await _vote(tester, 'A little');
         await tapText(tester, 'Next question');
       },
@@ -148,6 +151,8 @@ void main() {
       'orchid_q2_skipped',
       pollsOf('orchid-foods'),
       act: (tester) async {
+        // Tiger nut leaves the branch closed; Next takes the walker straight
+        // to the size question.
         await _vote(tester, 'Tiger nut');
         await tapText(tester, 'Next question');
       },
@@ -161,7 +166,6 @@ void main() {
       pollsOf('orchid-foods'),
       act: (tester) async {
         await _vote(tester, 'Zobo and ginger');
-        await tapText(tester, 'Next question');
         await _vote(tester, 'A little');
         await tapText(tester, 'Next question');
         await _vote(tester, '1 litre bottle');
