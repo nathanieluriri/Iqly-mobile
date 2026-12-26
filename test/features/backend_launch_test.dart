@@ -117,8 +117,8 @@ void main() {
       );
     });
 
-    testWidgets('no answer holds the splash 2 s at most, then the launch runs '
-        'on what was kept, whatever comes later', (tester) async {
+    testWidgets('no answer holds the splash 2 s at most, then a first launch '
+        'runs on nothing until the late answer opens it', (tester) async {
       final answer = Completer<HealthReport>();
       final container = await _launch(tester, _Health(answer.future));
       await tester.pump();
@@ -128,11 +128,11 @@ void main() {
       await tester.pump(_ms);
       await _toLanding(tester);
       expect(find.byType(LandingScreen), findsOneWidget);
-      expect(container.read(backendProvider), Backend.preview);
+      expect(container.read(backendProvider), Backend.none);
 
       answer.complete(_ready);
       await tester.pump();
-      expect(container.read(backendProvider), Backend.preview);
+      expect(container.read(backendProvider), Backend(_ready.features));
       final prefs = container.read(sharedPreferencesProvider);
       expect(prefs.getStringList(LiveBackendNotifier.launchedKey), isEmpty);
       expect(

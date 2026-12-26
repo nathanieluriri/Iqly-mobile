@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:iqly_mobile/core/navigation.dart';
 import 'package:iqly_mobile/features/discover/brief_detail_screen.dart';
 import 'package:iqly_mobile/features/discover/home_screen.dart';
+import 'package:iqly_mobile/features/outcomes/leaderboard_screen.dart';
 import 'package:iqly_mobile/features/outcomes/result_screen.dart';
 import 'package:iqly_mobile/features/submissions/my_submissions_screen.dart';
 import 'package:iqly_mobile/features/submissions/submission_detail_screen.dart';
@@ -75,14 +76,15 @@ void main() {
     await _tap(tester, find.text('Rejected'));
     await _tap(tester, find.text('One counter for quick jobs'));
     expect(find.byType(ResultScreen), findsOneWidget);
-    await _tap(tester, find.text('View your submission'));
     await _tap(tester, find.text('See what won'));
     await _tap(tester, find.text('Open the brief'));
+    await _tap(tester, find.text('View your submission'));
+    expect(find.byType(SubmissionDetailScreen), findsOneWidget);
     final deep = _stack(tester);
     expect(deep, hasLength(5));
 
-    await _tap(tester, find.text('View your submission'));
-    expect(find.byType(SubmissionDetailScreen), findsOneWidget);
+    await _tap(tester, find.text('See what won'));
+    expect(find.byType(LeaderboardScreen), findsOneWidget);
     expect(_stack(tester), deep.take(3));
 
     _router(tester).open(deep[1]);
@@ -117,27 +119,27 @@ void main() {
     await pumpApp(tester, Routes.submissions, reducedMotion: false);
     await _tap(tester, find.text('Rejected'));
     await _tap(tester, find.text('One counter for quick jobs'));
-    await _tap(tester, find.text('View your submission'));
     await _tap(tester, find.text('See what won'));
     await _tap(tester, find.text('Open the brief'));
-    final brief = find.byType(BriefDetailScreen);
+    await _tap(tester, find.text('View your submission'));
+    final submission = find.byType(SubmissionDetailScreen);
 
-    await tester.tap(find.text('View your submission'));
+    await tester.tap(find.text('See what won'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 120));
-    expect(brief, findsOneWidget);
-    expect(_opacity(tester, brief), inExclusiveRange(0, 1));
+    expect(submission, findsOneWidget);
+    expect(_opacity(tester, submission), inExclusiveRange(0, 1));
     await tester.pumpAndSettle();
-    expect(brief, findsNothing);
+    expect(submission, findsNothing);
 
-    await _tap(tester, find.text('See what won'));
+    final brief = find.byType(BriefDetailScreen);
     await _tap(tester, find.text('Open the brief'));
     _router(tester).open(_stack(tester)[1]);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 120));
     expect(brief, findsOneWidget);
     expect(_opacity(tester, brief), inExclusiveRange(0, 1));
-    expect(find.byType(SubmissionDetailScreen), findsNothing);
+    expect(find.byType(LeaderboardScreen), findsNothing);
     expect(find.byType(ResultScreen), findsOneWidget);
     await tester.pumpAndSettle();
     expect(brief, findsNothing);

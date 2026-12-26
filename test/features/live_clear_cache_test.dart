@@ -97,8 +97,14 @@ void main() {
   test('clearing drops the images the app holds too', () async {
     final images = _Images();
     final store = await _kept();
-    await LiveCacheService(store, 'u_1', images: () => images).clear();
-    expect((images.cleared, images.liveCleared), (1, 1));
+    var photos = 0;
+    await LiveCacheService(
+      store,
+      'u_1',
+      images: () => images,
+      emptyPhotos: () async => photos++,
+    ).clear();
+    expect((images.cleared, images.liveCleared, photos), (1, 1, 1));
     expect(await store.readCache('u_1', AccountKeys.me), isNull);
   });
 

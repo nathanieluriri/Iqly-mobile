@@ -665,7 +665,7 @@ void main() {
       );
       await typeNumber(tester);
       expect(_body(server.to('POST /me/phone/code').single), {
-        'phone': '0803 555 0101',
+        'phone': '+2348035550101',
       });
       expect(find.byType(PhoneCodeScreen), findsOneWidget);
       expect(find.textContaining('Resend in 0:45'), findsOneWidget);
@@ -680,7 +680,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 700));
       await tester.pumpAndSettle();
       expect(find.byType(YourDetailsScreen), findsOneWidget);
-      expect(find.text('+2348035550101 · Verified'), findsOneWidget);
+      expect(find.text('+234 803 555 0101 · Verified'), findsOneWidget);
       expect(
         await _await(tester, store.outbox('u_1')),
         isEmpty,
@@ -704,9 +704,9 @@ void main() {
       await typeNumber(tester);
       expect(find.byType(PhoneCodeScreen), findsNothing);
       expect(find.byType(YourDetailsScreen), findsOneWidget);
-      expect(find.text('0803 555 0101'), findsOneWidget);
+      expect(find.text('+234 803 555 0101'), findsOneWidget);
       final queued = await _await(tester, store.outbox('u_1'));
-      expect(queued.single.payload, {'phone': '0803 555 0101'});
+      expect(queued.single.payload, {'phone': '+2348035550101'});
     });
 
     testWidgets('too many codes says how long to wait', (tester) async {

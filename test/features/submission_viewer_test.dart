@@ -7,6 +7,7 @@ import 'package:iqly_mobile/features/outcomes/result_screen.dart';
 import 'package:iqly_mobile/features/shell/tablet_sheet.dart';
 import 'package:iqly_mobile/features/submissions/submission_detail_screen.dart';
 import 'package:iqly_mobile/features/submissions/submissions_routes.dart';
+import 'package:iqly_mobile/ui/pressable.dart';
 
 import '../golden/golden.dart';
 import '../golden/screens/app_harness.dart';
@@ -147,7 +148,11 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.tap(find.byType(TabletClose));
+      await tester.tap(
+        find.byWidgetPredicate(
+          (w) => w is IqPressable && w.semanticLabel == 'Close',
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('View your submission'), findsOneWidget);
       expect(
@@ -177,7 +182,11 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(find.byType(TabletClose));
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) => w is IqPressable && w.semanticLabel == 'Close',
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('View submission'), findsOneWidget);
     expect(find.textContaining('The complete answer ends here.'), findsNothing);

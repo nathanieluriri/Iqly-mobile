@@ -11,7 +11,7 @@ void main() {
 
   const sizes = {
     IqBriefCardKind.feature: Size(358, 307),
-    IqBriefCardKind.carousel: Size(272, 291),
+    IqBriefCardKind.carousel: Size(272, 304),
     IqBriefCardKind.row: Size(358, 103),
   };
 
@@ -52,7 +52,7 @@ void main() {
           IqMeta(kind: IqMetaKind.urgent, label: '6h left'),
         ],
       ),
-      size: const Size(272, 291),
+      size: const Size(272, 304),
     );
   });
 

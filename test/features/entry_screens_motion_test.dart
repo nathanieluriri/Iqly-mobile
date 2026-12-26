@@ -118,7 +118,7 @@ void main() {
       expect(midTrail - trail(), closeTo(24 * (_eo(0.5) - own), 0.5));
       expect(
         tester.widget<IqStepMark>(find.byType(IqStepMark)).step,
-        IqStepMarkStep.threeOfThree,
+        IqStepMarkStep.at(1, 2),
       );
       expect(tester.getTopLeft(find.byType(IqStepMark)), mark);
       expect(find.text('Create account'), findsOneWidget);

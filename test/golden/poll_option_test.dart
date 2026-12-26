@@ -18,17 +18,21 @@ void main() {
     });
   }
 
-  testWidgets('only an open option takes a tap', (tester) async {
-    var taps = 0;
-    Widget option(IqPollOptionState state) => MaterialApp(
-      home: Scaffold(
-        body: IqPollOption(state: state, onTap: () => taps++),
-      ),
-    );
-    await tester.pumpWidget(option(IqPollOptionState.standard));
-    await tester.tap(find.byType(IqPollOption));
-    await tester.pumpWidget(option(IqPollOptionState.result));
-    await tester.tap(find.byType(IqPollOption));
-    expect(taps, 1);
-  });
+  testWidgets(
+    'an option with its result still reports a tap, so the poll can say '
+    'the answer is in',
+    (tester) async {
+      var taps = 0;
+      Widget option(IqPollOptionState state) => MaterialApp(
+        home: Scaffold(
+          body: IqPollOption(state: state, onTap: () => taps++),
+        ),
+      );
+      await tester.pumpWidget(option(IqPollOptionState.standard));
+      await tester.tap(find.byType(IqPollOption));
+      await tester.pumpWidget(option(IqPollOptionState.result));
+      await tester.tap(find.byType(IqPollOption));
+      expect(taps, 2);
+    },
+  );
 }

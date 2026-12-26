@@ -194,7 +194,7 @@ void main() {
       await _view(tester, NotSelectedView(data: _result('s5')));
       await tester.pump(const Duration(milliseconds: 160));
       expect(tester.hasRunningAnimations, isFalse);
-      expect(find.text('Not selected this time'), findsOneWidget);
+      expect(find.text('Rejected'), findsOneWidget);
     });
   });
 

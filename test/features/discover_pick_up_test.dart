@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:iqly_mobile/data/activations_data.dart';
 import 'package:iqly_mobile/data/activations_service.dart';
@@ -209,12 +210,15 @@ void main() {
 
   testWidgets('a sent brief shows a full progress line', (tester) async {
     await pumpApp(tester, Routes.home, overrides: discoverOverrides());
-    final card = tester.widget<IqBriefCard>(
-      find.byWidgetPredicate(
-        (w) => w is IqBriefCard && w.title.contains('campus bookshop'),
-        skipOffstage: false,
-      ),
+    final sent = find.byWidgetPredicate(
+      (w) => w is IqBriefCard && w.title.contains('campus bookshop'),
     );
+    await tester.scrollUntilVisible(
+      sent,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    final card = tester.widget<IqBriefCard>(sent);
     expect(card.progress, 1);
   });
 }

@@ -249,8 +249,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(api.to('GET /activations'), isNotEmpty);
-      await _tap(tester, find.text(_plan));
-      expect(find.byType(ActivationsScreen), findsOneWidget);
       expect(find.text(_plan), findsOneWidget);
       expect(find.text(second), findsOneWidget);
       expect(find.text(third), findsOneWidget);
@@ -350,6 +348,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(PollSheet), findsOneWidget);
       await _tap(tester, find.text('Zobo and ginger'));
+      await _tap(tester, _button('Done'));
       expect(jsonDecode(api.to('POST /polls/p_1/vote').single.body), {
         'choice': 0,
       });
@@ -373,6 +372,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       await _tap(tester, find.text('Zobo and ginger'));
+      await _tap(tester, _button('Done'));
       expect(find.text('Couldn’t send.'), findsOneWidget);
       expect(api.to('GET /polls/p_1'), hasLength(1));
       expect(find.text('214 votes'), findsOneWidget);
@@ -394,8 +394,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       await _tap(tester, find.text('Tiger nut'));
-      expect(find.text('Couldn’t send.'), findsOneWidget);
-      expect(find.text('Final · 213 votes'), findsOneWidget);
+      await _tap(tester, _button('Done'));
+      expect(find.text('No longer accepting responses'), findsWidgets);
+      expect(find.text('213 votes'), findsOneWidget);
     });
 
     testWidgets('no answer keeps the connection banner', (tester) async {
@@ -409,6 +410,7 @@ void main() {
       await tester.pumpAndSettle();
       api.offline = true;
       await _tap(tester, find.text('Zobo and ginger'));
+      await _tap(tester, _button('Done'));
       expect(
         find.text('Couldn’t send. Check your connection.'),
         findsOneWidget,
@@ -428,6 +430,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       await _tap(tester, find.text('Zobo and ginger'));
+      await _tap(tester, _button('Done'));
       expect(_at(router), Routes.restoreAccount);
     });
 
@@ -743,7 +746,7 @@ void main() {
       }
 
       for (final (name, stepRewards, confirmed, step, pays) in [
-        ('per_step', [20000, 30000, 100000], 1, 1, '₦300.00'),
+        ('per_step, not on its last step', [20000, 30000, 100000], 1, 1, null),
         ('per_run, on its last step', null, 2, 2, '₦1,500.00'),
       ]) {
         testWidgets('Your proof of a run that has ended promises no money '
@@ -794,8 +797,13 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(find.text('Record again'), findsOneWidget);
-          expect(find.text('Paid to your wallet'), findsOneWidget);
-          expect(find.text('$pays after confirmation'), findsOneWidget);
+          expect(
+            find.text('Paid to your wallet'),
+            pays == null ? findsNothing : findsOneWidget,
+          );
+          if (pays != null) {
+            expect(find.text('$pays after confirmation'), findsOneWidget);
+          }
 
           run = refused(ended: true);
           await container.read(activationsProvider.notifier).refresh('a_1');
@@ -1476,10 +1484,7 @@ void main() {
       await _tap(tester, _button('Start activation'));
       expect(find.text("Couldn't start."), findsOneWidget);
       expect(find.text('Try again'), findsNothing);
-      expect(
-        tester.widget<IqButton>(_button('Start activation')).disabled,
-        isTrue,
-      );
+      expect(tester.widget<IqButton>(_button('Full')).disabled, isTrue);
     });
 
     testWidgets('no answer to Start offers Try again', (tester) async {
@@ -2050,6 +2055,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       await _tap(tester, find.text('Zobo and ginger'));
+      await _tap(tester, _button('Done'));
       expect(
         find.text('Couldn’t send. Check your connection.'),
         findsOneWidget,

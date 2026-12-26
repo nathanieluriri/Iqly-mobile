@@ -4,7 +4,7 @@ import 'package:iqly_mobile/data/repository.dart';
 import 'package:iqly_mobile/features/drafts/drafts_screen.dart';
 import 'package:iqly_mobile/features/drafts/drafts_state.dart';
 import 'package:iqly_mobile/features/submissions/my_submissions_screen.dart';
-import 'package:iqly_mobile/features/submit/pick_brief_screen.dart';
+import 'package:iqly_mobile/features/discover/home_screen.dart';
 import 'package:iqly_mobile/features/submit/submit_screen.dart';
 import 'package:iqly_mobile/router.dart';
 import 'package:iqly_mobile/ui/button.dart';
@@ -71,7 +71,7 @@ void main() {
     expect(find.byType(MySubmissionsScreen), findsOneWidget);
   });
 
-  testWidgets('Empty My submissions offers Pick a brief', (tester) async {
+  testWidgets('Empty My submissions offers Discover', (tester) async {
     await pumpApp(
       tester,
       Routes.submissions,
@@ -80,10 +80,7 @@ void main() {
     await _tap(tester, find.text('Browse briefs'));
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
-    expect(find.byType(PickBriefScreen), findsOneWidget);
-    expect(find.text('Pick a brief'), findsOneWidget);
-    await _tap(tester, find.bySemanticsLabel('Back'));
-    expect(find.byType(MySubmissionsScreen), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
   });
 
   testWidgets('tap a draft and it opens where it stopped; Back keeps it and '

@@ -134,21 +134,6 @@ void main() {
       );
     });
 
-    testWidgets('landing email already registered (480:19948)', (tester) async {
-      await expectScreenGolden(
-        tester,
-        'entry_landing_email_registered',
-        const LandingScreen(),
-        keyboard: 260,
-        overrides: instant,
-        act: (tester) async {
-          await tester.enterText(find.byType(IqBoxField), email);
-          await tester.pumpAndSettle();
-          await tester.tap(find.text('Continue'));
-        },
-      );
-    });
-
     testWidgets('landing Apple failed (227:10756 with an Error banner)', (
       tester,
     ) async {

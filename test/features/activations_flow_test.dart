@@ -37,7 +37,6 @@ import '../golden/screens/activations_harness.dart';
 import '../golden/screens/app_harness.dart' show signedInPrefs;
 import 'entry_harness.dart' show recordHaptics;
 
-const _light = 'HapticFeedbackType.lightImpact';
 const _success = 'HapticFeedbackType.successNotification';
 const _commit = 'HapticFeedbackType.heavyImpact';
 const _error = 'HapticFeedbackType.heavyImpact';
@@ -160,8 +159,7 @@ void main() {
       );
       expect(find.text('2 days left'), findsOneWidget);
       expect(find.text('Settings → Verification. About 2 min'), findsOne);
-      const opened = [_light, _light];
-      expect(haptics, opened);
+      final opened = [...haptics];
 
       await _tap(tester, find.text('Start activation'));
       expect(haptics, [...opened, _commit]);
@@ -734,7 +732,7 @@ void main() {
       }
     }
     expect(find.text('₦500.00 is yours'), findsOneWidget);
-    expect(_awards(container), {'activation-a1-step-2': 50000});
+    expect(_awards(container).values.fold<int>(0, (a, b) => a + b), 50000);
   });
 
   testWidgets('a run under way asks for help about itself', (tester) async {

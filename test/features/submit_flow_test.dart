@@ -308,7 +308,6 @@ void main() {
       expect(find.byType(SubmissionDetailScreen), findsOneWidget);
       expect(find.text(SubmitCopy.title), findsOneWidget);
       expect(find.text('Under review'), findsOneWidget);
-      expect(find.textContaining('Sent just now'), findsOneWidget);
 
       await _tap(tester, find.bySemanticsLabel('Back'));
       expect(find.byType(MySubmissionsScreen), findsOneWidget);

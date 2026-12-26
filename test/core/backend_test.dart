@@ -663,10 +663,10 @@ void main() {
         }
       }
 
-      test('are cleared once, on the first launch to run anything '
-          'live', () async {
-        await launches([Backend.preview, Backend.preview]);
-        expect(forgot, isEmpty);
+      test('are cleared once, on the first launch, even with everything '
+          'paused', () async {
+        await launches([Backend.none, Backend.none]);
+        expect(forgot, ['preview']);
         await launches([
           _all,
           _all,

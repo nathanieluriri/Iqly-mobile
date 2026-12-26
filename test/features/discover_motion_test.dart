@@ -30,6 +30,7 @@ import 'package:iqly_mobile/ui/switch.dart';
 
 import '../golden/screens/app_harness.dart';
 import '../golden/screens/app_harness.dart' as harness;
+import '../golden/screens/discover_harness.dart';
 import '../golden/screens/polls_notifications_help_harness.dart';
 import 'entry_harness.dart';
 
@@ -45,6 +46,7 @@ Future<ProviderContainer> pumpApp(
   bool reducedMotion = true,
   bool settle = true,
   ActivationsService? activations,
+  bool polls = true,
   TransitionBuilder? builder,
 }) => harness.pumpApp(
   tester,
@@ -55,9 +57,10 @@ Future<ProviderContainer> pumpApp(
   settle: settle,
   builder: builder,
   overrides: [
-    pollsServiceProvider.overrideWithValue(instantPolls()),
-    if (activations != null)
-      activationsServiceProvider.overrideWithValue(activations),
+    pollsServiceProvider.overrideWithValue(polls ? instantPolls() : NoPolls()),
+    activationsServiceProvider.overrideWithValue(
+      activations ?? FewActivations(),
+    ),
   ],
 );
 
@@ -66,9 +69,7 @@ final _snapshot = find.byWidgetPredicate(
   (w) => w is RawImage && w.fit == BoxFit.fill,
 );
 
-final _skeletons = find.byWidgetPredicate(
-  (w) => w.runtimeType.toString() == '_SkeletonCard',
-);
+final _skeletons = find.byType(BriefFeatureCardSkeleton);
 
 double _eo(double t) => IqCurves.easeOut.transform(t);
 
@@ -207,7 +208,7 @@ void main() {
     expect(find.byType(IqBriefCard), findsNothing);
     expect(_skeletons, findsNWidgets(2));
 
-    activations.list.complete(DemoActivations(figmaNow).all);
+    activations.list.complete([DemoActivations(figmaNow).orchidFoods]);
     await tester.pumpAndSettle();
     expect(_skeletons, findsNothing);
     expect(
@@ -289,11 +290,12 @@ void main() {
       await tester.pump();
       expect(_skeletons, findsNWidgets(2));
       await tester.pump(_ms * 600);
-      await holds(tester, [
-        'Quick polls',
-        'Activations',
-        'Briefs',
-      ], land: () => activations.list.complete(DemoActivations(figmaNow).all));
+      await holds(
+        tester,
+        ['Quick polls', 'Activations', 'Briefs'],
+        land: () =>
+            activations.list.complete([DemoActivations(figmaNow).orchidFoods]),
+      );
     });
 
     testWidgets('proposals in first: they stand still while the cards fade', (
@@ -781,6 +783,8 @@ void main() {
         tester,
         Routes.home,
         repository: ScriptedRepository([BriefsCall.empty]),
+        activations: FewActivations(0),
+        polls: false,
         reducedMotion: false,
         settle: false,
       );
@@ -793,6 +797,8 @@ void main() {
       final container = await pumpApp(
         tester,
         Routes.home,
+        activations: FewActivations(0),
+        polls: false,
         reducedMotion: false,
         settle: false,
       );
@@ -814,6 +820,8 @@ void main() {
         tester,
         Routes.home,
         repository: ScriptedRepository([BriefsCall.fail]),
+        activations: FewActivations(0),
+        polls: false,
         reducedMotion: false,
         settle: false,
       );

@@ -103,16 +103,15 @@ void main() {
       expect(find.byType(HomeScreen), findsOneWidget);
     });
 
-    testWidgets('Pick a brief: no sample activation, the centred empty state', (
-      tester,
-    ) async {
+    testWidgets('Pick a brief leads to Discover: no sample activation, the '
+        'centred empty state', (tester) async {
       await pumpLiveLaunch(tester, Routes.pickBrief, api: _api());
       await tester.pumpAndSettle();
       expect(find.text('Activations'), findsNothing);
       expect(find.text('Orchid Foods'), findsNothing);
       expect(find.byType(IqEmptyState), findsOneWidget);
       expect(find.text('No open briefs right now'), findsOneWidget);
-      expect(find.byType(IqButton), findsNothing);
+      expect(find.byType(HomeScreen), findsOneWidget);
     });
 
     testWidgets('Discover: no polls or activations; See all briefs only on '

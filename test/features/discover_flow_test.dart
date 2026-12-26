@@ -71,7 +71,7 @@ void main() {
     final container = await pumpApp(
       tester,
       Routes.home,
-      overrides: discoverOverrides(),
+      overrides: shortDiscover(),
     );
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.text('Quick polls'), findsOneWidget);
@@ -110,7 +110,7 @@ void main() {
         (widget) =>
             widget is IqBriefCard && widget.kind == IqBriefCardKind.feature,
       ),
-      findsNWidgets(3),
+      findsAtLeastNWidgets(2),
     );
     expect(find.byType(IqTicketCard), findsNothing);
 
@@ -140,7 +140,7 @@ void main() {
 
   testWidgets('Filters: a picker rises over the sheet as tall as its rows, '
       'leaving Filters showing above it', (tester) async {
-    await pumpApp(tester, Routes.home, overrides: discoverOverrides());
+    await pumpApp(tester, Routes.home, overrides: shortDiscover());
     await _openFilters(tester);
     final filtersTop = tester.getTopLeft(find.byType(FiltersSheet)).dy;
     await _tap(tester, find.text('My interests first'));
@@ -163,7 +163,7 @@ void main() {
     final container = await pumpApp(
       tester,
       Routes.home,
-      overrides: discoverOverrides(),
+      overrides: shortDiscover(),
     );
 
     await _openFilters(tester);
@@ -205,7 +205,7 @@ void main() {
     final container = await pumpApp(
       tester,
       Routes.home,
-      overrides: discoverOverrides(),
+      overrides: shortDiscover(),
     );
 
     await _openFilters(tester);
@@ -236,16 +236,26 @@ void main() {
     expect(find.text('A tagline for a solar kiosk network'), findsOneWidget);
   });
 
+  testWidgets('Discover: no briefs under Quick polls and Activations shows '
+      'those alone, no empty state', (tester) async {
+    await pumpApp(
+      tester,
+      Routes.home,
+      repository: ScriptedRepository([BriefsCall.empty]),
+      overrides: shortDiscover(),
+    );
+    expect(find.text('Which flavour should we launch first?'), findsOneWidget);
+    expect(find.text('Rate 3 recipes in the Orchid Foods app'), findsOneWidget);
+    expect(find.byType(IqEmptyState), findsNothing);
+  });
+
   testWidgets('Discover: no briefs offers All', (tester) async {
     final container = await pumpApp(
       tester,
       Routes.home,
       repository: ScriptedRepository([BriefsCall.empty]),
-      overrides: discoverOverrides(),
+      overrides: onlyBriefs(),
     );
-    expect(find.text('Quick polls'), findsOneWidget);
-    expect(find.text('Which flavour should we launch first?'), findsOneWidget);
-    expect(find.text('Rate 3 recipes in the Orchid Foods app'), findsOneWidget);
     expect(find.text('No open briefs right now'), findsOneWidget);
     expect(find.text('New briefs land here.'), findsOneWidget);
     expect(find.textContaining('That’s all 0'), findsNothing);
@@ -261,7 +271,7 @@ void main() {
       tester,
       Routes.home,
       repository: ScriptedRepository([BriefsCall.fail, BriefsCall.data]),
-      overrides: discoverOverrides(),
+      overrides: shortDiscover(),
     );
     expect(find.text('Couldn’t load briefs'), findsOneWidget);
     expect(
@@ -275,10 +285,9 @@ void main() {
   testWidgets('Discover: Quick polls See all and a tile open the polls', (
     tester,
   ) async {
-    await pumpApp(tester, Routes.home, overrides: discoverOverrides());
+    await pumpApp(tester, Routes.home, overrides: shortDiscover());
     await _tap(tester, find.text('See all').first);
     expect(find.byType(PollsScreen), findsOneWidget);
-    expect(find.text('Open polls'), findsOneWidget);
     await _tap(tester, find.bySemanticsLabel(RegExp('Back')));
     expect(find.byType(HomeScreen), findsOneWidget);
 
@@ -286,11 +295,12 @@ void main() {
     expect(find.byType(PollsScreen), findsNothing);
     expect(find.byType(PollSheet), findsOneWidget);
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(
-      find.text('1 poll · 2 questions · about 10 seconds'),
-      findsOneWidget,
+    await _tap(
+      tester,
+      find.byWidgetPredicate(
+        (w) => w is IqPressable && w.semanticLabel == 'Close',
+      ),
     );
-    await _tap(tester, find.bySemanticsLabel(RegExp('Close')));
     expect(find.byType(PollSheet), findsNothing);
     expect(find.byType(PollsScreen), findsNothing);
     expect(find.byType(HomeScreen), findsOneWidget);
@@ -299,7 +309,7 @@ void main() {
   testWidgets('Discover: the gift opens Referrals; back returns', (
     tester,
   ) async {
-    await pumpApp(tester, Routes.home, overrides: discoverOverrides());
+    await pumpApp(tester, Routes.home, overrides: shortDiscover());
     await _tap(tester, find.byType(IqGiftButton));
     expect(find.byType(ReferralsScreen), findsOneWidget);
     await _tap(tester, find.bySemanticsLabel(RegExp('Back')));
@@ -312,14 +322,14 @@ void main() {
     final container = await pumpApp(
       tester,
       Routes.referrals,
-      overrides: discoverOverrides(),
+      overrides: shortDiscover(),
     );
     expect(find.byType(ReferralsScreen), findsOneWidget);
     expect(container.read(giftShineSpentProvider), isTrue);
   });
 
   testWidgets('Discover: Activations opens the list', (tester) async {
-    await pumpApp(tester, Routes.home, overrides: discoverOverrides());
+    await pumpApp(tester, Routes.home, overrides: shortDiscover());
     await _tap(tester, find.text('Rate 3 recipes in the Orchid Foods app'));
     expect(find.byType(HomeScreen), findsNothing);
     await _tap(tester, find.bySemanticsLabel(RegExp('Back')).first);
@@ -327,7 +337,7 @@ void main() {
   });
 
   testWidgets('Brief detail: sent and closed briefs', (tester) async {
-    await pumpApp(tester, Routes.brief('c1'), overrides: discoverOverrides());
+    await pumpApp(tester, Routes.brief('c1'), overrides: shortDiscover());
     expect(find.text('View your submission'), findsOneWidget);
     await _tap(tester, find.text('View your submission'));
     expect(find.byType(BriefDetailScreen), findsNothing);

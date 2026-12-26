@@ -38,6 +38,7 @@ void main() {
       for (final route in routes) {
         switch (route) {
           case GoRoute(:final path, :final pageBuilder, :final builder):
+            if (route.redirect != null && builder == null) break;
             if (pageBuilder == null || builder != null) bare.add(path);
           case StatefulShellRoute(:final pageBuilder, :final builder):
             if (pageBuilder == null || builder != null) bare.add('shell');

@@ -14,9 +14,12 @@ import 'package:iqly_mobile/features/discover/home_screen.dart';
 import 'package:iqly_mobile/features/entry/notifications_ask_screen.dart';
 import 'package:iqly_mobile/features/onboarding/about_you_screen.dart';
 import 'package:iqly_mobile/features/onboarding/add_university_screen.dart';
+import 'package:iqly_mobile/features/onboarding/city_screen.dart';
+import 'package:iqly_mobile/features/onboarding/declaration_screen.dart';
 import 'package:iqly_mobile/features/onboarding/done_screen.dart';
 import 'package:iqly_mobile/features/onboarding/gender_screen.dart';
 import 'package:iqly_mobile/features/onboarding/onboarding_sheets.dart';
+import 'package:iqly_mobile/features/onboarding/personal_details_screen.dart';
 import 'package:iqly_mobile/features/onboarding/resume_screen.dart';
 import 'package:iqly_mobile/features/onboarding/welcome_screen.dart';
 import 'package:iqly_mobile/features/onboarding/what_you_like_screen.dart';
@@ -24,6 +27,7 @@ import 'package:iqly_mobile/features/onboarding/where_you_live_screen.dart';
 import 'package:iqly_mobile/features/onboarding/where_you_studied_screen.dart';
 import 'package:iqly_mobile/features/onboarding/your_work_screen.dart';
 import 'package:iqly_mobile/ui/button.dart';
+import 'package:iqly_mobile/ui/option_row.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -107,6 +111,21 @@ const _aboutYou = {
   'dateOfBirth': '2004-03-12T00:00:00.000',
 };
 
+const _details = {..._aboutYou, 'gender': 'female', 'phone': '+2348030000000'};
+
+/// Picks a state of residence: the pick closes the sheet.
+Future<void> _pickState(WidgetTester tester, String state) async {
+  await tester.enterText(find.byType(TextField).last, state);
+  await tester.pumpAndSettle();
+  await _tap(
+    tester,
+    find.descendant(
+      of: find.byType(IqOptionRow),
+      matching: find.text(state, findRichText: true),
+    ),
+  );
+}
+
 /// Welcome's Start, then the gender step, which has no Skip for now.
 Future<void> _start(WidgetTester tester) async {
   await _tap(tester, find.text('Start'));
@@ -136,17 +155,26 @@ void main() {
     expect(find.byType(AboutYouScreen), findsOneWidget);
     expect(_nextOn(tester), isFalse);
     await _tap(tester, find.text('Student'));
+    expect(_nextOn(tester), isTrue);
+    await _tap(tester, find.text('Continue'));
+
+    expect(find.byType(PersonalDetailsScreen), findsOneWidget);
+    expect(_nextOn(tester), isFalse);
+    await tester.enterText(find.byType(TextField), '+234 803 000 0000');
+    await tester.pumpAndSettle();
+    expect(find.text('803 000 0000'), findsOneWidget);
     expect(_nextOn(tester), isFalse);
     await _tap(tester, find.text('Select…'));
     await _tap(tester, find.text('Use this'));
     expect(_nextOn(tester), isTrue);
     await _tap(tester, find.text('Continue'));
 
-    expect(find.byType(WhereYouStudiedScreen), findsOneWidget);
-    expect(find.text('Where do you study?'), findsOneWidget);
     await _tap(tester, find.text('Select…'));
     await _tap(tester, find.text('HND / BSc'));
-    await _tap(tester, find.text('Use this'));
+    await _tap(tester, find.text('Continue'));
+
+    expect(find.byType(WhereYouStudiedScreen), findsOneWidget);
+    expect(find.text('Where do you study?'), findsOneWidget);
     await _tap(tester, find.text('Search institutions'));
     expect(find.byType(UniversitySheet), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Lag');
@@ -154,10 +182,13 @@ void main() {
     await _tap(tester, find.text('University of Lagos'));
     await _tap(tester, find.text('Use this'));
 
+    expect(find.text('Nigeria'), findsOneWidget);
+    await _tap(tester, find.text('Continue'));
     expect(find.byType(WhereYouLiveScreen), findsOneWidget);
-    await _tap(tester, find.text('Select state'));
-    await _tap(tester, find.text('Lagos'));
-    await _tap(tester, find.text('Use this'));
+    await _tap(tester, find.text('Select…'));
+    await _pickState(tester, 'Lagos');
+    await _tap(tester, find.text('Continue'));
+    expect(find.byType(CityScreen), findsOneWidget);
     expect(_nextOn(tester), isFalse);
     await _tap(tester, find.text('Select city'));
     expect(find.byType(CitySheet), findsOneWidget);
@@ -165,17 +196,23 @@ void main() {
     await _tap(tester, find.text('Use this'));
     expect(find.byType(CitySheet), findsNothing);
     expect(find.text('Ikeja'), findsOneWidget);
-    expect(_nextOn(tester), isTrue);
-    await tester.enterText(find.byType(TextField), '+234 803 000 0000');
-    await tester.pumpAndSettle();
     await _tap(tester, find.text('Continue'));
 
     expect(find.byType(WhatYouLikeScreen), findsOneWidget);
-    await _tap(tester, find.text('Marketing & advertising'));
     expect(_nextOn(tester), isFalse);
-    await _tap(tester, find.text('Finance & fintech'));
+    await _tap(tester, find.text('Marketing & advertising'));
     expect(_nextOn(tester), isTrue);
-    await _land(tester, find.text('Finish'));
+    await _tap(tester, find.text('Finance & fintech'));
+    await _tap(tester, find.text('Continue'));
+
+    await _tap(tester, find.text('YouTube'));
+    await _tap(tester, find.text('Continue'));
+
+    expect(find.byType(DeclarationScreen), findsOneWidget);
+    expect(_nextOn(tester), isFalse);
+    await _tap(tester, find.byType(Checkbox));
+    expect(_nextOn(tester), isTrue);
+    await _land(tester, find.text('Continue'));
 
     expect(find.byType(DoneScreen), findsOneWidget);
     expect(find.text('Nice one, Adaeze'), findsOneWidget);
@@ -185,7 +222,9 @@ void main() {
     expect(service.saved?.dateOfBirth, isNotNull);
     expect(service.saved?.state, 'Lagos');
     expect(service.saved?.city, 'Ikeja');
-    expect(service.saved?.phone, '+234 803 000 0000');
+    expect(service.saved?.phone, '803 000 0000');
+    expect(service.saved?.heardAbout, 'youtube');
+    expect(service.saved?.termsAccepted, isTrue);
     expect(service.saved?.education, 'hnd_bsc');
     expect(service.saved?.university, 'University of Lagos');
     expect(service.saved?.sector, isNull);
@@ -198,14 +237,10 @@ void main() {
     expect(find.byType(NotificationsAskScreen), findsOneWidget);
   });
 
-  testWidgets('with no brief open to everyone, the last step skips Done for '
+  testWidgets('with no brief open to everyone, finishing skips Done for '
       'the notifications ask', (tester) async {
     final (prefs, _) = await _launch(tester, repository: _NothingOpen());
     await _start(tester);
-    for (var i = 0; i < 2; i++) {
-      await _tap(tester, find.text('Skip for now'));
-    }
-    expect(find.byType(WhatYouLikeScreen), findsOneWidget);
     await _tap(tester, find.text('Skip for now'));
 
     expect(find.byType(DoneScreen), findsNothing);
@@ -219,94 +254,92 @@ void main() {
       'their work is, and a change of mind drops the other answer', (
     tester,
   ) async {
-    final (prefs, service) = await _launch(tester);
+    final (prefs, service) = await _launch(
+      tester,
+      draft: {
+        ..._details,
+        'occupation': 'employed',
+        'education': 'hnd_bsc',
+        'lastStep': 'aboutYou',
+      },
+    );
     Map<String, Object?> saved() =>
         jsonDecode(prefs.getString('onboarding.draft')!)
             as Map<String, Object?>;
-    await _start(tester);
-    await _tap(tester, find.text('Employed'));
-    await _tap(tester, find.text('Skip for now'));
+    Future<void> onward() async {
+      for (var i = 0; i < 3; i++) {
+        await _tap(tester, find.text('Continue'));
+      }
+    }
+
+    Future<void> back(int steps) async {
+      for (var i = 0; i < steps; i++) {
+        await _tap(tester, find.bySemanticsLabel('Back'));
+      }
+      expect(find.byType(AboutYouScreen), findsOneWidget);
+    }
+
+    await _tap(tester, find.text('Continue'));
+    expect(find.byType(AboutYouScreen), findsOneWidget);
+    await onward();
     expect(find.byType(YourWorkScreen), findsOneWidget);
     expect(find.text('Which sector do you work in?'), findsOneWidget);
     expect(_nextOn(tester), isFalse);
     await _tap(tester, find.text('Banking & finance'));
     expect(_nextOn(tester), isTrue);
-    expect(saved()['sector'], 'finance');
-    await _tap(tester, find.text('Continue'));
-    expect(find.byType(WhereYouLiveScreen), findsOneWidget);
+    expect(saved()['workSector'], 'finance');
+    await back(3);
 
-    await _tap(tester, find.bySemanticsLabel('Back'));
-    expect(find.byType(YourWorkScreen), findsOneWidget);
-    await _tap(tester, find.bySemanticsLabel('Back'));
-    expect(find.byType(AboutYouScreen), findsOneWidget);
-    await _tap(tester, find.text('Self-employed'));
-    await _tap(tester, find.text('Skip for now'));
-    expect(find.text('What kind of work do you do?'), findsOneWidget);
-    await _tap(tester, find.bySemanticsLabel('Back'));
+    await _tap(tester, find.text('Employed'));
+    expect(_nextOn(tester), isFalse);
+    await _tap(tester, find.text('Student'));
+    expect(saved()['workSector'], isNull);
+    await onward();
+    expect(find.byType(WhereYouStudiedScreen), findsOneWidget);
+    expect(find.text('Search institutions'), findsOneWidget);
+    await back(3);
 
     await _tap(tester, find.text('Student'));
-    expect(saved()['sector'], isNull);
-    await _tap(tester, find.text('Skip for now'));
-    expect(find.byType(WhereYouStudiedScreen), findsOneWidget);
-    await _tap(tester, find.text('Select…'));
-    await _tap(tester, find.text('HND / BSc'));
-    await _tap(tester, find.text('Use this'));
-    expect(find.text('Search institutions'), findsOneWidget);
-    await _tap(tester, find.bySemanticsLabel('Back'));
-
     await _tap(tester, find.text('Entrepreneur'));
-    expect(saved()['education'], isNull);
-    await _tap(tester, find.text('Skip for now'));
+    await onward();
     expect(find.text('What does your business do?'), findsOneWidget);
     await _tap(tester, find.text('Other'));
-    expect(_nextOn(tester), isFalse);
-    await tester.enterText(find.byType(TextField), 'Event planning');
-    await tester.pumpAndSettle();
     expect(_nextOn(tester), isTrue);
-    await _tap(tester, find.text('Continue'));
-    await _tap(tester, find.text('Skip for now'));
     await _land(tester, find.text('Skip for now'));
     expect(service.saved?.occupation, 'entrepreneur');
-    expect(service.saved?.sector, 'other');
-    expect(service.saved?.otherSector, 'Event planning');
-    expect(service.saved?.education, isNull);
+    expect(service.saved?.businessSector, 'other');
+    expect(service.saved?.workSector, isNull);
+    expect(service.saved?.education, 'hnd_bsc');
     expect(service.saved?.university, isNull);
   });
 
   testWidgets('a tap on the step puts the phone keypad away, so Continue '
       'can be reached', (tester) async {
-    await _launch(
-      tester,
-      draft: {
-        ..._aboutYou,
-        'state': 'Lagos',
-        'city': 'Ikeja',
-        'lastStep': 'whereYouLive',
-      },
-    );
+    await _launch(tester, draft: {..._details, 'lastStep': 'personalDetails'});
     await _tap(tester, find.text('Continue'));
-    expect(find.byType(WhereYouLiveScreen), findsOneWidget);
+    expect(find.byType(PersonalDetailsScreen), findsOneWidget);
     await tester.showKeyboard(find.byType(TextField));
     await tester.pumpAndSettle();
     expect(tester.testTextInput.isVisible, isTrue);
-    await tester.tap(find.text('Where do you live?'));
+    await tester.tap(find.text('Personal details'));
     await tester.pumpAndSettle();
     expect(tester.testTextInput.isVisible, isFalse);
   });
 
-  testWidgets('under 18 is blocked on About you (480:20079)', (tester) async {
+  testWidgets('under 18 is blocked on Personal details (480:20079)', (
+    tester,
+  ) async {
     await _launch(
       tester,
       draft: {
-        ..._aboutYou,
+        ..._details,
         'dateOfBirth': '2012-01-01T00:00:00.000',
-        'lastStep': 'aboutYou',
+        'lastStep': 'personalDetails',
       },
     );
     await _tap(tester, find.text('Continue'));
-    expect(find.byType(AboutYouScreen), findsOneWidget);
+    expect(find.byType(PersonalDetailsScreen), findsOneWidget);
     expect(find.text(AboutYouScreen.underAge), findsOneWidget);
-    expect(find.text('Under 18'), findsOneWidget);
     expect(_nextOn(tester), isFalse);
   });
 
@@ -360,44 +393,39 @@ void main() {
     await _tap(tester, find.text('Skip for now'));
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.text('Finish setting up'), findsOneWidget);
-    expect(find.text('3 steps left'), findsOneWidget);
     await _tap(tester, find.text('Finish setting up'));
     expect(find.byType(GenderScreen), findsOneWidget);
   });
 
-  testWidgets('Skip for now opens the next step only, and back returns to '
-      'the opener', (tester) async {
-    await _launch(tester);
+  testWidgets('Skip for now on a step ends first run with what was answered', (
+    tester,
+  ) async {
+    final (prefs, service) = await _launch(tester);
     await _start(tester);
     await _tap(tester, find.text('Student'));
-    for (final screen in [
-      AboutYouScreen,
-      WhereYouStudiedScreen,
-      WhereYouLiveScreen,
-    ]) {
-      expect(find.byType(screen), findsOneWidget);
-      await _tap(tester, find.text('Skip for now'));
-    }
-    expect(find.byType(WhatYouLikeScreen), findsOneWidget);
+    await _tap(tester, find.text('Continue'));
+    expect(find.byType(PersonalDetailsScreen), findsOneWidget);
     await _tap(tester, find.bySemanticsLabel('Back'));
-    expect(find.byType(WhereYouLiveScreen), findsOneWidget);
-    await _tap(tester, find.text('Skip for now'));
-    expect(find.byType(WhatYouLikeScreen), findsOneWidget);
+    expect(find.byType(AboutYouScreen), findsOneWidget);
+    await _tap(tester, find.text('Continue'));
     await _land(tester, find.text('Skip for now'));
     expect(find.byType(DoneScreen), findsOneWidget);
+    expect(prefs.getBool('session.onboardingDone'), isTrue);
+    expect(service.saved?.gender, 'female');
+    expect(service.saved?.occupation, 'student');
   });
 
   group('city', () {
-    Future<SharedPreferences> openWhereYouLive(
+    Future<SharedPreferences> openCity(
       WidgetTester tester,
       Map<String, Object?> draft,
     ) async {
       final (prefs, _) = await _launch(
         tester,
-        draft: {..._aboutYou, 'lastStep': 'whereYouLive', ...draft},
+        draft: {..._aboutYou, 'lastStep': 'city', ...draft},
       );
       await _tap(tester, find.text('Continue'));
-      expect(find.byType(WhereYouLiveScreen), findsOneWidget);
+      expect(find.byType(CityScreen), findsOneWidget);
       return prefs;
     }
 
@@ -416,7 +444,7 @@ void main() {
     testWidgets('with no state, CITY asks for the state, then the city', (
       tester,
     ) async {
-      final prefs = await openWhereYouLive(tester, {});
+      final prefs = await openCity(tester, {});
       await _tap(tester, find.text('Select city'));
       expect(find.byType(OptionSheet), findsOneWidget);
       expect(
@@ -443,7 +471,6 @@ void main() {
       );
       await _tap(tester, find.text('Yaba'));
       await _tap(tester, find.text('Use this'));
-      expect(find.text('Lagos'), findsOneWidget);
       expect(find.text('Yaba'), findsOneWidget);
       expect(saved(prefs)['city'], 'Yaba');
       expect(_nextOn(tester), isTrue);
@@ -452,7 +479,7 @@ void main() {
     testWidgets('a city the list does not have is added as typed', (
       tester,
     ) async {
-      final prefs = await openWhereYouLive(tester, {'state': 'Lagos'});
+      final prefs = await openCity(tester, {'state': 'Lagos'});
       await _tap(tester, find.text('Select city'));
 
       expect(_buttonOn(tester, 'Add my city'), isFalse);
@@ -475,29 +502,29 @@ void main() {
     testWidgets('a saved free-text city stays until the state changes', (
       tester,
     ) async {
-      final prefs = await openWhereYouLive(tester, {
-        'state': 'Lagos',
-        'city': 'Ilupeju',
-      });
-      expect(find.text('Ilupeju'), findsOneWidget);
-      expect(_nextOn(tester), isTrue);
-
-      final inSheet = find.descendant(
-        of: find.byType(OptionSheet),
-        matching: find.text('Lagos'),
+      final (prefs, _) = await _launch(
+        tester,
+        draft: {
+          ..._aboutYou,
+          'state': 'Lagos',
+          'city': 'Ilupeju',
+          'lastStep': 'whereYouLive',
+        },
       );
-      await _tap(tester, find.text('Lagos'));
-      await _tap(tester, inSheet);
-      await _tap(tester, find.text('Use this'));
-      expect(find.text('Ilupeju'), findsOneWidget);
+      await _tap(tester, find.text('Continue'));
+      expect(find.byType(WhereYouLiveScreen), findsOneWidget);
 
       await _tap(tester, find.text('Lagos'));
-      await tester.enterText(find.byType(TextField).last, 'Ogun');
-      await tester.pumpAndSettle();
-      await _tap(tester, find.text('Ogun', findRichText: true).last);
-      await _tap(tester, find.text('Use this'));
-      expect(find.text('Select city'), findsOneWidget);
+      await _pickState(tester, 'Lagos');
+      expect(find.byType(OptionSheet), findsNothing);
+      expect(saved(prefs)['city'], 'Ilupeju');
+
+      await _tap(tester, find.text('Lagos'));
+      await _pickState(tester, 'Ogun');
+      expect(saved(prefs)['state'], 'Ogun');
       expect(saved(prefs)['city'], '');
+      await _tap(tester, find.text('Continue'));
+      expect(find.text('Select city'), findsOneWidget);
       expect(_nextOn(tester), isFalse);
     });
 
@@ -509,7 +536,7 @@ void main() {
       addTearDown(
         tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
       );
-      await openWhereYouLive(tester, {'state': 'Lagos'});
+      await openCity(tester, {'state': 'Lagos'});
       await tester.tap(find.text('Select city'));
       // The sheet route's first frame lays out offstage for heroes.
       await tester.pump();
