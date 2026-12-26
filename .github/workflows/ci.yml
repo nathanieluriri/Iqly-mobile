@@ -21,10 +21,15 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: dart run tool/gen_tokens.dart --check
+      - name: Verify KYC flow
+        run: flutter test test/data/kyc_service_test.dart test/features/kyc/kyc_flow_test.dart test/features/kyc/kyc_submission_state_test.dart
       - run: dart format --output=none --set-exit-if-changed lib test tool
       - run: flutter analyze --no-fatal-infos
-      - name: Verify KYC flow
-        run: flutter test test/features/kyc/kyc_flow_test.dart
+      - name: Show KYC formatting differences on failure
+        if: failure()
+        run: |
+          dart format lib/data/kyc_service.dart test/data/kyc_service_test.dart
+          git diff -- lib/data/kyc_service.dart test/data/kyc_service_test.dart
       - name: Verify withdrawal flow
         run: flutter test test/features/wallet_flow_test.dart
       - name: Generate KYC screenshots
