@@ -30,12 +30,18 @@ class DemoCacheService implements CacheService {
 /// photos also sit in [DefaultCacheManager]; the size still counts the
 /// kept answers alone.
 class LiveCacheService implements CacheService {
-  LiveCacheService(this.store, this.userId, {ImageCache Function()? images})
-    : _images = images ?? (() => PaintingBinding.instance.imageCache);
+  LiveCacheService(
+    this.store,
+    this.userId, {
+    ImageCache Function()? images,
+    Future<void> Function()? emptyPhotos,
+  }) : _images = images ?? (() => PaintingBinding.instance.imageCache),
+       _emptyPhotos = emptyPhotos ?? (() => DefaultCacheManager().emptyCache());
 
   final LocalStore store;
   final String? userId;
   final ImageCache Function() _images;
+  final Future<void> Function() _emptyPhotos;
 
   @override
   Future<int?> sizeBytes() async {
@@ -58,7 +64,7 @@ class LiveCacheService implements CacheService {
       ..clear()
       ..clearLiveImages();
     try {
-      await DefaultCacheManager().emptyCache();
+      await _emptyPhotos();
     } on Object {
       // Cache manager needs a path; tests and a first frame may not have one.
     }

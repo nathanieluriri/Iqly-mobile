@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/deadline.dart';
 import '../../core/session.dart';
 import '../../data/api_client.dart';
 import '../../data/polls_data.dart';
@@ -78,10 +79,12 @@ class PollsNotifier extends AsyncNotifier<List<PollBusiness>> {
     } on ApiRefused catch (refusal) {
       if (unanswered(refusal)) return VoteOutcome.offline;
       if (refusal.code == 'ACCOUNT_CLOSING') return VoteOutcome.closing;
-      if (refusal.code == 'POLL_CLOSED') return VoteOutcome.closed;
-      if (refusal.code == 'POLL_CHANGE_LIMIT') return VoteOutcome.recorded;
       await bring(pollId);
-      return VoteOutcome.refused;
+      return switch (refusal.code) {
+        'POLL_CLOSED' => VoteOutcome.closed,
+        'POLL_CHANGE_LIMIT' => VoteOutcome.recorded,
+        _ => VoteOutcome.refused,
+      };
     } catch (_) {
       return VoteOutcome.offline;
     }
@@ -329,7 +332,7 @@ List<PollBusiness> sortPollTiles(
 
 bool pollClosingSoon(Poll poll, DateTime now) {
   final left = poll.closesAt.difference(now);
-  return !left.isNegative && left < const Duration(days: 2);
+  return !left.isNegative && left < DeadlineRules.closingSoonOutline;
 }
 
 /// Whether every poll the business runs has closed: its tile dims and

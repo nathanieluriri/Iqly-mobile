@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/deadline.dart';
 import '../../data/assessment_data.dart';
 import '../../data/assessment_service.dart';
 import '../../router.dart';
@@ -68,7 +69,7 @@ class _AssessmentScreenState extends ConsumerState<AssessmentScreen> {
   }
 
   Future<T> _wait<T>(Future<T> work) => work.timeout(
-    const Duration(seconds: 60),
+    DeadlineRules.assessmentWait,
     onTimeout: () => throw TimeoutException("That took too long. Try again."),
   );
 
@@ -317,7 +318,7 @@ class _QuestionState extends State<_Question> {
       return;
     }
     final end = DateTime.now().millisecondsSinceEpoch + _left;
-    _timer = Timer.periodic(const Duration(milliseconds: 250), (_) {
+    _timer = Timer.periodic(DeadlineRules.assessmentTick, (_) {
       final left = end - DateTime.now().millisecondsSinceEpoch;
       if (!mounted) return;
       setState(() => _left = left < 0 ? 0 : left);

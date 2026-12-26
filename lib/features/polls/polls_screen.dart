@@ -90,7 +90,9 @@ class _PollsScreenState extends ConsumerState<PollsScreen> {
       final id =
           business?.id ??
           (mounted ? await ref.read(pollsProvider.notifier).bring(open) : null);
-      if (mounted && id != null) context.open(pollsOf(id));
+      if (!mounted || id == null) return;
+      final byPoll = open != id && open != business?.name;
+      context.open(pollsOf(id, pollId: byPoll ? open : null));
     });
   }
 

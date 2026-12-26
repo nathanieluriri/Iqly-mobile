@@ -22,6 +22,15 @@ abstract final class DeadlineRules {
   /// Under 2 days a brief card wears the closing-soon tint and outline and
   /// leads the Briefs list.
   static const closingSoonOutline = Duration(days: 2);
+
+  /// How long a KYC status read stays fresh.
+  static const kycRefresh = Duration(minutes: 15);
+
+  /// The qualification test gives up on an answer after this long.
+  static const assessmentWait = Duration(seconds: 60);
+
+  /// How often the question clock redraws.
+  static const assessmentTick = Duration(milliseconds: 250);
 }
 
 /// The wall clock, overridable so goldens and tests read a fixed time.

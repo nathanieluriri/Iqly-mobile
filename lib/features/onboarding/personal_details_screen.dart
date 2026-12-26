@@ -64,6 +64,7 @@ class _PersonalDetailsScreenState extends ConsumerState<PersonalDetailsScreen> {
             pickerLabel: 'Date of birth',
             pickerValue: born == null ? '' : DateFormat('d MMM y').format(born),
             pickerPlaceholder: 'Select…',
+            help: 'You must be 18 or older to join iQLY.',
             state: tooYoung
                 ? IqFieldState.error
                 : born == null
