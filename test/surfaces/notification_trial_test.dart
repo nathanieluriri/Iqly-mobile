@@ -58,6 +58,7 @@ void main() {
     tabRoots: const {'/'},
     channelOn: channelOn,
     vibrate: () => vibrate,
+    picture: (note) async => '/art/${note.poster.name}.png',
   );
 
   Brief closingIn(String id, Duration left) {
@@ -160,6 +161,14 @@ void main() {
     final poll = details(shown[2]);
     expect(poll['category'], 'recommendation');
     expect((poll['actions'] as List).length, 2);
+    for (final (shade, poster) in [
+      (draft, 'deadline'),
+      (won, 'won'),
+      (poll, 'poll'),
+    ]) {
+      expect(shade['style'], AndroidNotificationStyle.bigPicture.index);
+      expect(shade['largeIcon'], '/art/$poster.png');
+    }
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets('iOS: money and a closing draft are Time Sensitive, and every '
@@ -174,6 +183,10 @@ void main() {
     expect(draft['interruptionLevel'], InterruptionLevel.timeSensitive.index);
     expect(draft['presentBanner'], isTrue);
     expect(draft['threadIdentifier'], 'net.iqly.closing_soon');
+    expect(
+      ((draft['attachments'] as List).single as Map)['filePath'],
+      '/art/deadline.png',
+    );
     expect(
       details(shown[1])['interruptionLevel'],
       InterruptionLevel.active.index,
@@ -225,6 +238,28 @@ void main() {
     expect(at.difference(DateTime.now()).inMinutes, inInclusiveRange(239, 240));
     final cancelled = calls.where((c) => c.method == 'cancel').toList();
     expect(cancelled.map((c) => (c.arguments as Map)['id']), [stale]);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('a payout under way keeps its words beside the picture', (
+    tester,
+  ) async {
+    AndroidFlutterLocalNotificationsPlugin.registerWith();
+    final samples = SurfaceSamples(DateTime.now());
+    await tester.runAsync(() async {
+      for (final step in [
+        samples.payoutSteps.first,
+        samples.payoutSteps.last,
+      ]) {
+        await surfaces().show(payoutNotification(step, notificationId: null)!);
+      }
+    });
+    expect(
+      [for (final call in shown) details(call)['style']],
+      [
+        AndroidNotificationStyle.bigText.index,
+        AndroidNotificationStyle.bigPicture.index,
+      ],
+    );
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets('a topic turned off in preferences stays quiet', (tester) async {

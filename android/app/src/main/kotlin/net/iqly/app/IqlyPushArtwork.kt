@@ -4,126 +4,104 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Shader
-import android.graphics.Typeface
 import android.os.SystemClock
-import android.text.Layout
-import android.text.StaticLayout
-import android.text.TextPaint
-import android.text.TextUtils
 import android.util.Log
-import androidx.core.content.ContextCompat
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import org.json.JSONObject
 
+/** Picks and draws a push's picture: the business's own cover whole, else the poster of its kind. */
 object IqlyPushArtwork {
-    data class Rendered(val poster: Bitmap, val logo: Bitmap?)
+    /** [picture] shows when the push expands; [icon] is all a push that needs its text gets. */
+    data class Rendered(val picture: Bitmap?, val icon: Bitmap?)
+
+    private data class Look(val poster: String, val picture: Boolean)
 
     private const val MAX_BYTES = 3 * 1024 * 1024
     private const val CACHE_BYTES = 8L * 1024 * 1024
     private const val CACHE_AGE = 6L * 60 * 60 * 1000
-    private val brand = Color.rgb(45, 0, 72)
-    private val deep = Color.rgb(29, 0, 51)
-    private val cream = Color.rgb(254, 251, 247)
-    private val accent = Color.rgb(245, 128, 40)
+    private const val ICON = 256
+
+    fun artworkOf(data: JSONObject): JSONObject? =
+        data.optJSONObject("artwork")?.takeIf { it.optInt("version") == 1 }
 
     fun render(context: Context, data: JSONObject): Rendered? {
-        if (data.optInt("version") != 1) return null
-        val kind = data.optString("kind")
-        if (kind !in setOf("poll", "brief", "activation")) return null
-        val title = data.optString("title").take(180).trim()
-        if (title.isEmpty()) return null
+        val artwork = artworkOf(data)
+        val look = lookOf(data, artwork) ?: return null
         val deadline = SystemClock.elapsedRealtime() + 6500
-        val logo = image(context, data.optString("logoUrl"), 256, deadline)
-        val cover = image(context, data.optString("coverUrl"), 1024, deadline)
-        val poster = Bitmap.createBitmap(1200, 600, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(poster)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        canvas.drawColor(brand)
-        if (cover != null) {
-            fill(canvas, cover, RectF(730f, 0f, 1200f, 600f), paint)
-            paint.shader = LinearGradient(620f, 0f, 1040f, 0f,
-                intArrayOf(brand, Color.argb(120, 29, 0, 51)), null, Shader.TileMode.CLAMP)
-            canvas.drawRect(620f, 0f, 1200f, 600f, paint)
-            paint.shader = null
-        }
-        paint.color = cream
-        canvas.drawCircle(94f, 80f, 38f, paint)
-        if (logo != null) {
-            canvas.save()
-            canvas.clipPath(android.graphics.Path().apply { addCircle(94f, 80f, 34f, android.graphics.Path.Direction.CW) })
-            fit(canvas, logo, RectF(60f, 46f, 128f, 114f), paint)
-            canvas.restore()
-        } else {
-            ContextCompat.getDrawable(context, R.drawable.ic_stat_iqly)?.apply {
-                setTint(brand)
-                setBounds(72, 58, 116, 102)
-                draw(canvas)
+        val cover = artwork?.let { image(context, it.optString("coverUrl"), 1200, deadline) }
+        val logo = artwork?.let { image(context, it.optString("logoUrl"), ICON, deadline) }
+        val picture = cover?.let(::whole) ?: poster(context, look.poster) ?: return null
+        Log.i("IqlyPush", "artwork poster=${look.poster} logo=${logo != null} cover=${cover != null}")
+        return Rendered(picture.takeIf { look.picture }, logo ?: square(picture))
+    }
+
+    private fun lookOf(data: JSONObject, artwork: JSONObject?): Look? {
+        val max = data.optInt("progressMax")
+        return when (data.optString("key").substringBefore(':')) {
+            "won" -> Look("won", true)
+            "results" -> Look("results", true)
+            "deadline" -> Look("deadline", true)
+            "referral", "referral-welcome" -> Look("referral", true)
+            "brief" -> Look("brief", true)
+            "poll" -> Look(if (artwork != null) "poll" else "results", true)
+            "activation" -> when {
+                artwork != null -> Look("activation", true)
+                data.optBoolean("private") -> Look("paid", true)
+                else -> Look("activation", false)
             }
+            "payout" -> when {
+                max == 0 -> Look("returned", false)
+                data.optInt("progress") < max -> Look("payout", false)
+                else -> Look("paid", true)
+            }
+            "support" -> Look("support", false)
+            "pin-locked" -> Look("security", false)
+            else -> artwork?.optString("kind")
+                ?.takeIf { it in setOf("poll", "brief", "activation") }
+                ?.let { Look(it, true) }
         }
-        val regular = font(context, "PlusJakartaSans-Regular.ttf", Typeface.NORMAL)
-        val bold = font(context, "PlusJakartaSans-Bold.ttf", Typeface.BOLD)
-        text(canvas, data.optString("eyebrow").take(100), 152f, 40f, 980, 30f, bold, cream, 1)
-        val label = when (kind) { "poll" -> "QUICK POLL"; "brief" -> "CHALLENGE"; else -> "ACTIVATION" }
-        text(canvas, label, 152f, 87f, 980, 22f, bold, accent, 1)
-        val width = if (cover == null) 1088 else 670
-        val titleHeight = text(canvas, title, 56f, 160f, width, 50f, bold, cream, 3)
-        val captionY = 180f + titleHeight
-        val lines = ((500f - captionY) / 38f).toInt().coerceIn(1, 4)
-        text(canvas, data.optString("caption").take(500), 56f, captionY, width, 28f, regular, cream, lines)
-        paint.color = accent
-        canvas.drawRoundRect(RectF(56f, 540f, 68f, 574f), 6f, 6f, paint)
-        text(canvas, "iQLY · iqly.net", 88f, 540f, 500, 24f, bold, cream, 1)
-        cover?.recycle()
-        Log.i("IqlyPush", "artwork rendered kind=$kind logo=${logo != null} cover=${cover != null}")
-        return Rendered(poster, logo)
     }
 
-    private fun font(context: Context, name: String, fallback: Int): Typeface = try {
-        Typeface.createFromAsset(context.assets, "flutter_assets/assets/fonts/$name")
-    } catch (_: Exception) { Typeface.create("sans-serif", fallback) }
+    private fun poster(context: Context, name: String): Bitmap? = try {
+        context.assets.open("flutter_assets/assets/notifications/$name.png")
+            .use(BitmapFactory::decodeStream)
+    } catch (_: Exception) { null }
 
-    private fun text(canvas: Canvas, value: String, x: Float, y: Float, width: Int,
-        size: Float, face: Typeface, color: Int, lines: Int): Float {
-        val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = size
-            typeface = face
-            this.color = color
-        }
-        val layout = StaticLayout.Builder.obtain(value, 0, value.length, paint, width)
-            .setAlignment(Layout.Alignment.ALIGN_NORMAL).setIncludePad(false)
-            .setMaxLines(lines).setEllipsize(TextUtils.TruncateAt.END).setLineSpacing(5f, 1f).build()
-        canvas.save()
-        canvas.translate(x, y)
-        layout.draw(canvas)
-        canvas.restore()
-        return layout.height.toFloat()
+    /**
+     * Android crops a big picture that is not wide, so a square or tall
+     * cover sits whole on a wide blur of itself.
+     */
+    private fun whole(cover: Bitmap): Bitmap {
+        if (cover.width / cover.height.toFloat() in 1.6f..2.4f) return cover
+        val picture = Bitmap.createBitmap(1200, 675, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(picture)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        val box = RectF(0f, 0f, 1200f, 675f)
+        val tiny = Bitmap.createScaledBitmap(cover, 12, 12, true)
+        place(canvas, Bitmap.createScaledBitmap(tiny, 120, 120, true), box, paint, ::maxOf)
+        place(canvas, cover, box, paint, ::minOf)
+        return picture
     }
 
-    private fun fit(canvas: Canvas, image: Bitmap, box: RectF, paint: Paint) {
-        val scale = minOf(box.width() / image.width, box.height() / image.height)
+    private fun square(image: Bitmap): Bitmap {
+        val side = minOf(image.width, image.height)
+        val crop = Bitmap.createBitmap(
+            image, (image.width - side) / 2, (image.height - side) / 2, side, side)
+        return Bitmap.createScaledBitmap(crop, ICON, ICON, true)
+    }
+
+    private fun place(canvas: Canvas, image: Bitmap, box: RectF, paint: Paint,
+        pick: (Float, Float) -> Float) {
+        val scale = pick(box.width() / image.width, box.height() / image.height)
         val w = image.width * scale
         val h = image.height * scale
         canvas.drawBitmap(image, null, RectF(box.centerX() - w / 2, box.centerY() - h / 2,
             box.centerX() + w / 2, box.centerY() + h / 2), paint)
-    }
-
-    private fun fill(canvas: Canvas, image: Bitmap, box: RectF, paint: Paint) {
-        val scale = maxOf(box.width() / image.width, box.height() / image.height)
-        val w = image.width * scale
-        val h = image.height * scale
-        canvas.save()
-        canvas.clipRect(box)
-        canvas.drawBitmap(image, null, RectF(box.centerX() - w / 2, box.centerY() - h / 2,
-            box.centerX() + w / 2, box.centerY() + h / 2), paint)
-        canvas.restore()
     }
 
     private fun image(context: Context, address: String, maxSide: Int, deadline: Long): Bitmap? {

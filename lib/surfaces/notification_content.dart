@@ -92,6 +92,17 @@ enum SurfaceChannel {
 
 enum SurfaceNotificationKind { payout, result, deadline, poll }
 
+/// The posters of tool/gen_notification_art.py, for what has no cover.
+enum NotificationPoster {
+  poll,
+  deadline,
+  won,
+  payout,
+  paid;
+
+  String get asset => 'assets/notifications/$name.png';
+}
+
 class SurfaceAction {
   const SurfaceAction({required this.id, required this.label, this.route});
 
@@ -112,8 +123,9 @@ class SurfaceNotification {
     required this.title,
     required this.body,
     required this.route,
+    required this.poster,
     this.subtext,
-    this.thumb,
+    this.cover,
     this.progress,
     this.progressMax = 0,
     this.ongoing = false,
@@ -131,8 +143,11 @@ class SurfaceNotification {
   final String route;
   final String? subtext;
 
-  /// The business (sample art slug) of the Android large icon.
-  final String? thumb;
+  /// What it shows when [cover] is null or cannot be read.
+  final NotificationPoster poster;
+
+  /// The business's photo: an asset path in the demo, a URL from the API.
+  final String? cover;
   final int? progress;
   final int progressMax;
   final bool ongoing;
@@ -202,6 +217,9 @@ SurfaceNotification? payoutNotification(
     route: notificationId == null
         ? DeepLinks.withdrawal(w.id)
         : DeepLinks.notification(notificationId),
+    poster: state.finished
+        ? NotificationPoster.paid
+        : NotificationPoster.payout,
     progress: state.stepNumber,
     progressMax: PayoutActivityState.stepCount,
     ongoing: !state.finished,
@@ -221,7 +239,8 @@ SurfaceNotification resultNotification(
   title: SurfaceCopy.youWon(naira(award.amountKobo)),
   body: SurfaceCopy.wasPicked(submission.title),
   route: DeepLinks.notification(notificationId),
-  thumb: brandOfBrief(brief).slug,
+  poster: NotificationPoster.won,
+  cover: brief.cover,
 );
 
 /// 347:16090 third banner: a draft on a brief that is closing.
@@ -239,7 +258,8 @@ SurfaceNotification? draftNotification(
     title: SurfaceCopy.draftWaiting(brief.businessName),
     body: SurfaceCopy.draftLeft(leftLong(left)),
     route: DeepLinks.notification(notificationId),
-    thumb: brandOfBrief(brief).slug,
+    poster: NotificationPoster.deadline,
+    cover: brief.cover,
     countdownTo: brief.deadline,
   );
 }
@@ -268,7 +288,8 @@ SurfaceNotification? closeReminderNotification(
     body: brief.title,
     subtext: SurfaceCopy.closingSoon,
     route: DeepLinks.brief(brief.id),
-    thumb: brandOfBrief(brief).slug,
+    poster: NotificationPoster.deadline,
+    cover: brief.cover,
     countdownTo: deadline,
   );
 }
@@ -285,7 +306,8 @@ SurfaceNotification? pollNotification(PollBusiness business) {
     title: SurfaceCopy.newPoll(business.name),
     body: '${open.first.question} ${SurfaceCopy.pollTakes}',
     route: route,
-    thumb: brandOf(business.name).slug,
+    poster: NotificationPoster.poll,
+    cover: open.first.imageUrl ?? business.cover,
     actions: [
       SurfaceAction(id: 'vote', label: SurfaceCopy.voteNow, route: route),
       const SurfaceAction(id: 'later', label: SurfaceCopy.remindMeLater),

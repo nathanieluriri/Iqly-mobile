@@ -63,6 +63,7 @@ flutter:
     - assets/brand/
     - assets/icons/
     - assets/illustrations/
+    - assets/notifications/
     - assets/samples/covers/
     - assets/samples/logos/
     - assets/samples/support/

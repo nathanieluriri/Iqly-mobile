@@ -31,6 +31,3 @@ IqSampleLogoBrand brandOf(String? businessName) {
 }
 
 IqSampleLogoBrand brandOfBrief(Brief brief) => brandOf(brief.businessName);
-
-IqSampleLogoBrand brandOfSlug(String slug) => IqSampleLogoBrand.values
-    .firstWhere((b) => b.slug == slug, orElse: () => IqSampleLogoBrand.private);

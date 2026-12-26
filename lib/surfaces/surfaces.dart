@@ -25,6 +25,7 @@ import '../data/repository.dart';
 import '../theme/theme.dart';
 import 'live_activity.dart';
 import 'notification_content.dart';
+import 'notification_picture.dart';
 import 'notification_sounds.dart';
 import 'shortcuts.dart';
 import 'surface_copy.dart';
@@ -234,11 +235,13 @@ class Surfaces {
     SurfacesBridge? bridge,
     FlutterLocalNotificationsPlugin? notifications,
     QuickActions? quickActions,
+    Future<String?> Function(SurfaceNotification note)? picture,
   }) : _bridge = bridge ?? SurfacesBridge(),
        _notifications = notifications ?? FlutterLocalNotificationsPlugin(),
        _quickActions = quickActions ?? const QuickActions(),
        _channelOn = channelOn ?? ((_) => true),
        _vibrate = vibrate ?? (() => IqHaptics.enabled),
+       _picture = picture ?? notificationPicture,
        _queue = SurfaceLaunchQueue(readyRoots: tabRoots);
 
   final GoRouter router;
@@ -247,6 +250,7 @@ class Surfaces {
   final FlutterLocalNotificationsPlugin _notifications;
   final QuickActions _quickActions;
   final bool Function(SurfaceChannel channel) _channelOn;
+  final Future<String?> Function(SurfaceNotification note) _picture;
 
   /// The Haptics switch: while it is off, notifications go to the quiet
   /// twin of their channel, which never vibrates.
@@ -458,13 +462,8 @@ class Surfaces {
     Duration? timeout,
   }) async {
     final countdownTo = note.countdownTo;
-    final thumb = note.thumb;
-    final largeIcon = thumb == null
-        ? null
-        : await renderThumb(
-            brandOfSlug(thumb),
-            radius: SurfaceThumb.notificationRadius,
-          );
+    final path = await _picture(note);
+    final picture = path == null ? null : FilePathAndroidBitmap(path);
     final channel = note.channel;
     final vibrate = _vibrate();
     return NotificationDetails(
@@ -479,8 +478,14 @@ class Surfaces {
         color: _accent,
         groupKey: note.group,
         subText: note.subtext,
-        styleInformation: BigTextStyleInformation(note.body),
-        largeIcon: largeIcon == null ? null : ByteArrayAndroidBitmap(largeIcon),
+        styleInformation: picture == null || note.ongoing
+            ? BigTextStyleInformation(note.body)
+            : BigPictureStyleInformation(
+                picture,
+                summaryText: note.body,
+                hideExpandedLargeIcon: true,
+              ),
+        largeIcon: picture,
         showProgress: note.progress != null,
         maxProgress: note.progressMax,
         progress: note.progress ?? 0,
@@ -515,6 +520,7 @@ class Surfaces {
         categoryIdentifier: note.actions.isEmpty ? null : _pollCategory,
         interruptionLevel: _interruption(note.kind),
         sound: channel.sound.iosFile,
+        attachments: [if (path != null) DarwinNotificationAttachment(path)],
         presentAlert: true,
         presentBanner: true,
         presentList: true,

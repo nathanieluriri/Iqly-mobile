@@ -7,7 +7,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../theme/theme.dart';
 import '../ui/sample_logo.dart';
 
-/// The brief thumbnail of the Medium widget and the Android large icon: the
+/// The brief thumbnail of the Medium widget: the
 /// cover, rounded, with the business logo in a ringed badge at its corner.
 /// RemoteViews and WidgetKit cannot draw the SVG logos, so the app paints
 /// the thumbnail once and hands over a PNG.
@@ -19,9 +19,8 @@ abstract final class SurfaceThumb {
   static const size = cover + overhang;
   static const scale = 3.0;
 
-  /// Exp/Widget rows round the cover at 12, Exp/AndroidNotification at 10.
+  /// Exp/Widget rows round the cover at 12.
   static const widgetRadius = 12.0;
-  static const notificationRadius = 10.0;
 }
 
 Future<Uint8List> renderThumb(
