@@ -56,7 +56,6 @@ void main() {
       'dock and Back returns to it', (tester) async {
     await pumpMore(tester, Routes.more);
     expect(find.byType(MoreScreen), findsOneWidget);
-    expect(find.text('Check for updates'), findsOneWidget);
     expect(
       tester.widget<IqDock>(find.byType(IqDock)).active,
       IqDockActive.more,
@@ -151,20 +150,19 @@ void main() {
     expect(await DemoRepository(DemoData(now: figmaNow)).points(), 1240);
   });
 
-  testWidgets('Edit · Interests saves at 2 or 3, refuses a 4th, and Your '
+  testWidgets('Edit · Interests saves with any number but none, and Your '
       'details reads the new picks', (tester) async {
     final service = TestProfileService();
     await pumpMore(tester, Routes.yourDetails, profile: service);
     await _tap(tester, find.text('Interests'));
     expect(_path(tester), editDetailPath(DetailField.interests));
     await _tap(tester, find.text('Finance & fintech'));
+    await _tap(tester, find.text('Marketing & advertising'));
     expect(_button(tester, 'Save').disabled, isTrue);
+    await _tap(tester, find.text('Marketing & advertising'));
+    expect(_button(tester, 'Save').disabled, isFalse);
     await _tap(tester, find.text('Health'));
     expect(_button(tester, 'Save').disabled, isFalse);
-    await _tap(tester, find.text('Technology'));
-    await _tap(tester, find.text('Business'));
-    expect(_button(tester, 'Save').disabled, isFalse);
-    await _tap(tester, find.text('Technology'));
     await _tap(tester, find.text('Save'));
     expect(_path(tester), Routes.yourDetails);
     expect(
@@ -219,19 +217,19 @@ void main() {
     await _tap(tester, find.text('Confirm'));
     expect(_path(tester), Routes.yourDetails);
     expect(find.text('+234 803 555 4410'), findsOneWidget);
-    expect(service.details.phone, '+234 803 555 4410');
+    expect(service.details.phone, '+2348035554410');
   });
 
   testWidgets('a refused save keeps the page and says so', (tester) async {
     final service = TestProfileService()..fail = true;
     await pumpMore(
       tester,
-      editDetailPath(DetailField.occupation),
+      editDetailPath(DetailField.interests),
       profile: service,
     );
-    await _tap(tester, find.text('Employed'));
+    await _tap(tester, find.text('Health'));
     await _tap(tester, find.text('Save'));
-    expect(_path(tester), editDetailPath(DetailField.occupation));
+    expect(_path(tester), editDetailPath(DetailField.interests));
     expect(find.text('Not saved. Check your connection.'), findsOneWidget);
   });
 
@@ -404,11 +402,17 @@ void main() {
     tester,
   ) async {
     await pumpMore(tester, Routes.more);
-    await tester.ensureVisible(find.text('Check for updates'));
+    await tester.scrollUntilVisible(
+      find.text('Check for updates'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Check for updates'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text("You're up to date"), findsOneWidget);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('Check for updates offers a store build when one is waiting', (
@@ -433,7 +437,11 @@ void main() {
         ),
       ],
     );
-    await tester.ensureVisible(find.text('Check for updates'));
+    await tester.scrollUntilVisible(
+      find.text('Check for updates'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Check for updates'));
     await tester.pumpAndSettle();

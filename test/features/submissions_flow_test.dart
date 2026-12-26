@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:iqly_mobile/features/discover/brief_detail_screen.dart';
 import 'package:iqly_mobile/features/outcomes/result_screen.dart';
 import 'package:iqly_mobile/features/submissions/my_submissions_screen.dart';
-import 'package:iqly_mobile/features/submit/pick_brief_screen.dart';
+import 'package:iqly_mobile/features/discover/home_screen.dart';
 import 'package:iqly_mobile/features/submissions/submission_detail_screen.dart';
 import 'package:iqly_mobile/features/wallet/wallet_screen.dart';
 import 'package:iqly_mobile/router.dart';
@@ -115,7 +115,7 @@ void main() {
     expect(repository.calls, 2);
   });
 
-  testWidgets('empty state opens Pick a brief (409:75)', (tester) async {
+  testWidgets('empty state opens Discover', (tester) async {
     await pumpApp(
       tester,
       Routes.submissions,
@@ -125,7 +125,7 @@ void main() {
     await _tap(tester, find.text('Browse briefs'));
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
-    expect(find.byType(PickBriefScreen), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.byType(MySubmissionsScreen), findsNothing);
   });
 }

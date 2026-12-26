@@ -18,6 +18,7 @@ import 'package:iqly_mobile/features/discover/discover_state.dart';
 import 'package:iqly_mobile/features/discover/home_screen.dart';
 import 'package:iqly_mobile/features/entry/landing_screen.dart';
 import 'package:iqly_mobile/features/onboarding/about_you_screen.dart';
+import 'package:iqly_mobile/features/onboarding/personal_details_screen.dart';
 import 'package:iqly_mobile/features/onboarding/onboarding_draft.dart';
 import 'package:iqly_mobile/features/profile/account_sync.dart';
 import 'package:iqly_mobile/features/profile/profile_state.dart';
@@ -104,7 +105,7 @@ void main() {
         accountApi(),
         prefs: liveSignedIn(device),
       );
-      expect(find.text('+2348012345678'), findsOneWidget);
+      expect(find.text('+234 801 234 5678'), findsOneWidget);
       expect(find.text('+234 801 111 1111'), findsNothing);
       expect(find.text('9 April 2001'), findsOneWidget);
     });
@@ -498,8 +499,16 @@ void main() {
     });
 
     testWidgets('first-run answers the API refuses as under 18 take first run '
-        'back to About you, which says why', (tester) async {
+        'back to Personal details, which says why', (tester) async {
       final api = accountApi({
+        'GET /me': (_) => answer(
+          meJson(
+            profile: profileJson(
+              dateOfBirth: null,
+              onboardingCompletedAt: null,
+            ),
+          ),
+        ),
         'POST /me/onboarding': (_) => refusal(403, 'UNDER_AGE'),
       });
       final (container, router) = await pumpLive(
@@ -528,12 +537,12 @@ void main() {
       final draft = container.read(onboardingDraftProvider);
       expect(draft.underAge, isTrue);
       expect(draft.profile.dateOfBirth, isNull);
-      expect(draft.lastStep, OnboardingStep.aboutYou);
+      expect(draft.lastStep, OnboardingStep.personalDetails);
       expect(draft.profile.occupation, 'student');
 
-      router.go(Routes.onboardingAboutYou);
+      router.go(Routes.onboardingPersonalDetails);
       await tester.pumpAndSettle();
-      expect(find.byType(AboutYouScreen), findsOneWidget);
+      expect(find.byType(PersonalDetailsScreen), findsOneWidget);
       expect(find.text(AboutYouScreen.underAge), findsOneWidget);
     });
   });
@@ -604,7 +613,7 @@ void main() {
       await syncFirstRun(container.read, unfinished);
       final item = (await store.outbox('u_1')).single;
       expect(item.kind, AccountWrite.onboarding.kind);
-      expect(item.payload['occupation'], 'employed');
+      expect(item.payload['occupations'], ['employed']);
       expect(container.read(sessionProvider).onboardingDone, isTrue);
     });
 

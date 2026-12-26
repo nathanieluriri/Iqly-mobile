@@ -6,11 +6,12 @@ import 'package:iqly_mobile/data/demo_data.dart';
 import 'package:iqly_mobile/data/repository.dart';
 import 'package:iqly_mobile/features/discover/discover_state.dart';
 import 'package:iqly_mobile/features/submissions/submission_widgets.dart';
+import 'package:iqly_mobile/features/discover/discover_widgets.dart';
 import 'package:iqly_mobile/router.dart';
-import 'package:iqly_mobile/ui/dock.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../golden/screens/app_harness.dart';
+import '../golden/screens/discover_harness.dart';
 
 /// The app's repository answers at the Figma prototype's pace, so each
 /// loading state shows as long as the prototype holds it.
@@ -42,11 +43,10 @@ void main() {
         DemoData(now: figmaNow),
         latency: DemoLatency.prototype,
       ),
+      overrides: shortDiscover(),
     );
     // LoadingGate: paper for 300 ms, then the skeletons until the data.
-    final skeletons = find.byWidgetPredicate(
-      (w) => w.runtimeType.toString() == '_SkeletonCard',
-    );
+    final skeletons = find.byType(BriefFeatureCardSkeleton);
     await _at(tester, start, 299);
     expect(skeletons, findsNothing);
     await _at(tester, start, 301);
@@ -88,25 +88,15 @@ void main() {
   });
 
   testWidgets('My submissions loading 1.2 s', (tester) async {
+    final tap = tester.binding.clock.now();
     await pumpApp(
       tester,
-      Routes.home,
+      Routes.submissions,
       repository: DemoRepository(
         DemoData(now: figmaNow),
         latency: DemoLatency.prototype,
       ),
     );
-    await tester.pump(const Duration(milliseconds: 1200));
-    await tester.pumpAndSettle();
-
-    final tap = tester.binding.clock.now();
-    await tester.tap(
-      find.descendant(
-        of: find.byType(IqDock),
-        matching: find.text('Submissions'),
-      ),
-    );
-    await tester.pump();
     expect(find.byType(SkeletonSubmissionCard), findsNothing);
     await _at(tester, tap, 301);
     expect(find.byType(SkeletonSubmissionCard), findsWidgets);

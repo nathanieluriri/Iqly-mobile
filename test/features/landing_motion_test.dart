@@ -84,6 +84,13 @@ double _drawingScale(WidgetTester tester) => tester
     .transform
     .storage[0];
 
+/// Taps the box with the keyboard just showing: the landing sets the
+/// providers aside only while it is up.
+Future<void> _focusBox(WidgetTester tester) async {
+  await tester.tap(find.byType(IqBoxField));
+  tester.view.viewInsets = const FakeViewPadding(bottom: 1);
+}
+
 /// The keyboard rises 336 over 20 frames, as the OS animates it.
 Future<List<Object>> _raiseKeyboard(
   WidgetTester tester, {
@@ -118,7 +125,7 @@ void main() {
           _rect(tester, _appleButton).top;
       expect(rest, closeTo(170, 0.5));
 
-      await tester.tap(find.byType(IqBoxField));
+      await _focusBox(tester);
       await tester.pump();
       await tester.pump(_ms * 45);
       expect(_opacity(tester, _apple), closeTo(1 - _ei(0.5), 0.02));
@@ -155,7 +162,7 @@ void main() {
       testWidgets('the box keeps its keyboard through the focus'
           '${reduced ? ' (reduced motion)' : ''}', (tester) async {
         await _pump(tester, reduced: reduced);
-        await tester.tap(find.byType(IqBoxField));
+        await _focusBox(tester);
         await tester.pump();
         final field = tester.state<EditableTextState>(
           find.byType(EditableText),
@@ -175,7 +182,7 @@ void main() {
       tester,
     ) async {
       await _pump(tester);
-      await tester.tap(find.byType(IqBoxField));
+      await _focusBox(tester);
       await tester.pump();
       await tester.pump(_ms * 400);
 
@@ -203,7 +210,7 @@ void main() {
       tester,
     ) async {
       await _pump(tester, reduced: true);
-      await tester.tap(find.byType(IqBoxField));
+      await _focusBox(tester);
       await tester.pump();
       expect(_apple, findsNothing);
       expect(_drawingScale(tester), closeTo(120 / 220, 0.001));

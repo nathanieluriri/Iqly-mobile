@@ -6,6 +6,7 @@ import 'package:iqly_mobile/data/outcomes_data.dart';
 import 'package:iqly_mobile/data/outcomes_service.dart';
 import 'package:iqly_mobile/data/repository.dart';
 import 'package:iqly_mobile/data/share_service.dart';
+import 'package:iqly_mobile/features/submissions/submission_viewer.dart';
 import 'package:iqly_mobile/features/discover/brief_detail_screen.dart';
 import 'package:iqly_mobile/features/discover/discover_state.dart';
 import 'package:iqly_mobile/features/discover/home_screen.dart';
@@ -22,6 +23,7 @@ import 'package:iqly_mobile/ui/icon.dart';
 import 'package:iqly_mobile/ui/leaderboard_row.dart';
 import 'package:iqly_mobile/ui/share_card.dart';
 import 'package:iqly_mobile/ui/skeleton.dart';
+import 'package:iqly_mobile/ui/pressable.dart';
 
 import '../golden/golden.dart';
 import '../golden/screens/app_harness.dart';
@@ -268,14 +270,14 @@ void main() {
       final semantics = tester.ensureSemantics();
       final platform = _platform(tester);
       final container = await pumpApp(tester, Routes.submissions);
-      await _tap(tester, find.text('Not selected'));
+      await _tap(tester, find.text('Rejected'));
       await _tap(tester, find.text('One counter for quick jobs'));
       expect(find.byType(NotSelectedView), findsOneWidget);
       expect(
         find.text('Harbour Microfinance · One counter for quick jobs'),
         findsOneWidget,
       );
-      expect(find.text('Not selected this time'), findsOneWidget);
+      expect(find.text('Rejected'), findsOneWidget);
       expect(find.text('Your answer'), findsNothing);
       expect(find.text('View your submission'), findsOneWidget);
       expect(find.textContaining('Split deposits under'), findsNothing);
@@ -336,16 +338,22 @@ void main() {
   );
 
   testWidgets(
-    'B13: View your submission on Not selected pushes Submission detail and '
-    'Back returns to the result',
+    'B13: View your submission on Not selected opens over the result and '
+    'closes back to it',
     (tester) async {
       await pumpApp(tester, Routes.submissions);
-      await _tap(tester, find.text('Not selected'));
+      await _tap(tester, find.text('Rejected'));
       await _tap(tester, find.text('One counter for quick jobs'));
       await _tap(tester, find.text('View your submission'));
-      expect(find.byType(SubmissionDetailScreen), findsOneWidget);
-      expect(find.byType(NotSelectedView), findsNothing);
-      await _tap(tester, find.bySemanticsLabel('Back'));
+      expect(find.byType(SubmissionViewer), findsOneWidget);
+      expect(find.byType(NotSelectedView), findsOneWidget);
+      await _tap(
+        tester,
+        find.byWidgetPredicate(
+          (w) => w is IqPressable && w.semanticLabel == 'Close',
+        ),
+      );
+      expect(find.byType(SubmissionViewer), findsNothing);
       expect(find.byType(NotSelectedView), findsOneWidget);
     },
   );

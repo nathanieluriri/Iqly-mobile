@@ -62,8 +62,11 @@ String groupNgDigits(String digits) {
 
 /// Typed text back to national digits: separators out, a leading zero that
 /// only stands for the trunk code out too, ten digits at most. A lone "0"
-/// stays so the keystroke is not swallowed.
+/// stays so the keystroke is not swallowed. A whole number pasted or filled
+/// in with its country code keeps its national digits.
 String ngDigitsOf(String text) {
+  final national = ngNationalDigits(text);
+  if (national.isNotEmpty) return national;
   final all = text.replaceAll(_nonDigits, '');
   final stripped = all.replaceFirst(RegExp(r'^0+(?=\d)'), '');
   return stripped.length > 10 ? stripped.substring(0, 10) : stripped;

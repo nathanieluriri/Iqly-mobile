@@ -7,8 +7,6 @@ import '../../core/session.dart';
 import '../../data/api_client.dart';
 import '../../data/kyc_service.dart';
 
-const kycRefreshTtl = Duration(minutes: 15);
-
 class KycController extends Notifier<KycState> {
   var _request = 0;
 
@@ -30,7 +28,7 @@ class KycController extends Notifier<KycState> {
     final now = ref.read(clockProvider)();
     if (!force &&
         state.fetchedAt != null &&
-        now.isBefore(state.fetchedAt!.add(kycRefreshTtl))) {
+        now.isBefore(state.fetchedAt!.add(DeadlineRules.kycRefresh))) {
       return state.status;
     }
     final request = ++_request;

@@ -74,24 +74,15 @@ void main() {
       expect(_banner(tester), isNull);
     });
 
-    testWidgets('a known email offers Sign in with it filled (480:19948)', (
+    testWidgets('a known email opens Sign in with it filled, no error', (
       tester,
     ) async {
       await bootApp(tester);
       await tester.enterText(find.byType(IqBoxField), 'adaeze@example.com');
       await tester.pumpAndSettle();
       await _tapText(tester, 'Continue');
-      expect(find.byType(LandingScreen), findsOneWidget);
-      expect(_banner(tester), EntryCopy.emailRegistered);
-
-      await tester.tap(
-        find.descendant(
-          of: find.byType(IqBanner),
-          matching: find.text('Sign in'),
-        ),
-      );
-      await tester.pumpAndSettle();
       expect(find.byType(SignInScreen), findsOneWidget);
+      expect(_banner(tester), isNull);
       expect(find.text('adaeze@example.com'), findsOneWidget);
     });
 

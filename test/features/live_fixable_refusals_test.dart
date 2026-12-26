@@ -9,6 +9,7 @@ import 'package:iqly_mobile/data/repository.dart';
 import 'package:iqly_mobile/data/submit_data.dart';
 import 'package:iqly_mobile/data/submit_service.dart';
 import 'package:iqly_mobile/data/token_store.dart';
+import 'package:iqly_mobile/features/submit/submit_screen.dart';
 import 'package:iqly_mobile/features/profile/edit_detail_screen.dart';
 import 'package:iqly_mobile/features/profile/your_details_screen.dart';
 import 'package:iqly_mobile/features/settings/restore_account_screen.dart';
@@ -108,7 +109,7 @@ void main() {
   group('withdraw', () {
     for (final (status, code, born, shows) in [
       (409, 'PROFILE_INCOMPLETE', null, 'Pick a date'),
-      (403, 'UNDER_AGE', '2010-01-01', 'You must be 18 or over to be paid.'),
+      (403, 'UNDER_AGE', '2010-01-01', 'You must be 18 or older to join iQLY.'),
     ]) {
       testWidgets('$code opens Date of birth; Back returns to the sheet', (
         tester,
@@ -201,8 +202,13 @@ void main() {
       );
       await tester.pageBack();
       await tester.pumpAndSettle();
+      expect(find.byType(SubmitScreen), findsOneWidget);
       expect(
         find.text('Couldn’t send. Your draft is saved on this phone.'),
+        findsNothing,
+      );
+      expect(
+        find.text('A free IMEI and theft check on every phone.'),
         findsOneWidget,
       );
     });

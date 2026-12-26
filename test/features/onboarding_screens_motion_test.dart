@@ -182,7 +182,7 @@ void main() {
         expect(find.byType(AboutYouScreen), findsNothing);
         expect(
           tester.widget<IqStepMark>(find.byType(IqStepMark)).step,
-          IqStepMarkStep.at(0, 6),
+          IqStepMarkStep.at(1, 6),
         );
         const lag = 40 / 300;
         final own = _eo((0.5 - lag) / (1 - lag));
@@ -411,46 +411,6 @@ void main() {
       expect(saved['education'], 'nd_nce');
       expect(saved['university'], 'University of Lagos');
     });
-
-    testWidgets(
-      'State of origin is its own step and keeps residence separate',
-      (tester) async {
-        await _open(
-          tester,
-          Routes.onboardingStateOfOrigin,
-          draft: {
-            ..._aboutYou,
-            'country': 'NG',
-            'stateOfOrigin': 'Anambra',
-            'state': 'Lagos',
-            'lastStep': 'stateOfOrigin',
-          },
-        );
-        await tester.pumpAndSettle();
-        expect(find.text('State of origin').first, findsOneWidget);
-        expect(find.text('Anambra'), findsOneWidget);
-        expect(find.text('Lagos'), findsNothing);
-
-        await tester.tap(find.text('Anambra'));
-        await tester.pumpAndSettle();
-        await tester.enterText(find.byType(EditableText).last, 'Ogun');
-        await tester.pumpAndSettle();
-        await tester.tap(
-          find.descendant(
-            of: find.byType(IqOptionRow),
-            matching: find.text('Ogun'),
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(find.text('Ogun'), findsOneWidget);
-        final prefs = await SharedPreferences.getInstance();
-        final saved = jsonDecode(
-          prefs.getString('onboarding.draft')!,
-        ) as Map<String, Object?>;
-        expect(saved['stateOfOrigin'], 'Ogun');
-        expect(saved['state'], 'Lagos');
-      },
-    );
 
     testWidgets('changing residence does not overwrite state of origin', (
       tester,

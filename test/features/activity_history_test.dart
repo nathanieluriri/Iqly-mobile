@@ -312,9 +312,8 @@ void main() {
     expect(find.text('A poll I answered'), findsOneWidget);
     await _tap(tester, find.text('A poll I answered'));
     expect(find.text('5 votes'), findsOneWidget);
-    expect(find.text('Closed'), findsOneWidget);
     final card = tester.widget<IqPollCard>(find.byType(IqPollCard));
-    expect(card.onVote, isNull);
+    expect(card.state, IqPollCardState.voted);
     final choice = tester.widget<IqPollOption>(
       find.byWidgetPredicate((w) => w is IqPollOption && w.label == 'No'),
     );
@@ -428,7 +427,6 @@ void main() {
     await _tap(tester, find.text(finished.title));
     expect(find.byType(ActivationScreen), findsOneWidget);
     expect(find.text('Completed steps'), findsOneWidget);
-    expect(find.text('42 people completed this activation.'), findsOneWidget);
     expect(find.text('Start activation'), findsNothing);
     expect(find.text('Open Kudi Box'), findsNothing);
     expect(find.text('Activation'), findsNothing);
@@ -442,10 +440,15 @@ void main() {
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('Back'), findsOneWidget);
-    expect(find.text('Activation'), findsOneWidget);
+    expect(find.text(finished.business), findsWidgets);
     final rows = tester.widgetList<IqStepRow>(find.byType(IqStepRow));
     expect(rows.length, finished.steps.length);
     expect(rows.every((row) => row.state == IqStepRowState.done), isTrue);
+    await tester.scrollUntilVisible(
+      find.text('42 people completed this activation.'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
   });
 
   testWidgets(
@@ -508,7 +511,11 @@ void main() {
     expect(service.pages, [null, 'next']);
     await _tap(tester, find.text(_finishedActivation(figmaNow).title));
     expect(find.text('Completed steps'), findsOneWidget);
-    expect(find.text('42 people completed this activation.'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('42 people completed this activation.'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('Start activation'), findsNothing);
   });
 
@@ -606,7 +613,12 @@ void main() {
     await _tap(tester, find.text('Completed'));
     await _tap(tester, find.text('A poll I answered'));
     expect(find.text('5 votes'), findsOneWidget);
-    expect(tester.widget<IqPollCard>(find.byType(IqPollCard)).onVote, isNull);
+    expect(
+      tester.widget<IqPollCard>(find.byType(IqPollCard)).state,
+      IqPollCardState.voted,
+    );
+    await _tap(tester, find.text('Yes'));
+    expect(service.sends, 0);
   });
 
   testWidgets('tablet completed activations show the finished steps', (

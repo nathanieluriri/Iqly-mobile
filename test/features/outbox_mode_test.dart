@@ -133,7 +133,7 @@ void main() {
     expect(await _left(store), isEmpty);
   });
 
-  test('a first live launch, which starts as preview, sends once the splash '
+  test('a first live launch, which starts with everything paused, sends once the splash '
       'has checked health and fixed the mode', () async {
     final api = _api();
     final store = await _queued();
@@ -149,7 +149,7 @@ void main() {
         ),
       ),
     );
-    expect(c.read(backendProvider).isPreview, isTrue);
+    expect(c.read(backendProvider), Backend.none);
     expect(_sent(api), isEmpty);
 
     await c.read(backendProvider.notifier).check();

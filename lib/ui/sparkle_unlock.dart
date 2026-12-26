@@ -16,7 +16,7 @@ class IqSparkleUnlock extends StatefulWidget {
   const IqSparkleUnlock({super.key});
 
   /// Matches SPARKLE_UNLOCK_MS on web: a beat, not a scene.
-  static const Duration duration = Duration(milliseconds: 800);
+  static const Duration duration = IqDurations.sparkle;
 
   /// Stable key so a widget test can find the overlay without depending on
   /// its label text.

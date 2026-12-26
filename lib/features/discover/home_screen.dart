@@ -610,7 +610,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         if (data == null)
           ..._emptySlivers(_failed(), standing: standing)
         else if (_emptyFeed(data) case final empty?)
-          ..._emptySlivers(empty, standing: standing, pageEmpty: true)
+          ..._emptySlivers(
+            empty,
+            standing: standing,
+            pageEmpty: !ref.read(discoverFiltersProvider).narrowed,
+          )
         else
           SliverList.list(
             key: const ValueKey('feed'),
@@ -777,7 +781,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 for (final business in shownPolls)
                   QuickPollTile(
                     business: business,
-                    onTap: () => context.open(discoverPollOf(business.id)),
+                    onTap: () => context.open(
+                      discoverPollOf(
+                        business.id,
+                        pollId: business.polls.single.id,
+                      ),
+                    ),
                   ),
               ]),
             ),

@@ -6,38 +6,28 @@ import 'package:iqly_mobile/features/onboarding/onboarding_flow.dart';
 import 'package:iqly_mobile/features/profile/your_details_screen.dart';
 
 void main() {
-  test('state of origin is separate from residence in both flows', () {
+  test('neither flow asks for a state of origin', () {
     const profile = OnboardingProfile(occupations: ['student']);
     for (final flow in [OnboardingFlow.byOccupation, OnboardingFlow.classic]) {
       final steps = flow.path(profile);
-      final country = steps.indexOf(OnboardingStep.country);
-      expect(steps[country + 1], OnboardingStep.stateOfOrigin);
-      expect(steps[country + 2], OnboardingStep.whereYouLive);
+      expect(steps, isNot(contains(OnboardingStep.stateOfOrigin)));
       expect(
-        flow.previous(OnboardingStep.whereYouLive, profile),
-        OnboardingStep.stateOfOrigin,
+        steps[steps.indexOf(OnboardingStep.country) + 1],
+        OnboardingStep.whereYouLive,
       );
       expect(
-        flow.previous(OnboardingStep.stateOfOrigin, profile),
+        flow.previous(OnboardingStep.whereYouLive, profile),
         OnboardingStep.country,
       );
     }
-  });
-
-  test('state of origin must be answered', () {
     expect(
-      OnboardingFlow.answered(
-        OnboardingStep.stateOfOrigin,
-        const OnboardingProfile(),
-      ),
-      isFalse,
+      missingProfileQuestions(const OnboardingProfile())
+          .map((question) => question.key),
+      isNot(contains('stateOfOrigin')),
     );
     expect(
-      OnboardingFlow.answered(
-        OnboardingStep.stateOfOrigin,
-        const OnboardingProfile(stateOfOrigin: 'Anambra'),
-      ),
-      isTrue,
+      detailShown(DetailField.stateOfOrigin, const OnboardingProfile()),
+      isFalse,
     );
   });
 
@@ -85,35 +75,6 @@ void main() {
     expect(educationLabel('no_formal'), 'No formal education');
     expect(educationLabel('primary'), 'Primary education');
     expect(educationLabel('jss_bsce'), 'JSS / BSCE');
-  });
-
-  test('profile completion asks for state of origin', () {
-    expect(
-      missingProfileQuestions(const OnboardingProfile())
-          .map((question) => question.key),
-      contains('stateOfOrigin'),
-    );
-    expect(
-      missingProfileQuestions(const OnboardingProfile(stateOfOrigin: 'Anambra'))
-          .map((question) => question.key),
-      isNot(contains('stateOfOrigin')),
-    );
-  });
-
-  test('profile details has a distinct state of origin row', () {
-    expect(DetailField.of('state-of-origin'), DetailField.stateOfOrigin);
-    expect(
-      detailValue(
-        DetailField.stateOfOrigin,
-        null,
-        const OnboardingProfile(stateOfOrigin: 'Anambra'),
-      ),
-      'Anambra',
-    );
-    expect(
-      detailShown(DetailField.stateOfOrigin, const OnboardingProfile()),
-      isTrue,
-    );
   });
 
   test('profile always offers education and every student university', () {

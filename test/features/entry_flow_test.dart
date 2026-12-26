@@ -48,7 +48,7 @@ void main() {
 
     await tester.enterText(find.byType(IqBoxField), 'tolu@example.com');
     await tester.pumpAndSettle();
-    expect(find.text('Continue with Apple'), findsNothing);
+    expect(find.text('Continue'), findsOneWidget);
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     expect(find.byType(YourNameScreen), findsOneWidget);
@@ -82,21 +82,18 @@ void main() {
     await _typeInto(tester, 0, DemoAuthService.code);
     await tester.pumpAndSettle();
     expect(find.byType(WelcomeScreen), findsOneWidget);
-    expect(find.text('Three quick steps, Tolu'), findsOneWidget);
+    expect(find.text('A few quick questions, Tolu'), findsOneWidget);
     expect(c.read(sessionProvider).signedIn, isTrue);
     expect(c.read(sessionProvider).onboardingDone, isFalse);
     expect(c.read(sessionProvider).firstName, 'Tolu');
   });
 
-  testWidgets('a known email signs in from the banner, through a password '
+  testWidgets('a known email goes straight to Sign in, and through a password '
       'reset', (tester) async {
     final c = await _boot(tester);
     await tester.enterText(find.byType(IqBoxField), 'adaeze@example.com');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
-    expect(find.byType(LandingScreen), findsOneWidget);
-    await tester.tap(find.text('Sign in'));
     await tester.pumpAndSettle();
     expect(find.byType(SignInScreen), findsOneWidget);
     expect(find.text('adaeze@example.com'), findsOneWidget);
@@ -134,7 +131,7 @@ void main() {
     await tester.tap(find.byType(IqProviderButton).first);
     await tester.pumpAndSettle();
     expect(find.byType(WelcomeScreen), findsOneWidget);
-    expect(find.text('Three quick steps, Adaeze'), findsOneWidget);
+    expect(find.text('A few quick questions, Adaeze'), findsOneWidget);
     expect(c.read(sessionProvider).firstName, 'Adaeze');
     expect(c.read(sessionProvider).name, DemoData.user.name);
   });

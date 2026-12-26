@@ -8,7 +8,6 @@ const _aboutYou = OnboardingStep.aboutYou;
 const _study = OnboardingStep.whereYouStudied;
 const _work = OnboardingStep.yourWork;
 const _country = OnboardingStep.country;
-const _origin = OnboardingStep.stateOfOrigin;
 const _live = OnboardingStep.whereYouLive;
 const _like = OnboardingStep.whatYouLike;
 
@@ -47,7 +46,6 @@ void main() {
         OnboardingStep.education,
         _study,
         _country,
-        _origin,
         _live,
         OnboardingStep.city,
         _like,
@@ -80,7 +78,6 @@ void main() {
           OnboardingStep.education,
           ...entry.value,
           _country,
-          _origin,
           _live,
           OnboardingStep.city,
           _like,
@@ -97,7 +94,6 @@ void main() {
         OnboardingStep.personalDetails,
         OnboardingStep.education,
         _country,
-        _origin,
         _live,
         OnboardingStep.city,
         _like,
@@ -107,8 +103,7 @@ void main() {
     });
 
     test('Back walks the same path', () {
-      expect(flow.previous(_live, _as('student')), _origin);
-      expect(flow.previous(_origin, _as('student')), _country);
+      expect(flow.previous(_live, _as('student')), _country);
       expect(flow.previous(_aboutYou, _as('student')), _gender);
       expect(flow.previous(_gender, _as('student')), isNull);
     });
@@ -171,8 +166,8 @@ void main() {
     });
   });
 
-  test('the classic order puts origin before residence, asks every student '
-      'where they studied after where they live, and keeps no sector', () {
+  test('the classic order asks every student where they studied after where '
+      'they live, and keeps no sector', () {
     final flow = OnboardingFlow.classic;
     expect(flow.path(_as('student')), [
       _gender,
@@ -180,7 +175,6 @@ void main() {
       OnboardingStep.personalDetails,
       OnboardingStep.education,
       _country,
-      _origin,
       _live,
       OnboardingStep.city,
       _study,
@@ -194,7 +188,6 @@ void main() {
       OnboardingStep.personalDetails,
       OnboardingStep.education,
       _country,
-      _origin,
       _live,
       OnboardingStep.city,
       _work,
@@ -211,7 +204,6 @@ void main() {
       OnboardingStep.personalDetails,
       OnboardingStep.education,
       _country,
-      _origin,
       _live,
       OnboardingStep.city,
       _like,

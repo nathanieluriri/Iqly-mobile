@@ -10,6 +10,7 @@ import 'package:iqly_mobile/features/onboarding/done_screen.dart';
 import 'package:iqly_mobile/features/onboarding/gender_screen.dart';
 import 'package:iqly_mobile/features/onboarding/onboarding_draft.dart';
 import 'package:iqly_mobile/features/onboarding/onboarding_questions.dart';
+import 'package:iqly_mobile/features/onboarding/personal_details_screen.dart';
 import 'package:iqly_mobile/features/onboarding/resume_screen.dart';
 import 'package:iqly_mobile/features/onboarding/state_of_origin_screen.dart';
 import 'package:iqly_mobile/features/onboarding/welcome_screen.dart';
@@ -66,14 +67,14 @@ void main() {
     );
   });
 
-  testWidgets('480:20079 Step 1 under 18', (tester) async {
+  testWidgets('480:20079 Personal details under 18', (tester) async {
     final prefs = await onboardingPrefs(
       draft: {...sampleAboutYou, 'dateOfBirth': '2010-03-12T00:00:00.000'},
     );
     await expectGolden(
       tester,
-      'onboarding_about_you_under_18',
-      onboardingFrame(prefs, const AboutYouScreen()),
+      'onboarding_personal_details_under_18',
+      onboardingFrame(prefs, const PersonalDetailsScreen()),
     );
   });
 
@@ -124,7 +125,7 @@ void main() {
       draft: {
         ...sampleAboutYou,
         'occupation': 'employed',
-        'sector': 'finance',
+        'workSector': 'finance',
         'lastStep': 'yourWork',
       },
     );
@@ -140,8 +141,7 @@ void main() {
       draft: {
         ...sampleAboutYou,
         'occupation': 'entrepreneur',
-        'sector': 'other',
-        'otherSector': 'Event planning',
+        'businessSector': 'other',
         'lastStep': 'yourWork',
       },
     );

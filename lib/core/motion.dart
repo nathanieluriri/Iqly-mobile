@@ -129,6 +129,9 @@ abstract final class IqDurations {
   /// PullIndicator Done before the row collapses.
   static const doneHold = Duration(milliseconds: 800);
 
+  /// The burst when an answer unlocks a follow-up poll question.
+  static const sparkle = Duration(milliseconds: 800);
+
   /// The update offer waits for Home to arrive.
   static const tipWait = Duration(milliseconds: 600);
 

@@ -457,7 +457,8 @@ void main() {
         expect(
           closedHeld(stepRewards: [50000, 50000, 50000])
               .phaseAt(_now.toLocal()),
-          ActivationPhase.confirming,
+          ActivationPhase.expired,
+          reason: 'per_step holds its pay until the run is finished',
         );
         expect(
           closedHeld(stepRewards: [0, 75000, 75000]).phaseAt(_now.toLocal()),

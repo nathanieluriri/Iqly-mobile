@@ -88,10 +88,6 @@ Future<void> _write(WidgetTester tester, String answer) async {
 void main() {
   setUpAll(loadAppFonts);
 
-  testWidgets('pick a brief (409:75)', (tester) async {
-    await _golden(tester, 'pick_a_brief', location: Routes.pickBrief);
-  });
-
   testWidgets('answer too short (34:24)', (tester) async {
     await _golden(
       tester,
