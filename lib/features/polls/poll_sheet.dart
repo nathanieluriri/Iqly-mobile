@@ -26,7 +26,7 @@ import '../../ui/top_bar.dart';
 import '../discover/business_art.dart';
 import '../discover/discover_routes.dart';
 import '../settings/restore_account_screen.dart' show showClosingAccount;
-import 'latest_poll_vote.dart';
+import 'poll_locks.dart';
 import 'polls_state.dart';
 import '../shell/tablet_sheet.dart' show TabletClose;
 
@@ -35,9 +35,10 @@ import '../shell/tablet_sheet.dart' show TabletClose;
 /// the Quick polls page, behind Flags.polls, its top 52 under the status
 /// bar. Exp/BrandHeader (Centered) says how long the polls take; once every
 /// question is answered the title turns to "You’re done" and the header
-/// says the answers went in. A pick shows at once while the vote goes in;
-/// a vote that does not go in clears the pick, with the error haptic and
-/// banner. Dragging the sheet up opens the same polls as a page (345:15957).
+/// says the answers went in. A pick stays on the phone and can move until
+/// Next or Done saves it; a saved answer is final. One that does not go in
+/// keeps the pick, with the error haptic and banner. Dragging the sheet up
+/// opens the same polls as a page (345:15957).
 class PollSheet extends ConsumerWidget {
   const PollSheet({
     super.key,
@@ -235,122 +236,72 @@ class _Polls extends ConsumerStatefulWidget {
 }
 
 class _PollsState extends ConsumerState<_Polls> {
-  final _picks = <String, int>{};
   String? _failed;
   bool _looked = false;
 
-  /// The question on screen while the polls are walked one at a time.
-  ({String poll, int question})? _at;
+  /// The answer picked on the question on screen, not saved yet.
+  ({String poll, int question, int choice})? _pick;
 
-  /// The 800 ms beat that plays the moment a pick unlocks a hidden
-  /// follow-up: the SparkleUnlock shows, the walk waits, and then the
-  /// revealed question takes the current slot. Not user-skippable.
+  /// The question kept on screen while its answer goes in and, when that
+  /// answer unlocks a hidden follow-up, while the Sparkle Unlock plays.
+  ({String poll, int question})? _held;
   bool _celebrating = false;
 
-  static String _key(Poll poll, int question) => '${poll.id}#$question';
+  bool get _sending => _held != null && !_celebrating;
 
-  /// The walk's picks by poll and question, sent together with Done
-  /// (contract 14.1: the API takes a poll's answers at once).
-  final _held = <String, Map<int, int>>{};
-  bool _sending = false;
+  static String _key(String poll, int question) => '$poll#$question';
 
-  /// [poll] with the walk's picks on it, nothing counted.
+  /// [poll] with the answers locked on this phone on it, nothing counted.
   Poll _view(Poll poll) {
     if (poll.voted) return poll;
     var view = poll;
-    for (final MapEntry(key: q, value: choice)
-        in (_held[poll.id] ?? const {}).entries) {
+    final locked = ref.read(pollLocksProvider)[poll.id] ?? const {};
+    for (final MapEntry(key: q, value: choice) in locked.entries) {
+      if (q >= view.questions.length || view.questions[q].answered) continue;
+      if (choice >= view.questions[q].choices.length) continue;
       view = view.withPick(choice, question: q);
     }
     return view;
   }
 
-  final _queues = <String, LatestPollVote>{};
-  int? _wanted;
-
-  LatestPollVote _queueFor(Poll poll) {
-    return _queues[poll.id] ??= LatestPollVote((choice) {
-      return ref
-          .read(pollsProvider.notifier)
-          .vote(
-            poll.id,
-            choice,
-            apply: () => _wanted == null || _wanted == choice,
-          );
-    });
-  }
-
-  Future<void> _vote(Poll poll, int choice) async {
-    if (poll.chosen == choice && poll.voted) return;
-    _wanted = choice;
-    ref.read(pollsProvider.notifier).show(poll.withChange(choice));
-    setState(() {
-      _picks[_key(poll, 0)] = choice;
-      _failed = null;
-    });
-    final outcome = await _queueFor(poll).enqueue(choice);
-    if (!mounted) return;
-    if (_wanted == choice) {
-      setState(() => _picks.remove(_key(poll, 0)));
-      await _counted(outcome);
-    }
-  }
-
-  /// Records a walk pick on the held answers, and when the pick just
-  /// unlocked a hidden follow-up, plays the Sparkle Unlock and moves the
-  /// walk onto the revealed question. Under reduced motion the wait
-  /// collapses so the reveal happens at once.
-  void _pick(Poll poll, int question, int choice) {
+  /// Next or Done: saves the pick for good. The API takes the first answer
+  /// alone and a finished poll whole, but not a set with a gap, so an
+  /// answer between the two is locked on the phone and goes with the last.
+  Future<void> _save(Poll poll, int question, int choice) async {
+    if (_held != null) return;
     final before = _view(poll);
     final after = before.withPick(choice, question: question);
-    final justUnlocked = before.unlockedBranchIn(after);
-    setState(() => (_held[poll.id] ??= {})[question] = choice);
-    if (justUnlocked) _celebrate(poll.id, question);
-  }
-
-  void _celebrate(String pollId, int fromQuestion) {
-    setState(() => _celebrating = true);
-    final reduced = MediaQuery.disableAnimationsOf(context);
-    final wait = reduced ? Duration.zero : IqSparkleUnlock.duration;
-    Future<void>.delayed(wait, () {
-      if (!mounted) return;
-      final business = widget.business;
-      // Recompute the walk now that the branch is open so we can jump onto
-      // the newly revealed question.
-      final steps = <({String pollId, int q})>[
-        if (business != null)
-          for (final p in business.polls)
-            for (final q in _view(p).walkQuestions) (pollId: p.id, q: q),
-      ];
-      final current = steps.indexWhere(
-        (s) => s.pollId == pollId && s.q == fromQuestion,
-      );
-      final nextIdx = current >= 0 && current + 1 < steps.length
-          ? current + 1
-          : null;
-      setState(() {
-        _celebrating = false;
-        if (nextIdx != null) {
-          _at = (poll: steps[nextIdx].pollId, question: steps[nextIdx].q);
-        }
-      });
+    setState(() {
+      _held = (poll: poll.id, question: question);
+      _failed = null;
     });
-  }
-
-  /// Done: each poll's answers go together; the results show once in.
-  Future<void> _sendWalk(PollBusiness business) async {
-    if (_sending) return;
-    setState(() => _sending = true);
-    var outcome = VoteOutcome.counted;
-    for (final poll in business.polls) {
-      if (poll.voted) continue;
-      outcome = await ref
-          .read(pollsProvider.notifier)
-          .answer(poll.id, _view(poll).answers);
-      if (outcome != VoteOutcome.counted) break;
+    final polls = ref.read(pollsProvider.notifier);
+    final locks = ref.read(pollLocksProvider.notifier);
+    final VoteOutcome outcome;
+    if (after.voted) {
+      outcome = await polls.answer(poll.id, after.answers);
+      if (outcome == VoteOutcome.counted) locks.forget(poll.id);
+    } else if (question == 0) {
+      outcome = await polls.vote(poll.id, choice);
+    } else {
+      locks.lock(poll.id, question, choice);
+      outcome = VoteOutcome.counted;
     }
     if (!mounted) return;
-    setState(() => _sending = false);
+    if (outcome == VoteOutcome.counted) {
+      _pick = null;
+      if (before.unlockedBranchIn(after)) {
+        setState(() => _celebrating = true);
+        if (!MediaQuery.disableAnimationsOf(context)) {
+          await Future<void>.delayed(IqSparkleUnlock.duration);
+          if (!mounted) return;
+        }
+      }
+    }
+    setState(() {
+      _held = null;
+      _celebrating = false;
+    });
     await _counted(outcome);
   }
 
@@ -365,14 +316,7 @@ class _PollsState extends ConsumerState<_Polls> {
         VoteOutcome.refused || VoteOutcome.closing => 'Couldn’t send.',
       };
     });
-    if (outcome == VoteOutcome.counted) {
-      final poll = widget.business?.polls.firstOrNull;
-      final note = poll?.remainingChangeNote;
-      if (note != null && mounted) {
-        IqToast.show(context, note);
-      }
-      return;
-    }
+    if (outcome == VoteOutcome.counted) return;
     if (outcome == VoteOutcome.closed || outcome == VoteOutcome.recorded) {
       if (mounted) {
         IqToast.show(
@@ -400,8 +344,14 @@ class _PollsState extends ConsumerState<_Polls> {
     });
   }
 
+  /// One question at a time under the business (1600:33055 to 1600:33991),
+  /// each saved before the next, then every result (1600:34175). A hidden
+  /// follow-up is never hinted at: it joins the count only once the saved
+  /// answers ask it, and the button reads Next only when the pick on screen
+  /// leads to another question.
   @override
   Widget build(BuildContext context) {
+    ref.watch(pollLocksProvider);
     final business = widget.business;
     final now = ref.watch(clockProvider)();
     final leading = widget.layout == IqBrandHeaderLayout.leading;
@@ -418,31 +368,147 @@ class _PollsState extends ConsumerState<_Polls> {
             child: child,
           )
         : child;
-    if (business.stepped && !widget.done) {
-      return _stepper(business, now, inset);
-    }
-    return SingleChildScrollView(
-      padding: widget.padding,
+    final steps = [
+      for (final poll in business.polls)
+        for (final q in _view(poll).walkQuestions)
+          (poll: _view(poll), saved: poll, q: q),
+    ];
+    final held = _held;
+    final at = held == null
+        ? steps.indexWhere(
+            (s) => !s.poll.questions[s.q].answered && !s.poll.closedAt(now),
+          )
+        : steps.indexWhere(
+            (s) => s.poll.id == held.poll && s.q == held.question,
+          );
+    final step = at < 0 ? null : steps[at];
+    final branch = step?.poll.questions[step.q].showIf;
+    final because = branch == null
+        ? null
+        : step!.poll.questions[branch.question];
+    final pick = _pick;
+    final choice =
+        step != null && pick?.poll == step.poll.id && pick?.question == step.q
+        ? pick!.choice
+        : null;
+    final compact = widget.compact;
+    final scroll = SingleChildScrollView(
+      padding: step == null
+          ? widget.padding
+          : widget.padding.copyWith(bottom: IqSpace.s4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           inset(_FailedVote(title: _failed)),
           _header(
             business,
-            widget.done ? pollDoneDetail(business) : openPollNote,
+            widget.done && step == null
+                ? pollDoneDetail(business)
+                : openPollNote,
           ),
           SizedBox(height: leading ? IqSpace.s4 : IqSpace.s3),
-          for (final (i, card) in [
-            for (final poll in business.polls)
-              for (var q = 0; q < poll.questions.length; q++)
-                if (q == 0 || (poll.asks(q) && poll.questions[q].answered))
-                  _card(poll, now, question: q),
-          ].indexed) ...[
-            if (i > 0) const SizedBox(height: IqSpace.s3),
-            inset(card),
+          if (step != null && steps.length > 1) ...[
+            inset(
+              Text(
+                pollStepLabel(at: at, count: steps.length),
+                style: IqText.label.copyWith(color: IqColors.fg2),
+              ),
+            ),
+            const SizedBox(height: IqSpace.s2),
+            inset(IqStepMark(step: IqStepMarkStep.at(at, steps.length))),
+            const SizedBox(height: IqSpace.s3),
           ],
+          if (because?.chosen case final picked?) ...[
+            inset(
+              Text(
+                'Because you picked ${because!.choices[picked]}',
+                style: IqText.small.copyWith(color: IqColors.fg2),
+              ),
+            ),
+            const SizedBox(height: IqSpace.s3),
+          ],
+          if (step != null)
+            KeyedSubtree(
+              key: ValueKey(_key(step.poll.id, step.q)),
+              child: inset(
+                Stack(
+                  children: [
+                    _askCard(step.saved, step.q, now, choice),
+                    if (_celebrating)
+                      const Positioned.fill(child: IqSparkleUnlock()),
+                  ],
+                ),
+              ),
+            )
+          else
+            for (final (i, card) in [
+              for (final s in steps)
+                if (s.q == 0 || s.poll.questions[s.q].answered) s,
+            ].indexed) ...[
+              if (i > 0) const SizedBox(height: IqSpace.s3),
+              KeyedSubtree(
+                key: ValueKey(_key(card.poll.id, card.q)),
+                child: inset(
+                  Stack(children: [_resultCard(card.poll, card.q, now)]),
+                ),
+              ),
+            ],
         ],
       ),
+    );
+    final button = step == null || choice == null
+        ? null
+        : IqButton(
+            label: _leadsOn(steps, step.poll, step.q, choice, now)
+                ? 'Next'
+                : 'Done',
+            showIcon: false,
+            width: compact ? 200 : double.infinity,
+            disabled: _celebrating,
+            loading: _sending,
+            onTap: () => _save(step.saved, step.q, choice),
+          );
+    return Column(
+      mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (compact) Flexible(child: scroll) else Expanded(child: scroll),
+        _Slot(
+          child: button == null
+              ? null
+              : Padding(
+                  key: const ValueKey('save'),
+                  padding: compact
+                      ? const EdgeInsets.all(IqSpace.s4)
+                      : EdgeInsets.fromLTRB(
+                          IqSpace.s4,
+                          IqSpace.s2,
+                          IqSpace.s4,
+                          IqSpace.s2 + widget.bottomInset,
+                        ),
+                  child: compact
+                      ? Align(alignment: Alignment.centerRight, child: button)
+                      : button,
+                ),
+        ),
+      ],
+    );
+  }
+
+  /// Whether another question follows once [choice] answers [question].
+  bool _leadsOn(
+    List<({Poll poll, Poll saved, int q})> steps,
+    Poll poll,
+    int question,
+    int choice,
+    DateTime now,
+  ) {
+    if (!poll.withPick(choice, question: question).voted) return true;
+    return steps.any(
+      (s) =>
+          s.poll.id != poll.id &&
+          !s.poll.questions[s.q].answered &&
+          !s.poll.closedAt(now),
     );
   }
 
@@ -480,233 +546,51 @@ class _PollsState extends ConsumerState<_Polls> {
     );
   }
 
-  Widget _card(Poll poll, DateTime now, {int question = 0, Poll? walking}) {
-    final asked = poll.questions[question];
-    final closed = poll.closedAt(now);
+  static String _timeLeft(Poll poll, DateTime now) => poll.closedAt(now)
+      ? ''
+      : '${pollTimeLeft(timeLeft(poll.closesAt, now)!)} left';
+
+  static List<IqPollCardOption> _options(PollQuestion asked) {
     final shares = asked.shares;
-    if (walking != null && !poll.voted) {
-      return IqPollCard(
-        key: ValueKey(_key(poll, question)),
-        question: asked.question,
-        state: closed ? IqPollCardState.closed : IqPollCardState.open,
-        options: [
-          for (final (i, choice) in asked.choices.indexed)
-            IqPollCardOption(choice, shares[i] / 100),
-        ],
-        votes: asked.total,
-        timeLeft: closed
-            ? ''
-            : '${pollTimeLeft(timeLeft(poll.closesAt, now)!)} left',
-        chosen: 0,
-        selected: walking.questions[question].chosen,
-        hint: 'Pick one',
-        onVote: closed || _sending || _celebrating
-            ? null
-            : (choice) => _pick(poll, question, choice),
-      );
-    }
-    final changeable = poll.changeableAt(now);
-    final voting = (!asked.answered || changeable) && !closed;
+    return [
+      for (final (i, choice) in asked.choices.indexed)
+        IqPollCardOption(choice, shares[i] / 100),
+    ];
+  }
+
+  Widget _askCard(Poll poll, int question, DateTime now, int? choice) {
+    final asked = poll.questions[question];
     return IqPollCard(
-      key: ValueKey(_key(poll, question)),
       question: asked.question,
-      state: asked.answered
-          ? IqPollCardState.voted
-          : closed
-          ? IqPollCardState.closed
-          : IqPollCardState.open,
-      options: [
-        for (final (i, choice) in asked.choices.indexed)
-          IqPollCardOption(choice, shares[i] / 100),
-      ],
+      options: _options(asked),
       votes: asked.total,
-      timeLeft: closed
-          ? ''
-          : '${pollTimeLeft(timeLeft(poll.closesAt, now)!)} left',
-      chosen: asked.chosen ?? 0,
-      selected: _picks[_key(poll, question)],
+      timeLeft: _timeLeft(poll, now),
+      selected: choice,
       hint: 'Pick one',
-      onVote: !voting
-          ? (choice) {
-              if (closed) {
-                IqToast.show(context, 'No longer accepting responses');
-              } else {
-                IqToast.show(
-                  context,
-                  'Your response has already been recorded.',
-                  kind: IqToastKind.error,
-                );
-              }
-            }
-          : question == 0
-          ? (choice) => _vote(poll, choice)
-          : null,
+      onVote: _held != null
+          ? null
+          : (choice) => setState(() {
+              _pick = (poll: poll.id, question: question, choice: choice);
+              _failed = null;
+            }),
     );
   }
 
-  /// B2 · Polls · 3 questions (1600:33055 to 1600:33991): one question at a
-  /// time under the business, which question it is and the step mark over
-  /// it, and why a branched question is asked. Next question waits for the
-  /// vote; Back returns to the question before (a skipped one is passed
-  /// over, and counts as done on the mark); the last question's Done shows
-  /// every result (1600:34175). A hidden follow-up joins the walk only once
-  /// an answer unlocks its branch, and the pick that unlocked it is then
-  /// locked: Back disappears so the answer that revealed the new question
-  /// cannot be taken back.
-  Widget _stepper(
-    PollBusiness business,
-    DateTime now,
-    Widget Function(Widget) inset,
-  ) {
-    final steps = [
-      for (final poll in business.polls)
-        for (final q in _view(poll).walkQuestions)
-          (poll: _view(poll), sent: poll, q: q),
-    ];
-    bool skipped(int i) => steps[i].poll.skips(steps[i].q);
-    bool open(int i) =>
-        !steps[i].poll.questions[steps[i].q].answered && !skipped(i);
-    var at = _at == null
-        ? -1
-        : steps.indexWhere(
-            (s) => s.poll.id == _at!.poll && s.q == _at!.question,
-          );
-    if (at < 0) {
-      at =
-          [for (var i = 0; i < steps.length; i++) i].where(open).firstOrNull ??
-          0;
-      // The walk holds this question until Next or Back moves it.
-      _at = (poll: steps[at].poll.id, question: steps[at].q);
-    }
-    final step = steps[at];
-    final asked = step.poll.questions[step.q];
-    int? find(Iterable<int> order) =>
-        order.where((i) => !skipped(i)).firstOrNull;
-    final next = find([for (var i = at + 1; i < steps.length; i++) i]);
-    // Once the current poll has unlocked a branch, the answers that did it
-    // are final: hide Back even if a previous step is still there.
-    final branchLocked = step.poll.hasUnlockedBranch;
-    final back = branchLocked
-        ? null
-        : find([for (var i = at - 1; i >= 0; i--) i]);
-    final branch = asked.showIf;
-    final picked = branch == null
-        ? null
-        : step.poll.questions[branch.question].chosen;
-    final because = branch == null || picked == null
-        ? null
-        : 'Because you picked '
-              '${step.poll.questions[branch.question].choices[picked]}';
-    void go(int i) =>
-        setState(() => _at = (poll: steps[i].poll.id, question: steps[i].q));
-    final leading = widget.layout == IqBrandHeaderLayout.leading;
-    final ready = asked.answered || step.poll.closedAt(now);
-    final nextButton = IqButton(
-      label: next == null ? 'Done' : 'Next question',
-      showIcon: false,
-      width: double.infinity,
-      disabled: !ready || _celebrating,
-      loading: next == null && _sending,
-      onTap: () => next == null ? _sendWalk(business) : go(next),
-    );
-    final scroll = SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        widget.padding.left,
-        widget.padding.top,
-        widget.padding.right,
-        IqSpace.s2,
+  Widget _resultCard(Poll poll, int question, DateTime now) {
+    final asked = poll.questions[question];
+    return IqPollCard(
+      question: asked.question,
+      state: asked.answered ? IqPollCardState.voted : IqPollCardState.closed,
+      options: _options(asked),
+      votes: asked.total,
+      timeLeft: _timeLeft(poll, now),
+      chosen: asked.chosen ?? 0,
+      onVote: (_) => IqToast.show(
+        context,
+        asked.answered
+            ? 'Your response has already been recorded.'
+            : 'No longer accepting responses',
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          inset(_FailedVote(title: _failed)),
-          _header(business, openPollNote),
-          SizedBox(height: leading ? IqSpace.s4 : IqSpace.s3),
-          inset(
-            Text(
-              pollStepLabel(
-                at: at,
-                count: steps.length,
-                last: next == null,
-                skipped: [for (var i = 0; i < at; i++) i].any(skipped),
-              ),
-              style: IqText.label.copyWith(color: IqColors.fg2),
-            ),
-          ),
-          const SizedBox(height: IqSpace.s2),
-          inset(IqStepMark(step: IqStepMarkStep.at(at, steps.length))),
-          if (because != null) ...[
-            const SizedBox(height: IqSpace.s3),
-            inset(
-              Text(because, style: IqText.small.copyWith(color: IqColors.fg2)),
-            ),
-          ],
-          const SizedBox(height: IqSpace.s3),
-          inset(
-            Stack(
-              children: [
-                _card(step.sent, now, question: step.q, walking: step.poll),
-                if (_celebrating)
-                  const Positioned.fill(child: IqSparkleUnlock()),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-    final compact = widget.compact;
-    return Column(
-      mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (compact) Flexible(child: scroll) else Expanded(child: scroll),
-        if (compact)
-          const SizedBox(height: 1, child: ColoredBox(color: IqColors.line)),
-        Padding(
-          padding: compact
-              ? const EdgeInsets.all(IqSpace.s4)
-              : EdgeInsets.fromLTRB(
-                  IqSpace.s4,
-                  IqSpace.s2,
-                  IqSpace.s4,
-                  IqSpace.s2 + widget.bottomInset,
-                ),
-          child: compact
-              ? Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    if (back != null) ...[
-                      IqButton(
-                        label: 'Back',
-                        kind: IqButtonKind.ghost,
-                        showIcon: false,
-                        width: 120,
-                        onTap: () => go(back),
-                      ),
-                      const SizedBox(width: IqSpace.s3),
-                    ],
-                    SizedBox(width: 200, child: nextButton),
-                  ],
-                )
-              : back == null
-              ? nextButton
-              : Row(
-                  children: [
-                    Expanded(
-                      child: IqButton(
-                        label: 'Back',
-                        kind: IqButtonKind.secondary,
-                        showIcon: false,
-                        width: double.infinity,
-                        onTap: () => go(back),
-                      ),
-                    ),
-                    const SizedBox(width: IqSpace.s3),
-                    Expanded(child: nextButton),
-                  ],
-                ),
-        ),
-      ],
     );
   }
 }
@@ -722,9 +606,30 @@ class _FailedVote extends StatelessWidget {
   final String? title;
 
   @override
+  Widget build(BuildContext context) => _Slot(
+    child: title == null
+        ? null
+        : Padding(
+            key: ValueKey(title),
+            padding: const EdgeInsets.only(bottom: IqSpace.s3),
+            child: IqBanner(
+              kind: IqBannerKind.error,
+              title: title!,
+              showAction: false,
+            ),
+          ),
+  );
+}
+
+/// Opens as its [child] comes and closes as it goes; nothing while null.
+class _Slot extends StatelessWidget {
+  const _Slot({required this.child});
+
+  final Widget? child;
+
+  @override
   Widget build(BuildContext context) {
     final reduced = MediaQuery.disableAnimationsOf(context);
-    final title = this.title;
     return AnimatedSwitcher(
       duration: motion(context, IqDurations.mark, fade: true),
       reverseDuration: motion(context, IqDurations.ink, fade: true),
@@ -737,17 +642,8 @@ class _FailedVote extends StatelessWidget {
               alignment: Alignment.topCenter,
               child: FadeTransition(opacity: animation, child: child),
             ),
-      child: title != null
-          ? Padding(
-              key: ValueKey(title),
-              padding: const EdgeInsets.only(bottom: IqSpace.s3),
-              child: IqBanner(
-                kind: IqBannerKind.error,
-                title: title,
-                showAction: false,
-              ),
-            )
-          : const SizedBox(key: ValueKey(false), width: double.infinity),
+      child:
+          child ?? const SizedBox(key: ValueKey(false), width: double.infinity),
     );
   }
 }

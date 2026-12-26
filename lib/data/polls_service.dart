@@ -44,8 +44,8 @@ abstract class PollsService {
   /// answers with the poll as it stands after it, so the shares include it.
   Future<Poll> vote(String pollId, int choice);
 
-  /// Answers every question [pollId] asks at once, its first included,
-  /// and answers with the poll and its results (contract 14.1).
+  /// Answers every question [pollId] asks at once, its first included even
+  /// when [vote] saved it already, and answers with the poll and its results (contract 14.1).
   Future<Poll> answer(String pollId, List<PollAnswer> answers);
 }
 
@@ -100,12 +100,13 @@ class DemoPollsService implements PollsService {
     for (final business in _businesses) {
       for (final poll in business.polls) {
         if (poll.id != pollId) continue;
-        if (poll.closedAt(_clock()) || !poll.changeableAt(_clock())) {
+        if (poll.closedAt(_clock()) || poll.voted) {
           return poll;
         }
         var counted = poll;
         for (final (:question, :choice) in answers) {
-          if (question < counted.questions.length) {
+          if (question < counted.questions.length &&
+              !counted.questions[question].answered) {
             counted = counted.withVote(choice, question: question);
           }
         }
@@ -304,8 +305,6 @@ Poll? pollFromJson(Object? json, {bool questions = false}) {
     closed: json['closed'] == true,
     followUps: followUps,
     completed: json['answered'] is bool ? json['answered'] as bool : null,
-    changes: apiInt(json['changes']) ?? 0,
-    canChange: json['canChange'] is bool ? json['canChange'] as bool : null,
     imageUrl: apiText(json['imageUrl']),
   );
 }

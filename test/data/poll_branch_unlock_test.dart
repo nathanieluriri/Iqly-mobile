@@ -3,7 +3,8 @@ import 'package:iqly_mobile/data/polls_data.dart';
 
 /// A two-question poll where picking choice 0 on the first unlocks the
 /// second (branch). Same shape as Orchid Foods' flavour + ginger pair.
-Poll _flavoured({int? first, int? second}) => Poll(
+Poll _flavoured({int? first, int? second, bool? completed}) => Poll(
+  completed: completed,
   id: 'flavour',
   question: 'Do you snack at work?',
   choices: const ['Yes', 'No'],
@@ -55,6 +56,13 @@ void main() {
       final after = before.withPick(1);
       expect(before.unlockedBranchIn(after), isFalse);
     });
+  });
+
+  test('picks finish a poll the API still calls unanswered', () {
+    final poll = _flavoured(completed: false);
+    expect(poll.withPick(1).voted, isTrue);
+    expect(poll.withPick(0).voted, isFalse);
+    expect(poll.withPick(0).withPick(2, question: 1).voted, isTrue);
   });
 
   group('the walk', () {

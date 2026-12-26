@@ -1,6 +1,9 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:iqly_mobile/data/polls_data.dart';
 import 'package:iqly_mobile/features/discover/home_screen.dart';
+import 'package:iqly_mobile/features/polls/poll_locks.dart';
 import 'package:iqly_mobile/features/polls/poll_sheet.dart';
 import 'package:iqly_mobile/features/polls/polls_routes.dart';
 import 'package:iqly_mobile/features/polls/polls_screen.dart';
@@ -46,6 +49,14 @@ const _size = 'Which can size should the first run use?';
 const _books = 'Where do you buy your course books?';
 const _kiosk = 'When should a kiosk open in the morning?';
 
+Poll _poll(ProviderContainer container, [String business = 'orchid-foods']) =>
+    container
+        .read(pollsProvider)
+        .value!
+        .firstWhere((b) => b.id == business)
+        .polls
+        .first;
+
 void main() {
   testWidgets('B2: See all, Orchid Foods, three questions one at a time, '
       'done, back to Discover', (tester) async {
@@ -80,35 +91,38 @@ void main() {
     expect(find.text(_size), findsNothing);
     expect(_card(tester, _flavour).state, IqPollCardState.open);
 
-    // The pick commits and the SparkleUnlock celebration plays in place;
-    // under the harness's reduced-motion setting the wait collapses, so by
-    // the time the tap settles the walk has already advanced onto the
-    // revealed follow-up and the flavour card is off screen. The pick is
-    // still visible in the follow-up's "Because you picked" line.
+    expect(find.text('Next'), findsNothing);
+    expect(find.text('Done'), findsNothing);
+
+    // A pick can move until Next saves it, and nothing says another
+    // question is hiding.
+    await _tap(tester, find.text('Tiger nut'));
     await _tap(tester, find.text('Zobo and ginger'));
-    expect(haptics, [_light, _light, _select]);
-    expect(find.text('214 votes'), findsNothing);
-    await tester.pumpAndSettle();
+    expect(haptics, [_light, _light, _select, _select]);
+    expect(_card(tester, _flavour).selected, 0);
+    expect(find.text('QUESTION 1 OF 2'), findsOneWidget);
+    expect(_poll(container).chosen, isNull);
+
+    await _tap(tester, find.text('Next'));
+    expect(_poll(container).chosen, 0);
     expect(find.text('QUESTION 2 OF 3'), findsOneWidget);
     expect(find.text('Because you picked Zobo and ginger'), findsOneWidget);
-    // The answer that unlocked the branch is final: Back is gone.
+    expect(
+      find.byWidgetPredicate((w) => w is IqPollCard && w.question == _flavour),
+      findsNothing,
+    );
     expect(find.text('Back'), findsNothing);
+    expect(find.text('Next'), findsNothing);
 
     await _tap(tester, find.text('A little'));
-    await _tap(tester, find.text('Next question'));
+    await _tap(tester, find.text('Next'));
     expect(find.text('QUESTION 3 OF 3'), findsOneWidget);
 
     await _tap(tester, find.text('1 litre bottle'));
-    expect(find.text('Quick polls'), findsWidgets);
-    expect(
-      container
-          .read(pollsProvider)
-          .value!
-          .firstWhere((b) => b.id == 'orchid-foods')
-          .allAnswered,
-      isFalse,
-    );
+    expect(find.text('Next'), findsNothing);
+    expect(_poll(container).voted, isFalse);
     await _tap(tester, find.text('Done'));
+    expect(find.text('Done'), findsNothing);
     expect(find.text('214 votes'), findsOneWidget);
     expect(find.text('45%'), findsOneWidget);
     expect(find.text('96 votes'), findsOneWidget);
@@ -121,14 +135,8 @@ void main() {
     expect(find.text('You’re done'), findsOneWidget);
     expect(find.text('45% chose the same as you.'), findsOneWidget);
     expect(find.text('Pick one'), findsNothing);
-    expect(
-      container
-          .read(pollsProvider)
-          .value!
-          .firstWhere((b) => b.id == 'orchid-foods')
-          .allAnswered,
-      isTrue,
-    );
+    expect(_poll(container).voted, isTrue);
+    expect(container.read(pollLocksProvider), isEmpty);
 
     await _tap(tester, _labelled('Close'));
     expect(find.byType(PollSheet), findsNothing);
@@ -147,46 +155,45 @@ void main() {
   testWidgets('B2: Tiger nut leaves the ginger branch hidden', (tester) async {
     await pumpApp(tester, pollsOf('orchid-foods'), overrides: pollsLane());
     await _tap(tester, find.text('Tiger nut'));
-    // Tiger nut is not the branch's unlocking choice, so no celebration and
-    // the walk stays at two visible questions.
     expect(find.text('QUESTION 1 OF 2'), findsOneWidget);
-    await _tap(tester, find.text('Next question'));
+    await _tap(tester, find.text('Next'));
     expect(find.text('QUESTION 2 OF 2'), findsOneWidget);
     expect(find.text('How much ginger should it have?'), findsNothing);
     expect(find.text(_size), findsOneWidget);
     await _tap(tester, find.text('50cl can'));
     await _tap(tester, find.text('Done'));
-    expect(find.text('45% chose the same as you.'), findsOneWidget);
+    expect(find.text('34% chose the same as you.'), findsOneWidget);
     await _tap(tester, _labelled('Close'));
   });
 
-  testWidgets(
-    'B2: the Zobo pick shows the Sparkle Unlock overlay for the beat',
-    (tester) async {
-      // Full motion path: the celebration plays in place while Next stays
-      // disabled, and the walk only advances once the 800 ms window is done.
-      await pumpApp(
-        tester,
-        pollsOf('orchid-foods'),
-        overrides: pollsLane(),
-        reducedMotion: false,
-      );
-      await tester.ensureVisible(find.text('Zobo and ginger'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Zobo and ginger'));
-      await tester.pump();
-      expect(find.byKey(IqSparkleUnlock.overlayKey), findsOneWidget);
-      // The walk is held mid-celebration: the revealed follow-up is not on
-      // screen yet even though the burst overlay covers the current card.
-      expect(find.text('Because you picked Zobo and ginger'), findsNothing);
+  testWidgets('B2: saving the Zobo pick shows the Sparkle Unlock overlay', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      pollsOf('orchid-foods'),
+      overrides: pollsLane(),
+      reducedMotion: false,
+    );
+    await tester.ensureVisible(find.text('Zobo and ginger'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Zobo and ginger'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(IqSparkleUnlock.overlayKey), findsNothing);
+    await tester.tap(find.text('Next'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(IqSparkleUnlock.overlayKey), findsOneWidget);
+    // The walk is held mid-celebration: the revealed follow-up is not on
+    // screen yet even though the burst overlay covers the current card.
+    expect(find.text('Because you picked Zobo and ginger'), findsNothing);
 
-      await tester.pump(IqSparkleUnlock.duration);
-      await tester.pumpAndSettle();
-      expect(find.byKey(IqSparkleUnlock.overlayKey), findsNothing);
-      expect(find.text('Because you picked Zobo and ginger'), findsOneWidget);
-      expect(find.text('Back'), findsNothing);
-    },
-  );
+    await tester.pump(IqSparkleUnlock.duration);
+    await tester.pumpAndSettle();
+    expect(find.byKey(IqSparkleUnlock.overlayKey), findsNothing);
+    expect(find.text('Because you picked Zobo and ginger'), findsOneWidget);
+    expect(find.text('Back'), findsNothing);
+  });
 
   testWidgets('B2: a Discover tile raises its business over Discover', (
     tester,
@@ -220,8 +227,7 @@ void main() {
     expect(find.byType(PollSheet), findsNothing);
     expect(find.byType(PollPage), findsOneWidget);
     await _tap(tester, find.text('Zobo and ginger'));
-    // The pick auto-advances onto the revealed follow-up, so the flavour
-    // card is off screen; the follow-up's copy proves the pick landed.
+    await _tap(tester, find.text('Next'));
     expect(find.text('Because you picked Zobo and ginger'), findsOneWidget);
   });
 
@@ -347,10 +353,12 @@ void main() {
     expect(_tile(tester, _kiosk).onTap, isNotNull);
     await _tap(tester, find.text(_kiosk));
     expect(find.text('176 votes'), findsOneWidget);
-    expect(find.text('Closed'), findsOneWidget);
+    expect(find.textContaining(' left'), findsNothing);
   });
 
-  testWidgets('B2: a vote that does not count clears the pick', (tester) async {
+  testWidgets('B2: an answer that does not save keeps the pick', (
+    tester,
+  ) async {
     final haptics = recordHaptics(tester);
     await pumpApp(
       tester,
@@ -358,27 +366,69 @@ void main() {
       overrides: pollsLane(polls: FailingPollsService()),
     );
     await _tap(tester, find.text(_books));
+    expect(find.textContaining('QUESTION'), findsNothing);
     await _tap(tester, find.text('WhatsApp sellers'));
-    expect(haptics, [_light, _select, _error]);
+    expect(find.text('Couldn’t send. Check your connection.'), findsNothing);
+    await _tap(tester, find.text('Done'));
+    expect(haptics.last, _error);
     expect(find.text('Couldn’t send. Check your connection.'), findsOneWidget);
     expect(_card(tester, _books).state, IqPollCardState.open);
-    expect(find.text('Quick polls'), findsWidgets);
+    expect(_card(tester, _books).selected, 1);
+    expect(_card(tester, _books).onVote, isNotNull);
+    expect(find.text('Done'), findsOneWidget);
   });
 
-  testWidgets('B2: the pick holds while the vote goes in', (tester) async {
+  testWidgets('B2: the pick holds while the answer goes in, then is final', (
+    tester,
+  ) async {
     final polls = HeldPollsService();
-    await pumpApp(tester, Routes.polls, overrides: pollsLane(polls: polls));
+    final container = await pumpApp(
+      tester,
+      Routes.polls,
+      overrides: pollsLane(polls: polls),
+    );
     await _tap(tester, find.text(_books));
     await _tap(tester, find.text('Online'));
-    final card = _card(tester, _books);
-    expect(card.state, IqPollCardState.open);
-    expect(card.selected, 2);
-    expect(card.onVote, isNull);
+    expect(_card(tester, _books).onVote, isNotNull);
+    await tester.tap(find.text('Done'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(_card(tester, _books).selected, 2);
+    expect(_card(tester, _books).onVote, isNull);
 
     polls.release();
     await tester.pumpAndSettle();
     expect(_card(tester, _books).state, IqPollCardState.voted);
     expect(find.text('98 votes'), findsOneWidget);
     expect(find.text('You’re done'), findsOneWidget);
+    expect(find.text('Done'), findsNothing);
+
+    await _tap(tester, find.text('Campus bookshop'));
+    expect(_poll(container, 'unibooks').chosen, 2);
+    expect(find.text('98 votes'), findsOneWidget);
+  });
+
+  testWidgets('B2: reopened part way, the poll picks up at the next question '
+      'with the answers before it locked', (tester) async {
+    final container = await pumpApp(
+      tester,
+      Routes.polls,
+      overrides: pollsLane(),
+    );
+    await _tap(tester, find.text(_flavour));
+    await _tap(tester, find.text('Zobo and ginger'));
+    await _tap(tester, find.text('Next'));
+    await _tap(tester, find.text('Medium'));
+    await _tap(tester, find.text('Next'));
+    await _tap(tester, _labelled('Close'));
+    expect(container.read(pollLocksProvider), {
+      'p1': {1: 1},
+    });
+    container.invalidate(pollLocksProvider);
+
+    await _tap(tester, find.text(_flavour));
+    expect(find.text('QUESTION 3 OF 3'), findsOneWidget);
+    await _tap(tester, find.text('50cl can'));
+    await _tap(tester, find.text('Done'));
+    expect([for (final q in _poll(container).questions) q.chosen], [0, 1, 1]);
   });
 }

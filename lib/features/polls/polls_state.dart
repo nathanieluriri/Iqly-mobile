@@ -24,7 +24,7 @@ enum VoteOutcome {
   /// The poll is closed, so it takes no more answers.
   closed,
 
-  /// The person has used every change.
+  /// The API keeps the answer it already has.
   recorded,
 }
 
@@ -62,29 +62,15 @@ class PollsNotifier extends AsyncNotifier<List<PollBusiness>> {
     } catch (_) {}
   }
 
-  /// Instantly shows [poll] on the card, before the API answers.
-  void show(Poll poll) => _put(poll);
+  /// Saves [choice] on [pollId]'s first question alone.
+  Future<VoteOutcome> vote(String pollId, int choice) =>
+      _counting(pollId, ref.read(pollsServiceProvider).vote(pollId, choice));
 
-  /// Votes [choice] on [pollId]'s one question.
-  Future<VoteOutcome> vote(
-    String pollId,
-    int choice, {
-    bool Function()? apply,
-  }) => _counting(
-    pollId,
-    ref.read(pollsServiceProvider).vote(pollId, choice),
-    apply: apply,
-  );
-
-  /// Sends the walk's [answers] to [pollId] together (contract 14.1).
+  /// Sends every one of [pollId]'s [answers] together (contract 14.1).
   Future<VoteOutcome> answer(String pollId, List<PollAnswer> answers) =>
       _counting(pollId, ref.read(pollsServiceProvider).answer(pollId, answers));
 
-  Future<VoteOutcome> _counting(
-    String pollId,
-    Future<Poll> sent, {
-    bool Function()? apply,
-  }) async {
+  Future<VoteOutcome> _counting(String pollId, Future<Poll> sent) async {
     final scope = ref.read(accountScopeProvider);
     final Poll poll;
     try {
@@ -100,7 +86,7 @@ class PollsNotifier extends AsyncNotifier<List<PollBusiness>> {
       return VoteOutcome.offline;
     }
     if (!ref.mounted || !scope.open) return VoteOutcome.offline;
-    if (apply == null || apply()) _put(poll);
+    _put(poll);
     ref.invalidate(pollHistoryProvider);
     republishSurfaces(ref).ignore();
     return VoteOutcome.counted;
@@ -194,9 +180,7 @@ List<PollBusiness> pollTiles(
 }) => [
   for (final business in businesses)
     for (final poll in business.polls)
-      if (completed
-          ? poll.voted && !poll.changeableAt(now)
-          : poll.changeableAt(now))
+      if (completed ? poll.voted : !poll.voted && !poll.closedAt(now))
         business.only(poll),
 ];
 
@@ -353,12 +337,6 @@ bool pollClosingSoon(Poll poll, DateTime now) {
 bool pollsClosed(PollBusiness business, DateTime now) =>
     business.polls.every((p) => p.closedAt(now));
 
-/// "QUESTION 2 OF 3", or "LAST QUESTION" once a branch skipped one so the
-/// count would mislead.
-String pollStepLabel({
-  required int at,
-  required int count,
-  required bool last,
-  required bool skipped,
-}) => (last && skipped ? 'Last question' : 'Question ${at + 1} of $count')
-    .toUpperCase();
+/// "QUESTION 2 OF 3".
+String pollStepLabel({required int at, required int count}) =>
+    'QUESTION ${at + 1} OF $count';
