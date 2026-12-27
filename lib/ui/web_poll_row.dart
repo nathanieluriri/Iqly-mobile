@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../theme/theme.dart';
 import 'button.dart';
 import 'cover_with_logo.dart';
+import 'biz_ledger_header.dart';
 import 'icon.dart';
 import 'pressable.dart';
 
@@ -36,6 +37,7 @@ class IqWebPollRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final gap = ledgerGap(context);
     final open = status == IqWebPollRowStatus.open;
     return IqPressable(
       onTap: onTap,
@@ -43,10 +45,7 @@ class IqWebPollRow extends StatelessWidget {
       semanticLabel: '$business, $question',
       builder: (context, pressed) => Container(
         color: pressed ? IqColors.secondary : IqColors.card,
-        padding: const EdgeInsets.symmetric(
-          horizontal: IqSpace.s6,
-          vertical: IqSpace.s4,
-        ),
+        padding: EdgeInsets.symmetric(horizontal: gap, vertical: IqSpace.s4),
         child: Row(
           children: [
             CoverWithLogo(
@@ -58,7 +57,7 @@ class IqWebPollRow extends StatelessWidget {
               logoSize: 28,
               logoInset: 2,
             ),
-            const SizedBox(width: IqSpace.s6),
+            SizedBox(width: gap),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -82,7 +81,7 @@ class IqWebPollRow extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: IqSpace.s6),
+            SizedBox(width: gap),
             const IqIcon(IqIcons.timer, size: 14, color: IqColors.brand),
             const SizedBox(width: IqSpace.s1p5),
             SizedBox(
@@ -92,7 +91,7 @@ class IqWebPollRow extends StatelessWidget {
                 style: IqWebText.bodySmall.copyWith(color: IqColors.fg),
               ),
             ),
-            const SizedBox(width: IqSpace.s6),
+            SizedBox(width: gap),
             SizedBox(
               width: 120,
               child: open

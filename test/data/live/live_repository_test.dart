@@ -348,6 +348,90 @@ Future<void> main() async {
       expect(api.to('/challenges/browse'), isEmpty);
     });
 
+    group('challenge rankings', () {
+      final live = Backend.of({
+        ...LiveFeature.leaderboard.closure,
+        LiveFeature.briefs,
+      });
+      List<Map<String, Object?>> winners(String first) => [
+        {'rank': 1, 'contributorName': first, 'amount': 6000000},
+        {'rank': 2, 'contributorName': null, 'amount': 2000000},
+      ];
+
+      test('come from /leaderboard/challenges', () async {
+        api.data('GET', '/leaderboard/challenges', [
+          {
+            'id': 'c1',
+            'title': 'Name a drink',
+            'businessName': null,
+            'logoUrl': null,
+            'winners': 2,
+            'top': [
+              {'rank': 1, 'name': 'Ngozi E.', 'amount': 6000000},
+            ],
+            'you': {'rank': 2, 'amount': 2000000},
+          },
+        ]);
+        final board = (await repository(mode: live).challengeBoards()).single;
+        expect((board.id, board.winners, board.yourRank), ('c1', 2, 2));
+        expect(board.top.single.name, 'Ngozi E.');
+        expect(api.to('/challenges'), isEmpty);
+      });
+
+      test('an API without them: each closed brief with winners, the last to '
+          'close first', () async {
+        api
+          ..on(
+            'GET',
+            '/leaderboard/challenges',
+            (_) => refused(404, 'NOT_FOUND'),
+          )
+          ..data('GET', '/challenges', {
+            'items': [
+              for (final (id, day) in [
+                ('old', 1),
+                ('undecided', 2),
+                ('new', 3),
+              ])
+                {
+                  'id': id,
+                  'title': id,
+                  'status': 'closed',
+                  'deadline': '2026-07-0${day}T09:00:00Z',
+                },
+            ],
+          })
+          ..data('GET', '/challenges/old/leaderboard', winners('Tunde F.'))
+          ..data('GET', '/challenges/undecided/leaderboard', const <Object>[])
+          ..data('GET', '/challenges/new/leaderboard', winners('Ngozi E.'));
+        final boards = await repository(mode: live).challengeBoards();
+        expect([for (final b in boards) b.id], ['new', 'old']);
+        expect(
+          [for (final w in boards.first.top) w.name],
+          ['Ngozi E.', 'Anonymous'],
+        );
+      });
+
+      test('all time is null while the API answers only the month', () async {
+        api.data('GET', '/leaderboard', {
+          'month': '2026-10',
+          'contributors': 0,
+          'entries': const <Object>[],
+        });
+        expect(await repository(mode: live).allTimeLeaderboard(), isNull);
+        api.data('GET', '/leaderboard', {
+          'period': 'all',
+          'month': '2026-10',
+          'contributors': 3,
+          'entries': const <Object>[],
+        });
+        expect(
+          (await repository(mode: live).allTimeLeaderboard())?.contributors,
+          3,
+        );
+      });
+    });
+
     test('activations stay preview; points and the board without the '
         'leaderboard, the bell and the user are never the demo\'s', () async {
       final repo = repository(name: 'Ada Obi');

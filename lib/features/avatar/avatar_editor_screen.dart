@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
@@ -147,21 +148,23 @@ class _AvatarEditorState extends ConsumerState<AvatarEditorScreen>
   Widget _controls() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          for (final tab in AvatarTab.values)
-            IqAvatarPartTab(
-              icon: tab.icon,
-              width: 44,
-              height: 44,
-              semanticLabel: tab.label,
-              state: tab == _tab
-                  ? IqAvatarPartTabState.selected
-                  : IqAvatarPartTabState.standard,
-              onTap: () => setState(() => _tab = tab),
-            ),
-        ],
+      LayoutBuilder(
+        builder: (context, box) => Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            for (final tab in AvatarTab.values)
+              IqAvatarPartTab(
+                icon: tab.icon,
+                width: math.min(44, box.maxWidth / AvatarTab.values.length),
+                height: 44,
+                semanticLabel: tab.label,
+                state: tab == _tab
+                    ? IqAvatarPartTabState.selected
+                    : IqAvatarPartTabState.standard,
+                onTap: () => setState(() => _tab = tab),
+              ),
+          ],
+        ),
       ),
       const SizedBox(height: IqSpace.s4),
       Expanded(

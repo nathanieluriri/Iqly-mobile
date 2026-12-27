@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 import '../theme/theme.dart';
@@ -63,6 +65,20 @@ class WindowScope extends InheritedWidget {
   bool updateShouldNotify(WindowScope oldWidget) => size != oldWidget.size;
 }
 
+/// A pane that insets its pages itself, such as the settings pane: a phone
+/// page then starts at the pane's own edge, its gutters hung outside.
+class TabletPaneColumn extends InheritedWidget {
+  const TabletPaneColumn({super.key, required super.child});
+
+  static const double gutter = IqSpace.s4;
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<TabletPaneColumn>() != null;
+
+  @override
+  bool updateShouldNotify(TabletPaneColumn oldWidget) => false;
+}
+
 class CenteredContent extends StatelessWidget {
   const CenteredContent({
     super.key,
@@ -89,12 +105,43 @@ class CenteredContent extends StatelessWidget {
     if (tablet && Layout.isTablet(context)) return child;
     if (Layout.isTablet(context) &&
         (TabletLocation.maybeOf(context)?.onCard ?? false)) {
+      if (TabletPaneColumn.of(context)) {
+        return ColoredBox(
+          color: IqColors.card,
+          child: LayoutBuilder(
+            builder: (context, box) {
+              const gutter = TabletPaneColumn.gutter;
+              final width = math.min(box.maxWidth, tabletWidth) + gutter * 2;
+              return OverflowBox(
+                alignment: Alignment(
+                  box.maxWidth == width
+                      ? 0
+                      : gutter * 2 / (width - box.maxWidth) - 1,
+                  0,
+                ),
+                minWidth: width,
+                maxWidth: width,
+                child: child,
+              );
+            },
+          ),
+        );
+      }
       return ColoredBox(
         color: IqColors.card,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: tabletWidth),
-            child: child,
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: tabletWidth <= tabletColumn
+                ? 0
+                : Layout.isExpanded(context)
+                ? IqSpace.s6
+                : IqSpace.s4,
+          ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: tabletWidth),
+              child: child,
+            ),
           ),
         ),
       );

@@ -127,7 +127,9 @@ class _TabletDiscoverState extends ConsumerState<TabletDiscover> {
     ];
     final expanded = Layout.isExpanded(context);
 
-    final subtitle = saved
+    final subtitle = briefs == null
+        ? ' '
+        : saved
         ? '${savedBriefs.length} saved ${savedBriefs.length == 1 ? 'brief' : 'briefs'}.'
         : pickUp
         ? '${matching.length} to pick up.'
@@ -148,27 +150,30 @@ class _TabletDiscoverState extends ConsumerState<TabletDiscover> {
     );
     final chips = filters.chips();
 
-    final children = <Widget>[
-      Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: IqSpace.s4),
-            child: Column(
-              children: [
-                KycNudge(
-                  status: kyc,
-                  error: kycState.statusError,
-                  gap: IqSpace.s3,
-                  showNow: false,
-                ),
-                const SetupNudge(),
-              ],
-            ),
+    final nudges = Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 760),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: IqSpace.s4),
+          child: Column(
+            children: [
+              KycNudge(
+                status: kyc,
+                error: kycState.statusError,
+                gap: IqSpace.s3,
+                showNow: false,
+              ),
+              const SetupNudge(gap: IqSpace.s3),
+            ],
           ),
         ),
       ),
-      toolbar,
+    );
+    final children = <Widget>[
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [nudges, toolbar],
+      ),
       if (chips.isNotEmpty)
         Wrap(
           spacing: IqSpace.s2,
@@ -350,19 +355,17 @@ class _TabletDiscoverState extends ConsumerState<TabletDiscover> {
     final columns = expanded ? 3 : 2;
     return [
       if (forYou)
-        Wrap(
-          spacing: IqSpace.s6,
-          runSpacing: IqSpace.s6,
-          children: [
-            const _Bones(widths: [160, 190, 120]),
+        _ClosingLayout(
+          expanded: expanded,
+          intro: const _Bones(widths: [160, 190, 120]),
+          tickets: [
             for (var i = 0; i < 2; i++)
-              Container(
-                width: 300,
-                height: 188,
+              DecoratedBox(
                 decoration: BoxDecoration(
                   color: IqColors.panel,
                   borderRadius: BorderRadius.circular(IqRadius.xl2),
                 ),
+                child: SizedBox.fromSize(size: TicketZoom.size),
               ),
           ],
         ),
@@ -558,23 +561,57 @@ class _ClosingSoon extends StatelessWidget {
         ],
       ),
     );
-    final tickets = Wrap(
-      spacing: IqSpace.s6,
-      runSpacing: IqSpace.s6,
-      children: [
+    return _ClosingLayout(
+      expanded: expanded,
+      intro: intro,
+      tickets: [
         for (final b in briefs.take(expanded ? 2 : 4))
-          TicketZoom(
-            child: BriefTicket(brief: b, kind: IqTicketCardKind.hero),
-          ),
+          BriefTicket(brief: b, kind: IqTicketCardKind.hero),
       ],
     );
+  }
+}
+
+/// Landscape sets the words beside the tickets; portrait sets the tickets
+/// under them, two to a row and grown to fill it.
+class _ClosingLayout extends StatelessWidget {
+  const _ClosingLayout({
+    required this.expanded,
+    required this.intro,
+    required this.tickets,
+  });
+
+  final bool expanded;
+  final Widget intro;
+  final List<Widget> tickets;
+
+  @override
+  Widget build(BuildContext context) {
     if (!expanded) {
+      final large = MediaQuery.textScalerOf(context).scale(100) > 130;
+      final alone = tickets.length == 1 || large;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           intro,
           const SizedBox(height: IqSpace.s4),
-          tickets,
+          if (alone)
+            Wrap(
+              spacing: IqSpace.s6,
+              runSpacing: IqSpace.s6,
+              children: [for (final t in tickets) TicketZoom(child: t)],
+            )
+          else
+            _Grid(
+              columns: 2,
+              children: [
+                for (final t in tickets)
+                  FittedBox(
+                    fit: BoxFit.fitWidth,
+                    child: SizedBox.fromSize(size: TicketZoom.size, child: t),
+                  ),
+              ],
+            ),
         ],
       );
     }
@@ -583,7 +620,11 @@ class _ClosingSoon extends StatelessWidget {
       children: [
         Expanded(child: intro),
         const SizedBox(width: IqSpace.s6),
-        tickets,
+        Wrap(
+          spacing: IqSpace.s6,
+          runSpacing: IqSpace.s6,
+          children: [for (final t in tickets) TicketZoom(child: t)],
+        ),
       ],
     );
   }

@@ -46,6 +46,7 @@ class IqWebSubmissionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final gap = ledgerGap(context);
     final note = this.note;
     final cells = <Widget>[
       Row(
@@ -105,10 +106,7 @@ class IqWebSubmissionRow extends StatelessWidget {
       semanticLabel: '$title, ${statusLabel ?? status.label}',
       builder: (context, pressed) => Container(
         constraints: const BoxConstraints(minHeight: 72),
-        padding: const EdgeInsets.symmetric(
-          horizontal: IqSpace.s6,
-          vertical: IqSpace.s3,
-        ),
+        padding: EdgeInsets.symmetric(horizontal: gap, vertical: IqSpace.s3),
         decoration: BoxDecoration(
           color: state == IqWebSubmissionRowState.selected || pressed
               ? IqColors.secondary
@@ -118,10 +116,10 @@ class IqWebSubmissionRow extends StatelessWidget {
         child: Row(
           children: [
             for (final (i, cell) in cells.indexed) ...[
-              if (i > 0) const SizedBox(width: IqSpace.s6),
+              if (i > 0) SizedBox(width: gap),
               ledgerCell(columns[i], cell),
             ],
-            const SizedBox(width: IqSpace.s6),
+            SizedBox(width: gap),
             const IqIcon(IqIcons.forward, size: 16, color: IqColors.fg2),
           ],
         ),

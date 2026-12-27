@@ -23,16 +23,14 @@ class IqBizLedgerRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final gap = ledgerGap(context);
     return IqPressable(
       onTap: onTap,
       tactile: false,
       semanticLabel: semanticLabel,
       builder: (context, pressed) => Container(
         constraints: const BoxConstraints(minHeight: 64),
-        padding: const EdgeInsets.symmetric(
-          horizontal: IqSpace.s6,
-          vertical: IqSpace.s3,
-        ),
+        padding: EdgeInsets.symmetric(horizontal: gap, vertical: IqSpace.s3),
         decoration: BoxDecoration(
           color: pressed && onTap != null ? IqColors.secondary : IqColors.card,
           border: const Border(top: BorderSide(color: IqColors.line)),
@@ -40,7 +38,7 @@ class IqBizLedgerRow extends StatelessWidget {
         child: Row(
           children: [
             for (final (i, cell) in cells.indexed) ...[
-              if (i > 0) const SizedBox(width: IqSpace.s6),
+              if (i > 0) SizedBox(width: gap),
               ledgerCell(columns[i], cell),
             ],
           ],

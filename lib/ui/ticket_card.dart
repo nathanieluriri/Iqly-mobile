@@ -212,25 +212,29 @@ class IqTicketCard extends StatelessWidget {
               Positioned(
                 left: stubX,
                 top: 28,
-                child: Text(
-                  'Reward pool'.toUpperCase(),
-                  maxLines: 1,
-                  softWrap: false,
-                  style: IqText.mono.copyWith(
-                    color: hero ? soft.withValues(alpha: 0.75) : soft,
+                right: IqSpace.s2,
+                child: _Fit(
+                  Text(
+                    'Reward pool'.toUpperCase(),
+                    maxLines: 1,
+                    softWrap: false,
+                    style: IqText.mono.copyWith(
+                      color: hero ? soft.withValues(alpha: 0.75) : soft,
+                    ),
                   ),
                 ),
               ),
               Positioned(
                 left: stubX,
                 top: 44,
-                right: 4,
-                child: Text(
-                  reward,
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.ellipsis,
-                  style: IqText.figureSmall.copyWith(color: text),
+                right: IqSpace.s2,
+                child: _Fit(
+                  Text(
+                    reward,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: IqText.figureSmall.copyWith(color: text),
+                  ),
                 ),
               ),
               if (spots != null)
@@ -287,6 +291,20 @@ class IqTicketCard extends StatelessWidget {
     style: IqText.small.copyWith(
       color: hero ? IqColors.primaryFg.withValues(alpha: 0.8) : IqColors.fg3,
     ),
+  );
+}
+
+/// Shrinks a stub line that would touch the ticket's edge.
+class _Fit extends StatelessWidget {
+  const _Fit(this.child);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: Alignment.topLeft,
+    child: child,
   );
 }
 

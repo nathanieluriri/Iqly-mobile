@@ -35,11 +35,15 @@ class IqGiftButton extends StatefulWidget {
     super.key,
     this.shine = IqGiftButtonShine.one,
     this.twinkle = false,
+    this.showShine = true,
     this.onTap,
   });
 
   final IqGiftButtonShine shine;
   final bool twinkle;
+
+  /// Off in the tablet bar, whose neighbours sit where the rays fall.
+  final bool showShine;
   final VoidCallback? onTap;
 
   static const double size = 44;
@@ -117,27 +121,28 @@ class _IqGiftButtonState extends State<IqGiftButton>
                     ),
                   ),
                 ),
-                Positioned(
-                  left: frame.offset.dx,
-                  top: frame.offset.dy,
-                  child: IgnorePointer(
-                    child: Opacity(
-                      opacity: frame.opacity,
-                      child: Stack(
-                        children: [
-                          IqVector(
-                            frame.layer('accent'),
-                            color: IqColors.accentStrong,
-                          ),
-                          IqVector(
-                            frame.layer('tint'),
-                            color: IqColors.tintStrong,
-                          ),
-                        ],
+                if (widget.showShine || _loop.isAnimating)
+                  Positioned(
+                    left: frame.offset.dx,
+                    top: frame.offset.dy,
+                    child: IgnorePointer(
+                      child: Opacity(
+                        opacity: frame.opacity,
+                        child: Stack(
+                          children: [
+                            IqVector(
+                              frame.layer('accent'),
+                              color: IqColors.accentStrong,
+                            ),
+                            IqVector(
+                              frame.layer('tint'),
+                              color: IqColors.tintStrong,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
                 const Center(
                   child: IqIcon(IqIcons.gift, size: 22, color: IqColors.brand),
                 ),

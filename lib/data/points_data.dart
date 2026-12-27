@@ -1,5 +1,8 @@
+import '../ui/avatar.dart';
+import 'challenge_boards.dart';
+
 /// One contributor on the iQL points leaderboard: rank, name ("Anonymous"
-/// when they hide it), points, wins and submissions this month.
+/// when they hide it), points, wins and submissions over the board's stretch.
 class PointsEntry {
   const PointsEntry({
     required this.rank,
@@ -8,6 +11,7 @@ class PointsEntry {
     required this.wins,
     required this.submissions,
     this.you = false,
+    this.avatar,
   });
 
   final int rank;
@@ -16,10 +20,11 @@ class PointsEntry {
   final int wins;
   final int submissions;
   final bool you;
+  final IqAvatarSpec? avatar;
 }
 
 /// The general leaderboard (548:25018): every contributor ranked by iQL
-/// points for [month]. [entries] is the page the source returns, ranked;
+/// points for [month], or since they joined when [allTime]. [entries] is the page the source returns, ranked;
 /// [contributors] counts everyone on the board.
 class PointsBoard {
   const PointsBoard({
@@ -27,9 +32,11 @@ class PointsBoard {
     required this.contributors,
     required this.entries,
     this.yourPoints,
+    this.allTime = false,
   });
 
   final DateTime month;
+  final bool allTime;
   final int contributors;
   final List<PointsEntry> entries;
 
@@ -53,6 +60,39 @@ class PointsBoard {
 /// the frame; the doc sets wins · submissions on every row.
 abstract final class PointsDemo {
   static const contributors = 2130;
+
+  /// The same people since they joined: everyone else's month doubled, the
+  /// contributor's as it is, since the month holds all they have sent.
+  static PointsBoard allTime(PointsBoard month) {
+    final entries = [
+      for (final e in month.entries)
+        e.you
+            ? e
+            : PointsEntry(
+                rank: e.rank,
+                name: e.name,
+                points: e.points * 2,
+                wins: e.wins * 2,
+                submissions: e.submissions * 2,
+              ),
+    ]..sort((a, b) => b.points - a.points);
+    return PointsBoard(
+      month: month.month,
+      allTime: true,
+      contributors: month.contributors,
+      entries: [
+        for (final (i, e) in entries.indexed)
+          PointsEntry(
+            rank: i + 1,
+            name: e.name,
+            points: e.points,
+            wins: e.wins,
+            submissions: e.submissions,
+            you: e.you,
+          ),
+      ],
+    );
+  }
 
   static PointsBoard of(
     DateTime now, {
@@ -147,6 +187,7 @@ PointsBoard pointsBoardFromJson(Map<String, dynamic> json, DateTime now) {
   final entries = json['entries'];
   final you = json['you'];
   return PointsBoard(
+    allTime: json['period'] == 'all',
     month: month == null
         ? DateTime(now.year, now.month)
         : DateTime(int.parse(month[1]!), int.parse(month[2]!)),
@@ -165,6 +206,7 @@ PointsBoard pointsBoardFromJson(Map<String, dynamic> json, DateTime now) {
               wins: number(entry['wins']),
               submissions: number(entry['submissions']),
               you: entry['you'] == true,
+              avatar: avatarSpecOf(entry['avatar']),
             ),
     ],
   );

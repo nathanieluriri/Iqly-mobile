@@ -47,6 +47,7 @@ class IqWebActivationRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final gap = ledgerGap(context);
     final spots = this.spots;
     final cells = <Widget>[
       Row(
@@ -105,10 +106,7 @@ class IqWebActivationRow extends StatelessWidget {
       tactile: false,
       semanticLabel: '$business, $title',
       builder: (context, pressed) => Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: IqSpace.s6,
-          vertical: IqSpace.s3,
-        ),
+        padding: EdgeInsets.symmetric(horizontal: gap, vertical: IqSpace.s3),
         decoration: BoxDecoration(
           color: pressed ? IqColors.secondary : IqColors.card,
           border: const Border(top: BorderSide(color: IqColors.line)),
@@ -116,10 +114,10 @@ class IqWebActivationRow extends StatelessWidget {
         child: Row(
           children: [
             for (final (i, cell) in cells.indexed) ...[
-              if (i > 0) const SizedBox(width: IqSpace.s6),
+              if (i > 0) SizedBox(width: gap),
               ledgerCell(columns[i], cell),
             ],
-            const SizedBox(width: IqSpace.s6),
+            SizedBox(width: gap),
             const IqIcon(IqIcons.forward, size: 16, color: IqColors.fg2),
           ],
         ),

@@ -1,4 +1,5 @@
 import '../api_client.dart';
+import '../challenge_boards.dart' show avatarSpecOf;
 import '../outcomes_data.dart';
 import '../outcomes_service.dart';
 import 'live_account.dart';
@@ -25,6 +26,7 @@ Outcome outcomeFromJson(Map<String, dynamic> json, String submissionId) =>
                 name: apiText(row['name']) ?? 'Anonymous',
                 entry: '',
                 amountKobo: apiInt(row['amountKobo']),
+                avatar: avatarSpecOf(row['avatar']),
               ),
       ],
     );
