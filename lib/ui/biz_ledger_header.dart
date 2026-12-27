@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../core/responsive.dart';
 import '../theme/theme.dart';
 
 /// A column of a ledger: its label and its width, or a flex share when
@@ -38,18 +39,19 @@ class IqBizLedgerHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final gap = ledgerGap(context);
     return Container(
       height: 40,
       color: IqColors.secondary,
-      padding: const EdgeInsets.symmetric(horizontal: IqSpace.s6),
+      padding: EdgeInsets.symmetric(horizontal: gap),
       child: Row(
         children: [
           for (final (i, c) in columns.indexed) ...[
-            if (i > 0) const SizedBox(width: IqSpace.s6),
+            if (i > 0) SizedBox(width: gap),
             ledgerCell(c, _Label(c)),
           ],
           if (trailing > 0) ...[
-            const SizedBox(width: IqSpace.s6),
+            SizedBox(width: gap),
             SizedBox(width: trailing),
           ],
         ],
@@ -57,6 +59,13 @@ class IqBizLedgerHeader extends StatelessWidget {
     );
   }
 }
+
+/// The space between a ledger's cells and at its ends, halved on the
+/// narrowest tablet panel (a 600 wide window).
+double ledgerGap(BuildContext context) =>
+    Layout.isTablet(context) && MediaQuery.sizeOf(context).width < 560
+    ? IqSpace.s3
+    : IqSpace.s6;
 
 /// Sizes [child] as [column] lays its cells out, for the rows under the
 /// header to line up with it.

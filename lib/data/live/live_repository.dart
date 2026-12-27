@@ -7,6 +7,7 @@ import '../../core/backend.dart';
 import '../../core/deadline.dart';
 import '../../core/session.dart';
 import '../api_client.dart';
+import '../challenge_boards.dart';
 import '../drafts_data.dart';
 import '../local/local_providers.dart';
 import '../local/local_store.dart';
@@ -57,6 +58,9 @@ abstract final class LiveCacheKeys {
   static const banks = '/banks';
   static const bankAccounts = '/wallet/bank-accounts';
   static const leaderboard = '/leaderboard';
+  static const allTimeLeaderboard = '/leaderboard?period=all';
+  static const challengeBoards = '/leaderboard/challenges';
+  static String challengeRanking(String id) => '/challenges/$id/leaderboard';
 }
 
 /// Reads the iQLY API for each feature this launch runs live. A feature the
@@ -96,6 +100,7 @@ class LiveRepository implements IqlyRepository {
 
   static const briefsPerPage = 60;
   static const rowsPerPage = 100;
+  static const briefsRanked = 12;
 
   /// Stops paging an answer that never ends.
   static const maxPages = 50;
@@ -375,6 +380,72 @@ class LiveRepository implements IqlyRepository {
       json is Map ? json.cast<String, dynamic>() : const {},
       _clock(),
     );
+  }
+
+  @override
+  Future<PointsBoard?> allTimeLeaderboard() async {
+    _requireLive(LiveFeature.leaderboard);
+    final json = await _read(
+      LiveCacheKeys.allTimeLeaderboard,
+      () async =>
+          _payload(await api.get('/leaderboard?period=all', etags: _etags)),
+    );
+    final board = pointsBoardFromJson(
+      json is Map ? json.cast<String, dynamic>() : const {},
+      _clock(),
+    );
+    return board.allTime ? board : null;
+  }
+
+  @override
+  Future<List<ChallengeBoard>> challengeBoards() async {
+    _requireLive(LiveFeature.leaderboard);
+    final rows = await _read(LiveCacheKeys.challengeBoards, () async {
+      final res = await api.get('/leaderboard/challenges', etags: _etags);
+      return res.status == 404 ? _boardsFromBriefs() : _payload(res);
+    });
+    return rowsOf(rows, ChallengeBoard.fromJson);
+  }
+
+  /// An API from before `/leaderboard/challenges` still publishes each
+  /// closed brief's winners.
+  Future<List<Object?>> _boardsFromBriefs() async {
+    final items = _data(await api.get('/challenges?status=closed'))['items'];
+    final briefs = rowsOf(items, briefFromJson)
+      ..sort(
+        (a, b) =>
+            (b.deadline ?? b.createdAt).compareTo(a.deadline ?? a.createdAt),
+      );
+    final boards = await Future.wait([
+      for (final brief in briefs.take(briefsRanked))
+        api.get(_rankingPath(brief.id)).then((res) {
+          final winners = res.ok ? res.list : const <Object?>[];
+          return winners.isEmpty
+              ? null
+              : {
+                  'id': brief.id,
+                  'title': brief.title,
+                  'businessName': brief.businessName,
+                  'logoUrl': brief.logo,
+                  'winners': winners.length,
+                  'top': winners.take(3).toList(),
+                };
+        }),
+    ]);
+    return boards.nonNulls.toList();
+  }
+
+  static String _rankingPath(String id) =>
+      '/challenges/${Uri.encodeComponent(id)}/leaderboard';
+
+  @override
+  Future<List<RankedWinner>> challengeRanking(String id) async {
+    _requireLive(LiveFeature.briefs);
+    final rows = await _read(
+      LiveCacheKeys.challengeRanking(id),
+      () async => _payload(await api.get(_rankingPath(id))),
+    );
+    return rowsOf(rows, RankedWinner.fromJson);
   }
 
   @override

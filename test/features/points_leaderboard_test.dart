@@ -7,6 +7,8 @@ import 'package:iqly_mobile/data/demo_data.dart';
 import 'package:iqly_mobile/data/repository.dart';
 import 'package:iqly_mobile/features/help/help_centre_screen.dart';
 import 'package:iqly_mobile/data/points_data.dart';
+import 'package:iqly_mobile/features/discover/brief_detail_screen.dart';
+import 'package:iqly_mobile/features/outcomes/challenge_boards.dart';
 import 'package:iqly_mobile/features/outcomes/leaderboard_states.dart';
 import 'package:iqly_mobile/features/outcomes/points_leaderboard_screen.dart';
 import 'package:iqly_mobile/features/splash/patch_dialog.dart';
@@ -37,15 +39,28 @@ List<IqLeaderboardRow> _rows(WidgetTester tester) => tester
     )
     .toList();
 
+Future<void> _tab(WidgetTester tester, String label) async {
+  await tester.tap(find.text(label));
+  await tester.pumpAndSettle();
+}
+
+class _MonthOnly extends DemoRepository {
+  _MonthOnly() : super(DemoData(now: figmaNow));
+
+  @override
+  Future<PointsBoard?> allTimeLeaderboard() async => null;
+}
+
 void main() {
   testWidgets('B13 iQ points: all contributors this month, the podium in '
       'points, every other rank with wins and submissions, you in place', (
     tester,
   ) async {
     await pumpApp(tester, Routes.pointsLeaderboard);
+    await _tab(tester, 'This month');
     expect(find.byType(PointsLeaderboardScreen), findsOneWidget);
     expect(find.byType(IqDock), findsNothing);
-    expect(find.text('iQ points'), findsOneWidget);
+    expect(find.text('Leaderboard'), findsOneWidget);
     expect(find.text('All contributors · October'), findsOneWidget);
     expect(find.text('You are 7th of 2,130'), findsOneWidget);
 
@@ -81,6 +96,7 @@ void main() {
       repository: DemoRepository(DemoData(now: november)),
       clock: () => november,
     );
+    await _tab(tester, 'This month');
     expect(find.text('All contributors · November'), findsOneWidget);
   });
 
@@ -151,7 +167,7 @@ void main() {
     );
     expect(find.byType(FallingConfetti), findsOneWidget);
     expect(find.text('Chinedu A.'), findsOneWidget);
-    expect(find.text('3,420 pts'), findsOneWidget);
+    expect(find.text('6,840 pts'), findsOneWidget);
   });
 
   for (final count in [2, 3]) {
@@ -166,6 +182,58 @@ void main() {
       expect(find.byType(FallingConfetti), findsNothing);
       expect(find.byType(IqPodium), findsNothing);
       expect(find.byType(IqLeaderboardRow), findsNothing);
+    });
+  }
+
+  testWidgets('Leaderboard opens on All time, everyone re-ranked', (
+    tester,
+  ) async {
+    await pumpApp(tester, Routes.pointsLeaderboard);
+    expect(find.text('All contributors · All time'), findsOneWidget);
+    expect(find.text('You are 10th of 2,130'), findsOneWidget);
+    expect(tester.widget<IqPodium>(find.byType(IqPodium)).amount1, '6,840 pts');
+  });
+
+  testWidgets('Leaderboard leaves All time out while the API has only the '
+      'month', (tester) async {
+    await pumpApp(tester, Routes.pointsLeaderboard, repository: _MonthOnly());
+    expect(find.text('All time'), findsNothing);
+    expect(find.text('All contributors · October'), findsOneWidget);
+    await _tab(tester, 'Challenges');
+    expect(find.byType(ChallengeBoardsList), findsOneWidget);
+  });
+
+  testWidgets('Challenges lists the decided briefs; one opens its winners '
+      'with you in place, then the brief', (tester) async {
+    await pumpApp(tester, Routes.pointsLeaderboard);
+    await _tab(tester, 'Challenges');
+    expect(find.text('You came 5th · ₦12,500'), findsOneWidget);
+    expect(find.text('Chinedu A. came 1st · 4 winners'), findsOneWidget);
+
+    await _tab(tester, 'You came 5th · ₦12,500');
+    expect(find.byType(ChallengeRankingScreen), findsOneWidget);
+    expect(find.text('5 winners'), findsOneWidget);
+    final rows = _rows(tester);
+    expect(
+      [for (final r in rows) (r.rank, r.name, r.amount)],
+      [('4', 'Ngozi E.', '₦50,000'), ('5', 'You', '₦12,500')],
+    );
+    expect(rows.last.state, IqLeaderboardRowState.you);
+
+    await _tab(tester, 'Open the brief');
+    expect(find.byType(BriefDetailScreen), findsOneWidget);
+  });
+
+  for (final width in [320.0, 360.0, 430.0]) {
+    testWidgets('Leaderboard fits a $width wide phone', (tester) async {
+      await pumpApp(tester, Routes.pointsLeaderboard);
+      tester.view.physicalSize =
+          Size(width, 640) * tester.view.devicePixelRatio;
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await _tab(tester, 'Challenges');
+      await _tab(tester, 'You came 5th · ₦12,500');
+      expect(tester.takeException(), isNull);
     });
   }
 }

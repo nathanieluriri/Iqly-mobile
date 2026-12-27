@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/money.dart';
-import '../../core/motion.dart';
 import '../../core/navigation.dart';
 import '../../core/responsive.dart';
 import '../../core/system_ui.dart';
@@ -15,16 +14,21 @@ import '../../data/repository.dart';
 import '../../router.dart';
 import '../../theme/theme.dart';
 import '../../ui/button.dart';
-import '../../ui/leaderboard_row.dart';
-import '../../ui/podium.dart';
+import '../../ui/segmented.dart';
 import '../../ui/top_bar.dart';
-import 'leaderboard_screen.dart';
+import 'challenge_boards.dart';
 import 'leaderboard_states.dart';
 import 'outcomes_state.dart';
+import 'ranking.dart';
 import 'result_screen.dart';
 
 final pointsBoardProvider = FutureProvider.autoDispose<PointsBoard>(
   (ref) => ref.watch(repositoryProvider).pointsLeaderboard(),
+);
+
+/// Null while the API has only the month's board.
+final allTimeBoardProvider = FutureProvider.autoDispose<PointsBoard?>(
+  (ref) => ref.watch(repositoryProvider).allTimeLeaderboard(),
 );
 
 String pointsLabel(int points) => '${wholeNumber(points)} pts';
@@ -35,17 +39,42 @@ String winsAndSubmissions(int wins, int submissions) => [
   submissions == 1 ? '1 submission' : '$submissions submissions',
 ].join(' · ');
 
-/// B13 · Leaderboard · iQL points (548:25018), a sub page: all contributors
-/// this month, "You are 7th of 2,130", the podium in points, then every
+enum _Tab {
+  allTime('All time'),
+  month('This month'),
+  challenges('Challenges');
+
+  const _Tab(this.label);
+
+  final String label;
+}
+
+/// B13 · Leaderboard (548:25018), a sub page: all contributors for all time
+/// or this month, "You are 7th of 2,130", the podium in points, then every
 /// other rank from fourth down with wins and submissions, the contributor
-/// highlighted in place. How points work opens the Help centre. Opened
-/// from the pass's points field and the More quick link Leaderboard.
-class PointsLeaderboardScreen extends ConsumerWidget {
+/// highlighted in place, and the winners of each decided challenge. How
+/// points work opens the Help centre.
+///
+/// The frame draws the month alone. All time leads, since a month starts
+/// empty, and it is left out while the API has no such board.
+class PointsLeaderboardScreen extends ConsumerStatefulWidget {
   const PointsLeaderboardScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final board = ref.watch(pointsBoardProvider);
+  ConsumerState<PointsLeaderboardScreen> createState() =>
+      _PointsLeaderboardScreenState();
+}
+
+class _PointsLeaderboardScreenState
+    extends ConsumerState<PointsLeaderboardScreen> {
+  _Tab _picked = _Tab.allTime;
+
+  @override
+  Widget build(BuildContext context) {
+    final allTime = ref.watch(allTimeBoardProvider);
+    final monthOnly = allTime.hasValue && allTime.value == null;
+    final tabs = [if (!monthOnly) _Tab.allTime, _Tab.month, _Tab.challenges];
+    final tab = tabs.contains(_picked) ? _picked : tabs.first;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: IqSystemUi.paper,
       child: Scaffold(
@@ -59,21 +88,40 @@ class PointsLeaderboardScreen extends ConsumerWidget {
               children: [
                 IqTopBar(
                   variant: IqTopBarVariant.page,
-                  title: 'iQ points',
+                  title: 'Leaderboard',
                   onBack: () => context.canPop()
                       ? context.pop()
                       : context.go(Routes.more, extra: NavDirection.back),
                 ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    IqSpace.s4,
+                    IqSpace.s2,
+                    IqSpace.s4,
+                    0,
+                  ),
+                  child: IqSegmented(
+                    option1: tabs[0].label,
+                    option2: tabs[1].label,
+                    option3: tabs.length > 2 ? tabs[2].label : null,
+                    selected: IqSegmentedSelected.values[tabs.indexOf(tab)],
+                    onChanged: (option) =>
+                        setState(() => _picked = tabs[option.index]),
+                  ),
+                ),
                 Expanded(
-                  child: switch (board) {
-                    AsyncValue(value: final board?)
-                        when board.entries.isNotEmpty =>
-                      _Board(board: board),
-                    AsyncValue(hasValue: true) => const LeaderboardEmpty(),
-                    AsyncError() => LeaderboardEmpty(
+                  child: switch (tab) {
+                    _Tab.allTime => _Points(
+                      key: const ValueKey(_Tab.allTime),
+                      board: allTime,
+                      onRetry: () => ref.invalidate(allTimeBoardProvider),
+                    ),
+                    _Tab.month => _Points(
+                      key: const ValueKey(_Tab.month),
+                      board: ref.watch(pointsBoardProvider),
                       onRetry: () => ref.invalidate(pointsBoardProvider),
                     ),
-                    _ => const LeaderboardLoading(),
+                    _Tab.challenges => const ChallengeBoardsList(),
                   },
                 ),
                 ResultActions(
@@ -96,6 +144,23 @@ class PointsLeaderboardScreen extends ConsumerWidget {
   }
 }
 
+class _Points extends StatelessWidget {
+  const _Points({super.key, required this.board, required this.onRetry});
+
+  final AsyncValue<PointsBoard?> board;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => switch (board) {
+    AsyncValue(value: final board?) when board.entries.isNotEmpty => _Board(
+      board: board,
+    ),
+    AsyncValue(hasValue: true) => const LeaderboardEmpty(),
+    AsyncError() => LeaderboardEmpty(onRetry: onRetry),
+    _ => const LeaderboardLoading(),
+  };
+}
+
 class _Board extends StatelessWidget {
   const _Board({required this.board});
 
@@ -103,11 +168,6 @@ class _Board extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final podium = board.entries.take(3).toList();
-    final rows = board.entries.skip(3).toList();
-    String name(int i) => i < podium.length ? podium[i].name : '';
-    String points(int i) =>
-        i < podium.length ? pointsLabel(podium[i].points) : '';
     final you = board.you;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(IqSpace.s4),
@@ -115,7 +175,8 @@ class _Board extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'All contributors · ${DateFormat('MMMM').format(board.month)}',
+            'All contributors · '
+            '${board.allTime ? 'All time' : DateFormat('MMMM').format(board.month)}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: IqText.smallStrong.copyWith(color: IqColors.fg2),
@@ -128,69 +189,21 @@ class _Board extends StatelessWidget {
               style: IqText.title.copyWith(color: IqColors.fg),
             ),
           const SizedBox(height: IqSpace.s3),
-          if (rows.isEmpty)
-            LeaderboardFew(
-              spots: [
-                for (final e in podium)
-                  LeaderboardSpot(
-                    name: e.name,
-                    amount: pointsLabel(e.points),
-                    detail: winsAndSubmissions(e.wins, e.submissions),
-                    you: e.you,
-                  ),
-              ],
-            )
-          else
-            // The settings pane on an iPad mini is narrower than the podium.
-            _fitOnTablet(
-              context,
-              IqPodium(
-                name1: name(0),
-                amount1: points(0),
-                avatar1: leaderboardAvatar(name(0), 64),
-                name2: name(1),
-                amount2: points(1),
-                avatar2: leaderboardAvatar(name(1), 52),
-                name3: name(2),
-                amount3: points(2),
-                avatar3: leaderboardAvatar(name(2), 52),
-              ),
-            ),
-          const SizedBox(height: IqSpace.s3 * 3),
-          Stagger(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (i, row) in rows.indexed) ...[
-                  if (i > 0) const SizedBox(height: IqLeaderboardRow.gap),
-                  StaggerItem(
-                    index: i,
-                    child: MergeSemantics(
-                      child: IqLeaderboardRow(
-                        rank: '${row.rank}',
-                        name: row.name,
-                        entry: winsAndSubmissions(row.wins, row.submissions),
-                        amount: pointsLabel(row.points),
-                        state: row.you
-                            ? IqLeaderboardRowState.you
-                            : IqLeaderboardRowState.standard,
-                        rankDelay: row.you && i < Stagger.moving
-                            ? IqDurations.stagger * i + IqDurations.chain
-                            : null,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
+          Ranking(
+            spots: [
+              for (final e in board.entries)
+                RankedSpot(
+                  rank: e.rank,
+                  name: e.name,
+                  amount: pointsLabel(e.points),
+                  detail: winsAndSubmissions(e.wins, e.submissions),
+                  you: e.you,
+                  avatar: e.avatar,
+                ),
+            ],
           ),
         ],
       ),
     );
   }
 }
-
-Widget _fitOnTablet(BuildContext context, Widget child) =>
-    Layout.isTablet(context)
-    ? FittedBox(fit: BoxFit.scaleDown, child: child)
-    : child;

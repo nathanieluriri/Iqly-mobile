@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/backend.dart';
 import '../core/flags.dart';
 import '../core/session.dart';
+import 'challenge_boards.dart';
 import 'demo_data.dart';
 import 'drafts_data.dart';
 import 'live/live_repository.dart';
@@ -37,6 +38,17 @@ abstract class IqlyRepository {
 
   /// The general iQL points leaderboard for the current month.
   Future<PointsBoard> pointsLeaderboard();
+
+  /// The same board since everyone joined; null while the API has only the
+  /// month.
+  Future<PointsBoard?> allTimeLeaderboard();
+
+  /// The challenges decided last, newest first.
+  Future<List<ChallengeBoard>> challengeBoards();
+
+  /// Every winner of one challenge, highest award first; empty until the
+  /// business has chosen.
+  Future<List<RankedWinner>> challengeRanking(String id);
 
   /// Behind Flags.activations.
   Future<ActivationsSummary> activationsSummary();
@@ -145,6 +157,17 @@ class DemoRepository implements IqlyRepository {
 
   @override
   Future<PointsBoard> pointsLeaderboard() async => data.pointsBoard;
+
+  @override
+  Future<PointsBoard?> allTimeLeaderboard() async =>
+      PointsDemo.allTime(await pointsLeaderboard());
+
+  @override
+  Future<List<ChallengeBoard>> challengeBoards() async => data.challengeBoards;
+
+  @override
+  Future<List<RankedWinner>> challengeRanking(String id) async =>
+      data.challengeRanking(id);
 
   @override
   Future<ActivationsSummary> activationsSummary() async => DemoData.activations;

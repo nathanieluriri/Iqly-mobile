@@ -554,9 +554,19 @@ class _TabletTrail extends StatelessWidget {
         height: bar.preferredSize.height,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: IqSpace.s4),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: IqBizCrumb(label: named, onTap: bar.onBack),
+          child: Row(
+            children: [
+              IqBizCrumb(label: named, onTap: bar.onBack),
+              if (location.endsWith('/result')) ...const [
+                SizedBox(width: IqSpace.s1),
+                Expanded(
+                  child: IqBizCrumb(
+                    label: 'Your result',
+                    state: IqBizCrumbState.current,
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
       );

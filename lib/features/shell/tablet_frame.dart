@@ -151,7 +151,11 @@ class _TabletFrameState extends ConsumerState<TabletFrame> {
       );
     }
     if (TabletSupportSplit.threadOf(location) case final id?) {
-      return TabletSupportSplit(thread: id, page: page);
+      return TabletLocation(
+        location: location,
+        onCard: true,
+        child: TabletSupportSplit(thread: id, page: page),
+      );
     }
     if (TabletResultSplit.resultOf(location) case final id?) {
       return TabletLocation(

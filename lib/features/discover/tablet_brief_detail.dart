@@ -22,9 +22,13 @@ import '../../ui/urgency.dart';
 import '../../core/brief_labels.dart';
 import '../shell/tablet_page.dart';
 import '../submissions/submissions_routes.dart';
+import '../outcomes/challenge_boards.dart';
 import 'business_art.dart';
 import 'discover_state.dart';
 import 'discover_widgets.dart';
+
+String closedLabel(WidgetRef ref, Brief brief) =>
+    BriefWinners.shown(ref, brief) ? 'Closed' : 'Closed · results soon';
 
 /// What the one action on a brief is: start, view what was sent, or why it
 /// cannot be started.
@@ -49,7 +53,7 @@ import 'discover_widgets.dart';
   }
   return (
     label: closed
-        ? 'Closed · results soon'
+        ? closedLabel(ref, brief)
         : outside
         ? 'For a different audience'
         : full
@@ -140,6 +144,7 @@ class TabletBriefDetail extends ConsumerWidget {
           ),
         ],
       ),
+      if (BriefWinners.shown(ref, brief)) BriefWinners(id: brief.id),
       if (!expanded)
         _Panel(brief: brief, now: now, left: left, wide: true, saved: saved),
       BriefSections(brief: brief),

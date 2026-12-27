@@ -1,5 +1,7 @@
+import 'challenge_boards.dart';
 import 'drafts_data.dart';
 import 'models.dart';
+import 'outcomes_data.dart';
 import 'points_data.dart';
 
 /// Sanctioned sample dataset, mirrored from src/data/demo.ts in the web repo.
@@ -275,6 +277,50 @@ class DemoData {
     wins: submissions.where((s) => s.status == SubmissionStatus.winner).length,
     submissions: submissions.length,
   );
+
+  /// The decided briefs whose leaderboard is out (s2 and s5's), from the
+  /// same outcomes their results draw.
+  late final List<ChallengeBoard> challengeBoards = [
+    for (final s in submissions)
+      if (OutcomesDemo.of(s.id, now) case final outcome?
+          when outcome.hasLeaderboard)
+        _challengeBoard(s, outcome),
+  ];
+
+  List<RankedWinner> challengeRanking(String briefId) {
+    final sent = submissions.where((s) => s.briefId == briefId).firstOrNull;
+    final outcome = sent == null ? null : OutcomesDemo.of(sent.id, now);
+    return outcome == null ? const [] : _winners(sent!, outcome);
+  }
+
+  int? _won(Submission s) => ledger
+      .where((l) => l.submissionId == s.id && l.type == LedgerType.award)
+      .firstOrNull
+      ?.amountKobo;
+
+  List<RankedWinner> _winners(Submission s, Outcome outcome) => [
+    for (final l in outcome.leaders)
+      if (l.amountKobo case final amount?)
+        RankedWinner(rank: l.rank, name: l.name, amountKobo: amount),
+    if (_won(s) case final amount?)
+      RankedWinner(rank: outcome.rank!, name: 'You', amountKobo: amount),
+  ]..sort((a, b) => a.rank - b.rank);
+
+  ChallengeBoard _challengeBoard(Submission s, Outcome outcome) {
+    final brief = briefs.firstWhere((b) => b.id == s.briefId);
+    final winners = _winners(s, outcome);
+    final won = _won(s);
+    return ChallengeBoard(
+      id: brief.id,
+      title: brief.title,
+      businessName: brief.businessName,
+      logo: brief.logo,
+      winners: winners.length,
+      top: winners.take(3).toList(),
+      yourRank: won == null ? null : outcome.rank,
+      yourAmountKobo: won,
+    );
+  }
 
   late final List<Submission> submissions = [
     Submission(

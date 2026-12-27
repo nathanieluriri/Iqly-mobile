@@ -1,3 +1,5 @@
+import '../ui/avatar.dart';
+
 /// One row of a brief's leaderboard: the rank, the contributor (as shipped:
 /// their name or "Anonymous"), their entry and the amount awarded, null
 /// below the paid places.
@@ -7,12 +9,14 @@ class LeaderboardEntry {
     required this.name,
     required this.entry,
     this.amountKobo,
+    this.avatar,
   });
 
   final int rank;
   final String name;
   final String entry;
   final int? amountKobo;
+  final IqAvatarSpec? avatar;
 }
 
 /// The business's short note to an entry it did not pick. A proposal: it

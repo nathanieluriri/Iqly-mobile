@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/money.dart';
-import '../../core/motion.dart';
 import '../../core/navigation.dart';
 import '../../core/responsive.dart';
 import '../../core/system_ui.dart';
@@ -12,14 +11,13 @@ import '../../core/transitions.dart';
 import '../../router.dart';
 import '../../theme/theme.dart';
 import '../../ui/button.dart';
-import '../../ui/leaderboard_row.dart';
-import '../../ui/podium.dart';
 import '../../ui/avatar.dart';
 import '../../ui/top_bar.dart';
 import '../submissions/brief_art.dart';
 import '../submissions/submissions_routes.dart';
 import 'leaderboard_states.dart';
 import 'outcomes_state.dart';
+import 'ranking.dart';
 import 'result_screen.dart';
 
 /// B13 · Leaderboard (193:9779) and Leaderboard · not selected (225:10747):
@@ -101,12 +99,6 @@ class _Board extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final podium = board.podium;
-    String name(int i) => i < podium.length ? podium[i].entry.name : '';
-    String amount(int i) {
-      final kobo = i < podium.length ? podium[i].entry.amountKobo : null;
-      return kobo == null ? '' : nairaShort(kobo);
-    }
-
     return SingleChildScrollView(
       padding: const EdgeInsets.all(IqSpace.s4),
       child: Column(
@@ -121,65 +113,30 @@ class _Board extends StatelessWidget {
           const SizedBox(height: IqSpace.s3),
           Text(board.title, style: IqText.title.copyWith(color: IqColors.fg)),
           const SizedBox(height: IqSpace.s3),
-          if (board.rows.isEmpty)
-            LeaderboardFew(
-              spots: [
-                for (final (i, row) in podium.indexed)
-                  LeaderboardSpot(
-                    name: row.entry.name,
-                    amount: amount(i),
-                    detail: row.entry.entry,
-                    you: row.you,
-                  ),
-              ],
-            )
-          else
-            IqPodium(
-              name1: name(0),
-              amount1: amount(0),
-              avatar1: leaderboardAvatar(name(0), 64),
-              name2: name(1),
-              amount2: amount(1),
-              avatar2: leaderboardAvatar(name(1), 52),
-              name3: name(2),
-              amount3: amount(2),
-              avatar3: leaderboardAvatar(name(2), 52),
-            ),
-          const SizedBox(height: IqSpace.s3 * 3),
-          Stagger(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: _items(),
-            ),
+          Ranking(
+            spots: [
+              for (final row in [...podium, ...board.rows])
+                RankedSpot(
+                  rank: row.entry.rank,
+                  name: row.entry.name,
+                  amount: switch (row.entry.amountKobo) {
+                    final kobo? => naira(kobo),
+                    null => '',
+                  },
+                  podiumAmount: switch (row.entry.amountKobo) {
+                    final kobo? => nairaShort(kobo),
+                    null => '',
+                  },
+                  detail: row.entry.entry,
+                  you: row.you,
+                  avatar: row.entry.avatar,
+                ),
+            ],
           ),
         ],
       ),
     );
   }
-
-  List<Widget> _items() => [
-    for (final (i, row) in board.rows.indexed) ...[
-      if (i > 0) const SizedBox(height: IqLeaderboardRow.gap),
-      StaggerItem(index: i, child: _row(row, i)),
-    ],
-  ];
-
-  Widget _row(BoardRow row, int index) => MergeSemantics(
-    child: IqLeaderboardRow(
-      rank: '${row.entry.rank}',
-      name: row.entry.name,
-      entry: row.entry.entry,
-      showEntry: row.entry.entry.isNotEmpty,
-      amount: row.entry.amountKobo == null ? '' : naira(row.entry.amountKobo!),
-      showAmount: row.entry.amountKobo != null,
-      state: row.you
-          ? IqLeaderboardRowState.you
-          : IqLeaderboardRowState.standard,
-      rankDelay: row.you && index < Stagger.moving
-          ? IqDurations.stagger * index + IqDurations.chain
-          : null,
-    ),
-  );
 }
 
 const _people = {
@@ -191,7 +148,8 @@ const _people = {
 /// The sample people's avatars by name on the podium (B13, 548:25018);
 /// anyone else, Anonymous too, is a tint disc (193:9779). The B13 frames
 /// copy a person onto Anonymous; an anonymous entry shows no one's face.
-Widget leaderboardAvatar(String name, double size) {
+Widget leaderboardAvatar(String name, double size, {IqAvatarSpec? spec}) {
+  if (spec != null) return IqAvatar(spec, size: size);
   final look = _people[name];
   if (look != null) return IqAvatar(IqPersonAvatar(look), size: size);
   return Container(

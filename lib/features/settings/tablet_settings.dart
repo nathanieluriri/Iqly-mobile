@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/flags.dart';
+import '../../core/responsive.dart';
 import '../../data/referrals_service.dart' show referralsShownProvider;
 import '../../data/repository.dart';
 import '../../router.dart';
@@ -24,7 +25,7 @@ class _Section {
 
 /// T15 · Settings (Mobile App · tablet, 1852:59891): "Settings" over the
 /// 184 sub-navigation beside the open page, in both layouts: Your details,
-/// Referrals and iQL points, a rule, then Notifications and Security.
+/// Referrals and Leaderboard, a rule, then Notifications and Security.
 /// Security is the tablet's More page (the PIN, the app's other settings
 /// and Sign out), so the sub-navigation has no More item.
 class TabletSettings extends ConsumerWidget {
@@ -55,7 +56,7 @@ class TabletSettings extends ConsumerWidget {
       if (ref.watch(referralsShownProvider))
         const _Section('Referrals', IqIcons.gift, Routes.referrals),
       if (ref.watch(leaderboardShownProvider))
-        const _Section('iQ points', IqIcons.medal, Routes.pointsLeaderboard),
+        const _Section('Leaderboard', IqIcons.medal, Routes.pointsLeaderboard),
     ];
     final second = [
       if (Flags.notificationPreferences)
@@ -66,6 +67,8 @@ class TabletSettings extends ConsumerWidget {
         ),
       const _Section('Security', IqIcons.lock, Routes.more, also: ['/pin']),
     ];
+    // A 600 wide window leaves the pages too little room beside the labels.
+    final tight = MediaQuery.sizeOf(context).width < 560;
     bool under(String root) =>
         location == root || location.startsWith('$root/');
     bool open(_Section s) =>
@@ -77,9 +80,10 @@ class TabletSettings extends ConsumerWidget {
       padding: const EdgeInsets.only(bottom: IqSpace.s0p5),
       child: IqBizNavItem(
         label: s.label,
+        showLabel: !tight,
         icon: s.icon,
         state: open(s) ? IqBizNavItemState.active : IqBizNavItemState.standard,
-        onTap: open(s) ? null : () => context.go(s.location),
+        onTap: location == s.location ? null : () => context.go(s.location),
       ),
     );
     final pad = TabletPage.padding(context);
@@ -100,7 +104,7 @@ class TabletSettings extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SizedBox(
-                    width: 184,
+                    width: tight ? 44 : 184,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -116,13 +120,16 @@ class TabletSettings extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(width: IqSpace.s8),
+                  SizedBox(width: tight ? IqSpace.s6 : IqSpace.s8),
                   Expanded(
                     child: LayoutBuilder(
                       builder: (context, box) => MediaQuery(
                         data: MediaQuery.of(context)
                             .copyWith(size: box.biggest),
-                        child: ClipRect(child: child),
+                        child: ClipRect(
+                          clipper: const _Gutters(),
+                          child: TabletPaneColumn(child: child),
+                        ),
                       ),
                     ),
                   ),
@@ -134,4 +141,20 @@ class TabletSettings extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Leaves the pages' gutters room for a button's sticker shadow.
+class _Gutters extends CustomClipper<Rect> {
+  const _Gutters();
+
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(
+    -TabletPaneColumn.gutter,
+    0,
+    size.width + TabletPaneColumn.gutter,
+    size.height,
+  );
+
+  @override
+  bool shouldReclip(_Gutters old) => false;
 }

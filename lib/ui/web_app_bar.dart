@@ -59,7 +59,7 @@ class IqWebAppBar extends StatelessWidget {
           ),
           const SizedBox(width: IqSpace.s3),
           if (showGift) ...[
-            IqGiftButton(twinkle: giftTwinkle, onTap: onGift),
+            IqGiftButton(twinkle: giftTwinkle, showShine: false, onTap: onGift),
             const SizedBox(width: IqSpace.s2),
           ],
           _Bell(unread: unread, showUnread: showUnread, onTap: onNotifications),

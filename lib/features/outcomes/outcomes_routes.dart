@@ -2,11 +2,13 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/responsive.dart';
+import '../../data/challenge_boards.dart';
 import '../../core/transitions.dart';
 import '../../router.dart';
 import '../shell/tablet_sheet.dart';
 import '../submissions/submission_viewer.dart';
 import '../submissions/submissions_state.dart';
+import 'challenge_boards.dart';
 import 'leaderboard_screen.dart';
 import 'points_leaderboard_screen.dart';
 import 'result_screen.dart';
@@ -23,6 +25,21 @@ final outcomeRoutes = <RouteBase>[
     path: Routes.pointsLeaderboard,
     pageBuilder: (context, state) =>
         pushPage(state, const PointsLeaderboardScreen()),
+    routes: [
+      GoRoute(
+        path: ':id',
+        pageBuilder: (context, state) => pushPage(
+          state,
+          ChallengeRankingScreen(
+            id: state.pathParameters['id']!,
+            board: switch (state.extra) {
+              final ChallengeBoard board => board,
+              _ => null,
+            },
+          ),
+        ),
+      ),
+    ],
   ),
   GoRoute(
     path: Routes.result,

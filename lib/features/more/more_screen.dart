@@ -243,6 +243,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             label: 'Verification',
             description: kyc == null
                 ? 'Check your verification status'
+                : kyc.tier > kyc.requiredTier
+                ? 'Tier ${kyc.tier}'
                 : 'Tier ${kyc.tier} of ${kyc.requiredTier}',
             icon: IqIcons.shield,
             divider: pin,
@@ -456,6 +458,8 @@ extension on _MoreScreenState {
             label: 'Verification',
             description: kyc == null
                 ? 'Check your verification status'
+                : kyc.tier > kyc.requiredTier
+                ? 'Tier ${kyc.tier}'
                 : 'Tier ${kyc.tier} of ${kyc.requiredTier}',
             icon: IqIcons.shield,
             divider: true,

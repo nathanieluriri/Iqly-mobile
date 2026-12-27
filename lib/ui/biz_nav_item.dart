@@ -18,6 +18,7 @@ class IqBizNavItem extends StatelessWidget {
     this.icon,
     this.tabletIcon,
     this.state = IqBizNavItemState.standard,
+    this.showLabel = true,
     this.onTap,
   }) : assert((icon == null) != (tabletIcon == null));
 
@@ -25,6 +26,9 @@ class IqBizNavItem extends StatelessWidget {
   final IqIcons? icon;
   final IqTabletIcons? tabletIcon;
   final IqBizNavItemState state;
+
+  /// Off where only the icon has room; screen readers still hear the label.
+  final bool showLabel;
   final VoidCallback? onTap;
 
   @override
@@ -51,17 +55,19 @@ class IqBizNavItem extends StatelessWidget {
                 IqTabletIcon(tablet, size: 18, color: color)
               else
                 IqIcon(icon!, size: 18, color: color),
-              const SizedBox(width: IqSpace.s3),
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: IqWebText.bodySmall.copyWith(
-                    color: on ? IqColors.fg : IqColors.fg2,
+              if (showLabel) ...[
+                const SizedBox(width: IqSpace.s3),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: IqWebText.bodySmall.copyWith(
+                      color: on ? IqColors.fg : IqColors.fg2,
+                    ),
                   ),
                 ),
-              ),
+              ],
             ],
           ),
         ),

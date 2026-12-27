@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:iqly_mobile/data/demo_data.dart';
 import 'package:iqly_mobile/data/points_data.dart';
 import 'package:iqly_mobile/data/repository.dart';
+import 'package:iqly_mobile/features/outcomes/challenge_boards.dart';
 import 'package:iqly_mobile/features/outcomes/outcomes_routes.dart';
 import 'package:iqly_mobile/features/submissions/submissions_routes.dart';
 import 'package:iqly_mobile/router.dart';
@@ -49,6 +50,36 @@ void main() {
 
   testWidgets('leaderboard: iQL points (548:25018)', (tester) async {
     await _golden(tester, 'leaderboard_points', Routes.pointsLeaderboard);
+  });
+
+  testWidgets('leaderboard: the decided challenges', (tester) async {
+    await pumpApp(tester, Routes.pointsLeaderboard);
+    await tester.tap(find.text('Challenges'));
+    await tester.pumpAndSettle();
+    await precacheImages(tester);
+    await expectMatchesGolden(
+      find.byType(MaterialApp),
+      'goldens/outcomes_leaderboard_challenges.png',
+    );
+  });
+
+  testWidgets('leaderboard: one challenge', (tester) async {
+    await _golden(tester, 'challenge_ranking', challengeRankingPath('c3'));
+  });
+
+  testWidgets('a decided brief shows its winners', (tester) async {
+    await pumpApp(tester, Routes.brief('c3'));
+    await tester.scrollUntilVisible(
+      find.text('Winners'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await precacheImages(tester);
+    await expectMatchesGolden(
+      find.byType(MaterialApp),
+      'goldens/outcomes_brief_winners.png',
+    );
   });
 
   testWidgets('result: a winner whose board is not out', (tester) async {

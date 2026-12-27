@@ -13,6 +13,7 @@ import '../../data/models.dart';
 import '../../data/submit_service.dart' show briefAudienceProvider;
 import '../../router.dart';
 import '../../theme/theme.dart';
+import '../outcomes/challenge_boards.dart';
 import '../../ui/banner.dart';
 import '../../ui/bookmark.dart';
 import '../../ui/brief_hero.dart';
@@ -169,7 +170,7 @@ class _ActionBar extends ConsumerWidget {
     } else {
       button = IqButton(
         label: closed
-            ? 'Closed · results soon'
+            ? closedLabel(ref, brief)
             : outside
             ? 'For a different audience'
             : full
@@ -387,6 +388,11 @@ class _Body extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 14),
+          if (BriefWinners.shown(ref, brief)) ...[
+            const SizedBox(height: IqSpace.s2),
+            inset(BriefWinners(id: brief.id)),
+            const SizedBox(height: IqSpace.s8),
+          ],
           StaggerItem(index: 2, child: inset(BriefSections(brief: brief))),
           if (canRemind) ...[
             const SizedBox(height: 14),

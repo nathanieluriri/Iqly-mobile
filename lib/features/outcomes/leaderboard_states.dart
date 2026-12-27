@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/motion.dart';
 import '../../theme/theme.dart';
+import '../../ui/avatar.dart';
 import '../../ui/empty_state.dart';
 import '../../ui/illustration.dart';
 import '../splash/patch_dialog.dart';
@@ -56,12 +57,14 @@ class LeaderboardSpot {
     required this.amount,
     this.detail = '',
     this.you = false,
+    this.avatar,
   });
 
   final String name;
   final String amount;
   final String detail;
   final bool you;
+  final IqAvatarSpec? avatar;
 }
 
 /// A board of one, two or three people, given the room a full podium
@@ -146,7 +149,11 @@ class _Solo extends StatelessWidget {
                   _Medalled(
                     rank: 1,
                     face: face,
-                    child: leaderboardAvatar(spot.name, face),
+                    child: leaderboardAvatar(
+                      spot.name,
+                      face,
+                      spec: spot.avatar,
+                    ),
                   ),
                   const SizedBox(height: IqSpace.s5),
                   _Caption(spot: spot, large: true),
@@ -185,7 +192,11 @@ class _Place extends StatelessWidget {
           _Medalled(
             rank: rank,
             face: _first ? 88 : 72,
-            child: leaderboardAvatar(spot.name, _first ? 88 : 72),
+            child: leaderboardAvatar(
+              spot.name,
+              _first ? 88 : 72,
+              spec: spot.avatar,
+            ),
           ),
           const SizedBox(height: IqSpace.s3),
           _Caption(spot: spot),
