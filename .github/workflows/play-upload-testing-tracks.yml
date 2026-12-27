@@ -170,7 +170,8 @@ jobs:
                   releases = [
                       release
                       for release in track.get("releases", [])
-                      if version_code
+                      if release.get("status") != "completed"
+                      and version_code
                       not in [str(code) for code in release.get("versionCodes", [])]
                   ]
                   releases.append(
