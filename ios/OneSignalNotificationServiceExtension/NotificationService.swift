@@ -22,13 +22,14 @@ class NotificationService: UNNotificationServiceExtension {
         with: bestAttemptContent,
         withContentHandler: { [weak self] content in
           guard let self = self else { return }
-          guard let metadata = PushArtwork.metadata(request.content.userInfo) else {
+          let data = PushArtwork.data(request.content.userInfo)
+          guard let poster = PushArtwork.poster(data) else {
             self.finish(content)
             return
           }
           DispatchQueue.global(qos: .userInitiated).async {
             let updated = content.mutableCopy() as? UNMutableNotificationContent
-            if let updated = updated, let attachment = PushArtwork.attachment(metadata) {
+            if let updated = updated, let attachment = PushArtwork.attachment(data, poster: poster) {
               updated.attachments = [attachment]
               self.completionLock.lock()
               self.bestAttemptContent = updated

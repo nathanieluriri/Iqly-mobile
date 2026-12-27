@@ -15,24 +15,23 @@ import org.json.JSONObject
 @Keep
 class IqlyPushExtension : INotificationServiceExtension {
     override fun onNotificationReceived(event: INotificationReceivedEvent) {
-        val artwork = event.notification.additionalData?.optJSONObject("artwork")
-        if (artwork?.optInt("version") == 1) {
-            event.preventDefault()
-            Thread {
-                var rendered: IqlyPushArtwork.Rendered? = null
-                try {
-                    rendered = IqlyPushArtwork.render(event.context, artwork)
-                } catch (error: Exception) {
-                    Log.e("IqlyPush", "native artwork failed; displaying original", error)
-                } finally {
-                    style(event, rendered)
-                    event.notification.display()
-                    Log.i("IqlyPush", "native notification displayed artwork=${rendered != null}")
-                }
-            }.start()
-        } else {
-            style(event, null)
+        val data = event.notification.additionalData ?: JSONObject()
+        if (IqlyPushArtwork.artworkOf(data) == null) {
+            style(event, render(event, data))
+            return
         }
+        event.preventDefault()
+        Thread {
+            style(event, render(event, data))
+            event.notification.display()
+        }.start()
+    }
+
+    private fun render(event: INotificationReceivedEvent, data: JSONObject) = try {
+        IqlyPushArtwork.render(event.context, data)
+    } catch (error: Exception) {
+        Log.e("IqlyPush", "native artwork failed; displaying original", error)
+        null
     }
 
     private fun style(event: INotificationReceivedEvent, rendered: IqlyPushArtwork.Rendered?) {
@@ -45,11 +44,11 @@ class IqlyPushExtension : INotificationServiceExtension {
                 builder
                     .setSmallIcon(R.drawable.ic_stat_iqly)
                     .setColor(ContextCompat.getColor(context, R.color.iq_accent))
-                if (rendered != null) {
+                rendered?.icon?.let { builder.setLargeIcon(it) }
+                rendered?.picture?.let {
                     builder.setStyle(NotificationCompat.BigPictureStyle()
-                        .bigPicture(rendered.poster).bigLargeIcon(null as Bitmap?)
+                        .bigPicture(it).bigLargeIcon(null as Bitmap?)
                         .setSummaryText(body))
-                    rendered.logo?.let { builder.setLargeIcon(it) }
                 }
                 data.optString("subtext").takeIf { it.isNotEmpty() }?.let(builder::setSubText)
 

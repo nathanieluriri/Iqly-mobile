@@ -85,7 +85,8 @@ void main() {
       [for (final a in note.actions) a.label],
       ['Vote now', 'Remind me later'],
     );
-    expect(note.thumb, 'orchid-foods');
+    expect(note.poster, NotificationPoster.poll);
+    expect(note.cover, isNotNull);
     expect(
       SurfaceNotification.routeFor(note.payload, actionId: 'vote'),
       '/polls/orchid-foods',

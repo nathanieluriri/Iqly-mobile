@@ -2,88 +2,60 @@ import UIKit
 import UserNotifications
 import ImageIO
 import CryptoKit
-import CoreText
 
 final class PushArtwork: NSObject, URLSessionTaskDelegate {
   private static let maxBytes = 3 * 1024 * 1024
   private static let cacheBytes = 8 * 1024 * 1024
-  private static let brand = UIColor(red: 45 / 255, green: 0, blue: 72 / 255, alpha: 1)
-  private static let cream = UIColor(red: 254 / 255, green: 251 / 255, blue: 247 / 255, alpha: 1)
-  private static let accent = UIColor(red: 245 / 255, green: 128 / 255, blue: 40 / 255, alpha: 1)
   private var redirects = 0
 
-  static func metadata(_ info: [AnyHashable: Any]) -> [String: Any]? {
+  /// The push's own data, wherever OneSignal put it.
+  static func data(_ info: [AnyHashable: Any]) -> [String: Any] {
     let custom = info["custom"] as? [String: Any]
-    let additional = custom?["a"] as? [String: Any]
-    let data = additional?["artwork"] as? [String: Any] ?? info["artwork"] as? [String: Any]
-    guard let data = data, data["version"] as? Int == 1,
-          let kind = data["kind"] as? String, ["poll", "brief", "activation"].contains(kind),
-          let title = data["title"] as? String, !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    else { return nil }
-    return data
+    if let additional = custom?["a"] as? [String: Any] { return additional }
+    return Dictionary(uniqueKeysWithValues: info.compactMap { entry in
+      (entry.key as? String).map { ($0, entry.value) }
+    })
   }
 
-  static func attachment(_ data: [String: Any]) -> UNNotificationAttachment? {
+  private static func artwork(_ data: [String: Any]) -> [String: Any]? {
+    guard let pushed = data["artwork"] as? [String: Any], pushed["version"] as? Int == 1 else { return nil }
+    return pushed
+  }
+
+  /// The poster of the push's kind, or nil for one the app draws nothing for.
+  static func poster(_ data: [String: Any]) -> String? {
+    let pushed = artwork(data)
+    let key = (data["key"] as? String ?? "").split(separator: ":").first.map(String.init) ?? ""
+    switch key {
+    case "won", "results", "deadline", "brief", "support": return key
+    case "referral", "referral-welcome": return "referral"
+    case "pin-locked": return "security"
+    case "poll": return pushed == nil ? "results" : "poll"
+    case "activation":
+      return pushed == nil && data["private"] as? Bool == true ? "paid" : "activation"
+    case "payout":
+      let max = data["progressMax"] as? Int ?? 0
+      if max == 0 { return "returned" }
+      return (data["progress"] as? Int ?? 0) < max ? "payout" : "paid"
+    default:
+      guard let kind = pushed?["kind"] as? String, ["poll", "brief", "activation"].contains(kind) else { return nil }
+      return kind
+    }
+  }
+
+  /// The business's own cover whole, else the poster [name].
+  static func attachment(_ data: [String: Any], poster name: String) -> UNNotificationAttachment? {
     autoreleasepool {
       let deadline = Date().addingTimeInterval(7)
-      let loader = PushArtwork()
-      let logo = loader.image(data["logoUrl"] as? String, maxSide: 256, deadline: deadline)
-      let cover = loader.image(data["coverUrl"] as? String, maxSide: 1024, deadline: deadline)
-      let format = UIGraphicsImageRendererFormat()
-      format.scale = 1
-      format.opaque = true
-      let image = UIGraphicsImageRenderer(size: CGSize(width: 1200, height: 600), format: format).image { renderer in
-        let context = renderer.cgContext
-        brand.setFill()
-        context.fill(CGRect(x: 0, y: 0, width: 1200, height: 600))
-        if let cover = cover {
-          draw(cover, in: CGRect(x: 730, y: 0, width: 470, height: 600), fill: true, context: context)
-          let colors = [brand.cgColor, brand.withAlphaComponent(0.5).cgColor] as CFArray
-          if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 1]) {
-            context.saveGState()
-            context.clip(to: CGRect(x: 620, y: 0, width: 580, height: 600))
-            context.drawLinearGradient(gradient, start: CGPoint(x: 620, y: 0), end: CGPoint(x: 1040, y: 0), options: [.drawsAfterEndLocation])
-            context.restoreGState()
-          }
-        }
-        cream.setFill()
-        context.fillEllipse(in: CGRect(x: 56, y: 42, width: 76, height: 76))
-        if let logo = logo {
-          context.saveGState()
-          context.addEllipse(in: CGRect(x: 60, y: 46, width: 68, height: 68))
-          context.clip()
-          draw(logo, in: CGRect(x: 60, y: 46, width: 68, height: 68), fill: false, context: context)
-          context.restoreGState()
-        }
-        let bold = font("PlusJakartaSans-Bold", size: 50, weight: .bold)
-        let regular = font("PlusJakartaSans-Regular", size: 28, weight: .regular)
-        text(String((data["eyebrow"] as? String ?? "The business").prefix(100)),
-          in: CGRect(x: 152, y: 40, width: 980, height: 40), font: bold.withSize(30), color: cream)
-        let kind = data["kind"] as? String ?? "brief"
-        let label = kind == "poll" ? "QUICK POLL" : kind == "brief" ? "CHALLENGE" : "ACTIVATION"
-        text(label, in: CGRect(x: 152, y: 87, width: 980, height: 30), font: bold.withSize(22), color: accent)
-        let width: CGFloat = cover == nil ? 1088 : 670
-        let title = String((data["title"] as? String ?? "").prefix(180))
-        let titleHeight = min(180, (title as NSString).boundingRect(
-          with: CGSize(width: width, height: 180), options: [.usesLineFragmentOrigin, .usesFontLeading],
-          attributes: [.font: bold], context: nil).height + 5)
-        text(title, in: CGRect(x: 56, y: 160, width: width, height: titleHeight), font: bold, color: cream)
-        let captionY = 180 + titleHeight
-        text(String((data["caption"] as? String ?? "").prefix(500)),
-          in: CGRect(x: 56, y: captionY, width: width, height: max(35, 500 - captionY)), font: regular, color: cream)
-        accent.setFill()
-        UIBezierPath(roundedRect: CGRect(x: 56, y: 540, width: 12, height: 34), cornerRadius: 6).fill()
-        text("iQLY · iqly.net", in: CGRect(x: 88, y: 540, width: 500, height: 40), font: bold.withSize(24), color: cream)
-      }
+      let cover = PushArtwork().image(artwork(data)?["coverUrl"] as? String, maxSide: 1200, deadline: deadline)
+      guard let picture = cover?.jpegData(compressionQuality: 0.9) ?? bundled(name) else { return nil }
       do {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("iqly-push-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let url = directory.appendingPathComponent("poster.png")
-        guard let png = image.pngData() else { return nil }
-        try png.write(to: url, options: .atomic)
-        let attachment = try UNNotificationAttachment(identifier: "iqly-artwork", url: url)
-        NSLog("[IqlyPush] artwork rendered kind=%@ logo=%d cover=%d", data["kind"] as? String ?? "", logo != nil ? 1 : 0, cover != nil ? 1 : 0)
-        return attachment
+        let url = directory.appendingPathComponent(cover == nil ? "poster.png" : "cover.jpg")
+        try picture.write(to: url, options: .atomic)
+        NSLog("[IqlyPush] artwork poster=%@ cover=%d", name, cover != nil ? 1 : 0)
+        return try UNNotificationAttachment(identifier: "iqly-artwork", url: url)
       } catch {
         NSLog("[IqlyPush] artwork attachment failed: %@", String(describing: error))
         return nil
@@ -91,35 +63,10 @@ final class PushArtwork: NSObject, URLSessionTaskDelegate {
     }
   }
 
-  private static func draw(_ image: UIImage, in box: CGRect, fill: Bool, context: CGContext) {
-    let scale = fill ? max(box.width / image.size.width, box.height / image.size.height)
-      : min(box.width / image.size.width, box.height / image.size.height)
-    let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
-    context.saveGState()
-    context.clip(to: box)
-    image.draw(in: CGRect(x: box.midX - size.width / 2, y: box.midY - size.height / 2, width: size.width, height: size.height))
-    context.restoreGState()
-  }
-
-  private static func text(_ value: String, in box: CGRect, font: UIFont, color: UIColor) {
-    let paragraph = NSMutableParagraphStyle()
-    paragraph.lineBreakMode = .byTruncatingTail
-    paragraph.lineSpacing = 5
-    UIGraphicsGetCurrentContext()?.saveGState()
-    UIGraphicsGetCurrentContext()?.clip(to: box)
-    (value as NSString).draw(in: box, withAttributes: [.font: font, .foregroundColor: color, .paragraphStyle: paragraph])
-    UIGraphicsGetCurrentContext()?.restoreGState()
-  }
-
-  private static func font(_ name: String, size: CGFloat, weight: UIFont.Weight) -> UIFont {
+  private static func bundled(_ name: String) -> Data? {
     let app = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
-    let url = app.appendingPathComponent("Frameworks/App.framework/flutter_assets/assets/fonts/\(name).ttf")
-    if let provider = CGDataProvider(url: url as CFURL), let graphicsFont = CGFont(provider),
-       let postscript = graphicsFont.postScriptName {
-      CTFontManagerRegisterGraphicsFont(graphicsFont, nil)
-      if let font = UIFont(name: postscript as String, size: size) { return font }
-    }
-    return UIFont.systemFont(ofSize: size, weight: weight)
+    return try? Data(contentsOf: app.appendingPathComponent(
+      "Frameworks/App.framework/flutter_assets/assets/notifications/\(name).png"))
   }
 
   private static func allowed(_ url: URL) -> Bool {
