@@ -35,9 +35,10 @@ git config commit.gpgsign false
 - Re-read rule 1 before every commit, push and pull request. No exceptions.
 
 ## Platform repo (backend and web)
-- The platform repo we work in is nathanieluriri's fork. Cut branches from the fork's `staging` and merge them back into it by pull request.
-- nathanieluriri takes work from the fork to the main platform repo in person: they open that pull request and run the build there. Never push to, merge into or deploy the main repo, and never ask for access to it. End platform work by saying what is ready for that pull request.
-- The live staging API and website are built from the main repo. The deploy job on the fork has no credentials and always fails: ignore it, and do not ask for them.
+- There are two copies: nathanieluriri's fork, where we work, and the iqlyglobal one, which is the main one.
+- The order is always the same. First merge into `staging` on nathanieluriri's fork, by pull request from a branch cut from that `staging`. Then nathanieluriri takes it to the iqlyglobal repo in person: they open that pull request and run the build there.
+- Never push to, merge into or deploy the iqlyglobal repo, and never ask for access to it. End platform work by saying what is in the fork's `staging` and ready for that pull request.
+- The live staging API and website are built from the iqlyglobal repo. The deploy job on the fork has no credentials and always fails: ignore it, and do not ask for them.
 - To see whether a change is live, check the public staging API and website, not the fork's Actions.
 
 ## Project: the iQLY mobile app (Flutter)
