@@ -108,6 +108,7 @@ class _Phone {
             ),
             signedIn: () => true,
             tabRoots: const {'/'},
+            picture: (_) async => null,
           ),
         ),
       ],

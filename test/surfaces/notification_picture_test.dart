@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -5,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:iqly_mobile/surfaces/notification_content.dart';
 import 'package:iqly_mobile/surfaces/notification_picture.dart';
+import 'package:iqly_mobile/surfaces/surface_samples.dart';
 
 Future<Uint8List> _cover(int width, int height) async {
   final recorder = ui.PictureRecorder();
@@ -34,6 +36,21 @@ void main() {
     for (final (w, h) in [(800, 800), (600, 1200)]) {
       expect(await _sizeOf(await wholeCover(await _cover(w, h))), (1200, 675));
     }
+  });
+
+  testWidgets('storage that never answers does not hold the words back', (
+    tester,
+  ) async {
+    final note = SurfaceSamples(DateTime(2026, 7, 28, 9, 41)).won;
+    String? path = 'waiting';
+    unawaited(
+      notificationPicture(
+        note,
+        store: (_) => Completer<String?>().future,
+      ).then((value) => path = value),
+    );
+    await tester.pump(const Duration(seconds: 7));
+    expect(path, isNull);
   });
 
   test('every poster the app and both push extensions name is bundled, '

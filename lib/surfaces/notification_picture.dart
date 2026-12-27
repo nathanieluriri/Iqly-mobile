@@ -8,11 +8,17 @@ import 'notification_content.dart';
 
 const _width = 1200;
 const _wait = Duration(seconds: 3);
+const _waitForAll = Duration(seconds: 6);
 
 /// The file a notification shows its picture from: the business's own cover
-/// whole, else the bundled poster of its kind. Null when neither reads, so
-/// the words still go out. The push extensions follow the same rule.
-Future<String?> notificationPicture(SurfaceNotification note) async {
+/// whole, else the bundled poster of its kind. Null when neither is ready in
+/// time, so the words still go out. The push extensions follow the same rule.
+Future<String?> notificationPicture(
+  SurfaceNotification note, {
+  Future<String?> Function(SurfaceNotification note) store = _stored,
+}) => store(note).timeout(_waitForAll, onTimeout: () => null);
+
+Future<String?> _stored(SurfaceNotification note) async {
   final cache = DefaultCacheManager();
   final cover = note.cover;
   try {
